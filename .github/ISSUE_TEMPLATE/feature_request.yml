@@ -1,0 +1,47 @@
+name: "✨ Feature request"
+description: Propose a new feature or improvement
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What problem does this solve, and who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What should the change look like?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you thought about and why they were not chosen.
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: >-
+        How will we know this is done? Write each criterion as a testable,
+        verifiable statement (Given/When/Then or a concrete observable result).
+        A feature is not complete until every criterion here is met.
+      placeholder: |
+        - [ ] Given <context>, when <action>, then <observable result>
+        - [ ] `pnpm build` succeeds for all packages
+        - [ ] Covered by at least one test
+        - [ ] Documented in the README
+    validations:
+      required: true
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+        - label: This is a single, focused change (not several features bundled)
