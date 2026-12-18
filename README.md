@@ -18,6 +18,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 - [Husky](https://typicode.github.io/husky/) + [lint-staged](https://github.com/lint-staged/lint-staged) for git hooks
 - [commitlint](https://commitlint.js.org/) for conventional commit messages
 - [release-please](https://github.com/googleapis/release-please) for automated releases
+- GitHub issue forms (bug report, feature request) with a required, testable acceptance-criteria section
 
 ## Requirements
 
