@@ -1,5 +1,6 @@
-name: "✨ Feature request"
-description: Propose a new feature or improvement
+name: Feature request
+description: Suggest a new feature or improvement for the scaffold monorepo
+title: "[enhancement]: "
 labels:
   - enhancement
 body:
@@ -7,41 +8,34 @@ body:
     id: problem
     attributes:
       label: Problem statement
-      description: What problem does this solve, and who is affected?
+      description: What problem does this feature solve? What are you trying to do that the scaffold does not support today?
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
       label: Proposed solution
-      description: What should the change look like?
+      description: Describe the feature or change you would like to see.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
       label: Alternatives considered
-      description: Other approaches you thought about and why they were not chosen.
-  - type: textarea
-    id: acceptance-criteria
-    attributes:
-      label: Acceptance criteria
-      description: >-
-        How will we know this is done? Write each criterion as a testable,
-        verifiable statement (Given/When/Then or a concrete observable result).
-        A feature is not complete until every criterion here is met.
-      placeholder: |
-        - [ ] Given <context>, when <action>, then <observable result>
-        - [ ] `pnpm build` succeeds for all packages
-        - [ ] Covered by at least one test
-        - [ ] Documented in the README
+      description: Any alternative solutions or workarounds you have considered. Optional.
     validations:
-      required: true
-  - type: checkboxes
-    id: preflight
+      required: false
+  - type: dropdown
+    id: layer
     attributes:
-      label: Pre-flight
+      label: Affected layer
+      description: Which layer of the scaffold monorepo does this affect?
       options:
-        - label: I searched existing issues and this is not a duplicate
-          required: true
-        - label: This is a single, focused change (not several features bundled)
+        - domain
+        - application
+        - infrastructure
+        - transport
+        - presentation
+        - not sure
+    validations:
+      required: false
