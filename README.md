@@ -10,6 +10,10 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 - `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `react-internal`)
 - `@repo/typescript-config`: shared `tsconfig.json`s
 
+### Apps
+
+- `@repo/api`: a [NestJS](https://nestjs.com/) API app with a health endpoint (`GET /`)
+
 ### Tooling
 
 - [TypeScript](https://www.typescriptlang.org/) for static type checking
