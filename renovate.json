@@ -11,7 +11,7 @@
   "prConcurrentLimit": 3,
   "platformAutomerge": true,
   "automerge": true,
-  "dependencyDashboard": { "enabled": true },
+  "dependencyDashboard": false,
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": ["before 6am on monday"],
