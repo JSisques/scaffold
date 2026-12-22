@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovate.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "rangeStrategy": "pin",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "schedule": ["before 6am on monday"],
+  "timezone": "Europe/Madrid",
+  "prHourlyLimit": 2,
+  "prConcurrentLimit": 3,
+  "platformAutomerge": true,
+  "automerge": true,
+  "dependencyDashboard": false,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"],
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "Never touch release-please state files.",
+      "matchFileNames": [
+        ".release-please-manifest.json",
+        "CHANGELOG.md",
+        "**/CHANGELOG.md"
+      ],
+      "enabled": false
+    },
+    {
+      "groupName": "commitlint",
+      "matchPackageNames": ["@commitlint/**"]
+    },
+    {
+      "description": "Engines are ranges (>=24), so never pin them: Renovate only edits them when the current range no longer fits.",
+      "matchDepTypes": ["engines"],
+      "rangeStrategy": "replace"
+    }
+  ]
+}
