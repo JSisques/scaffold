@@ -31,7 +31,9 @@ export const config = [
     rules: {
       // The Babel parser strips TypeScript types before linting, so
       // type-only imports and annotations look unused to this rule.
-      // Type checking stays with `tsc --noEmit`.
+      // Unused locals and parameters are enforced by tsc instead
+      // (noUnusedLocals / noUnusedParameters in each app, run by
+      // `check-types`).
       "no-unused-vars": "off",
     },
   },

@@ -6,27 +6,46 @@
 // and `node --watch` restarts the server whenever the build output
 // changes.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, rmSync, statSync } from "node:fs";
+import module from "node:module";
+import path from "node:path";
+import url from "node:url";
+import fs from "node:fs";
+import { exitCodeFor, isFreshBuild } from "./dev-lib.mjs";
 
-const root = join(import.meta.dirname, "..");
-const entry = join(root, "dist", "main.js");
+const root = path.join(import.meta.dirname, "..");
+const dist = path.join(root, "dist");
+const entry = path.join(dist, "main.js");
+const startedAt = Date.now();
+
+// A leftover build must not boot the server before tsc recompiles.
+rmSync(dist, { recursive: true, force: true });
+
+// TypeScript 7 ships a native compiler. Spawn it directly (no shell) so
+// that killing the runner terminates the real tsc process, also on Windows.
+const tsRequire = module.createRequire(path.join(root, "package.json"));
+const tsDir = path.dirname(tsRequire.resolve("typescript/package.json"));
+const { default: getExePath } = await import(
+  url.pathToFileURL(path.join(tsDir, "lib", "getExePath.js")).href
+);
+const tscExe = getExePath({ fs, module, path, url });
 
 const tsc = spawn(
-  "tsc",
+  tscExe,
   ["-p", "tsconfig.build.json", "--watch", "--preserveWatchOutput"],
-  { cwd: root, stdio: "inherit", shell: process.platform === "win32" },
+  { cwd: root, stdio: "inherit" },
 );
 
 let server = null;
 let stopped = false;
 const poll = setInterval(() => {
-  if (server === null && existsSync(entry)) {
+  const mtime = existsSync(entry) ? statSync(entry).mtimeMs : null;
+  if (server === null && isFreshBuild(mtime, startedAt)) {
     server = spawn(process.execPath, ["--watch", entry], {
       cwd: root,
       stdio: "inherit",
     });
-    server.on("exit", (code) => stop(code ?? 0));
+    server.on("exit", (code) => stop(exitCodeFor(code)));
     server.on("error", (error) => {
       console.error(error);
       stop(1);
@@ -48,7 +67,7 @@ function stop(code) {
 tsc.on("exit", (code) => {
   // tsc exited (crash, or killed) before or during the first compile;
   // there is nothing left to watch.
-  stop(code ?? 0);
+  stop(exitCodeFor(code));
 });
 
 tsc.on("error", (error) => {
