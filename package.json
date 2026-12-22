@@ -23,7 +23,7 @@
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx,mts,cts,json,jsonc,yaml,yml,css}": "prettier --write --ignore-unknown"
   },
-  "packageManager": "pnpm@11.29.1",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24"
   }
