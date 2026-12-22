@@ -1,58 +1,52 @@
-name: "\U0001F41B Bug report"
-description: Report a bug so we can reproduce and fix it
+name: Bug report
+description: Report a bug in the scaffold monorepo
+title: "[bug]: "
 labels:
   - bug
 body:
-  - type: markdown
+  - type: input
+    id: summary
     attributes:
-      value: |
-        Thanks for taking the time to report this bug!
+      label: Summary
+      description: Briefly describe the bug.
+    validations:
+      required: true
   - type: textarea
     id: description
     attributes:
       label: What happened?
-      description: A clear and concise description of the bug.
+      description: A clear description of the problem, including error messages or stack traces if any.
     validations:
       required: true
   - type: textarea
-    id: repro
+    id: reproduction
     attributes:
       label: Steps to reproduce
-      description: Include the exact command or input that triggers it.
+      description: Minimal code or steps that reproduce the behavior.
       placeholder: |
-        1. Run `pnpm <task>`
-        2. Observe <result>
+        1. Import ...
+        2. Call ...
+        3. Observe ...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
       label: Expected behavior
+      description: What you expected to happen instead.
     validations:
       required: true
-  - type: textarea
-    id: actual
+  - type: input
+    id: node-version
     attributes:
-      label: Actual behavior
-      description: Paste the relevant error output or logs, fenced if possible.
+      label: Node.js version
+      placeholder: e.g. 22.13.0
     validations:
-      required: true
-  - type: textarea
-    id: environment
+      required: false
+  - type: input
+    id: scaffold-version
     attributes:
-      label: Environment
-      description: Fill in the versions below.
-      value: |
-        - OS:
-        - Node (`node -v`):
-        - pnpm (`pnpm -v`):
-        - Branch or commit:
+      label: Scaffold version
+      placeholder: e.g. 0.1.0
     validations:
-      required: true
-  - type: checkboxes
-    id: preflight
-    attributes:
-      label: Pre-flight
-      options:
-        - label: I searched existing issues and this is not a duplicate
-          required: true
+      required: false
