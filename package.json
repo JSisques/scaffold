@@ -18,7 +18,7 @@
     "lint-staged": "^17.7.0",
     "prettier": "3.10.3",
     "turbo": "^2.11.17",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx,mts,cts,json,jsonc,yaml,yml,css}": "prettier --write --ignore-unknown"
