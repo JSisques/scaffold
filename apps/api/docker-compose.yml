@@ -1,0 +1,20 @@
+# Local PostgreSQL for development and `test:e2e`. Throwaway credentials.
+name: scaffold-api
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: scaffold
+      POSTGRES_PASSWORD: scaffold
+      POSTGRES_DB: scaffold
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "scaffold"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres-data:

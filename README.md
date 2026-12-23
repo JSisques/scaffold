@@ -12,7 +12,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 
 ### Apps
 
-- `@repo/api`: a [NestJS](https://nestjs.com/) API app with health endpoints (`GET /health/live`, `GET /health/ready`)
+- `@repo/api`: a [NestJS](https://nestjs.com/) DDD/CQRS API app with PostgreSQL (no authentication yet); see [its README](apps/api/README.md)
 
 ### Tooling
 
