@@ -31,3 +31,11 @@ jobs:
       - run: pnpm run check
 
       - run: pnpm run test
+
+      - name: End-to-end tests of the api against PostgreSQL
+        env:
+          DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
+        run: |
+          docker compose -f apps/api/docker-compose.yml up -d --wait
+          pnpm --filter @repo/api db:migrate
+          pnpm --filter @repo/api test:e2e
