@@ -2,10 +2,11 @@
 
 A [NestJS](https://nestjs.com/) API app for the `scaffold` monorepo: a DDD/CQRS
 base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit), with
-PostgreSQL and [MikroORM](https://mikro-orm.io/), linted by
+PostgreSQL and [MikroORM](https://mikro-orm.io/), served over REST, GraphQL and
+MCP, and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 
-> **Authentication is pending: every endpoint is open**.
+> **Authentication is pending: every endpoint is open** (REST, GraphQL and MCP).
 > Do not expose the app to an untrusted network.
 
 ## Quick start
@@ -63,20 +64,69 @@ commit both. Keep the generated file name: a `--name` suffix breaks the lint
 naming rule. The build does not clean `dist/`, so delete it after removing or
 renaming a migration or an entity.
 
+## Endpoints
+
+HTTP errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
+`application/problem+json`. Every response carries `x-correlation-id`: the
+client's one when it sends a valid one, except when the request body cannot be
+read (malformed or too large).
+
+`GET /health/live` answers 200 while the process runs; `GET /health/ready`
+answers 503 when the database does not.
+
+Notes can be filtered and sorted by `title` (`eq`, `neq`, `in`, `contains`) and
+`createdAt` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`). Pages hold 20 notes by
+default and 100 at most.
+
+### REST
+
+```sh
+curl -X POST http://localhost:3000/notes \
+  -H 'content-type: application/json' \
+  -d '{"title":"Hello","content":"First note"}'
+
+curl -g 'http://localhost:3000/notes?filter[title][contains]=Hel&sort=-createdAt&page=1&pageSize=10'
+```
+
+### GraphQL
+
+`POST /graphql`, with a code-first schema.
+
+```sh
+curl http://localhost:3000/graphql \
+  -H 'content-type: application/json' \
+  -d '{"query":"{ notes(filters: [{ field: \"title\", operator: \"contains\", value: \"Hel\" }]) { total items { id title createdAt } } }"}'
+```
+
+The mutation is `createNote(input: { title, content }) { id }`.
+
+### MCP
+
+`POST /mcp`, stateless streamable HTTP, with the tools `create-note` and
+`find-notes`. Point an MCP client at `http://localhost:3000/mcp`, or call it by
+hand:
+
+```sh
+curl http://localhost:3000/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find-notes","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
+```
+
 ## Structure
 
 ```text
 src/
   main.ts, app.module.ts
   core/         technical code: config, buses, clock, context, errors,
-                database, health, graphql
+                database, health, graphql, mcp
   shared/       the problem-details filter
   contexts/
     notes/      the example bounded context
       domain/          aggregate, value objects, event, view model, repository ports
       application/     create-note command, find-notes query
       infrastructure/  MikroORM entity, mapper, write and read repositories
-      transport/       rest, graphql
+      transport/       rest, graphql, mcp
 test/           end-to-end specs
 ```
 
@@ -95,3 +145,25 @@ on each other. Transports only use the bus ports.
    codes in `ErrorStatusRegistry`.
 3. Import the module in `app.module.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create` and apply it.
+
+## Remove a transport
+
+- **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts` and
+  `test/notes-rest.e2e-spec.ts`. Health and the error filter stay.
+- **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
+  lines of `notes.module.ts` and `app.module.ts`, and
+  `test/notes-graphql.e2e-spec.ts`.
+- **MCP:** delete `transport/mcp/`, `src/core/mcp/`, the `MCP` lines of
+  `notes.module.ts` and `app.module.ts`, and `test/notes-mcp.e2e-spec.ts`.
+
+Then remove the dependencies nothing else imports from `package.json`.
+
+## Remove the example
+
+1. Delete `src/contexts/notes/`, the `test/notes-*.e2e-spec.ts` files and
+   `test/start-app.ts`.
+2. Remove the `NotesModule` lines from `app.module.ts`.
+3. Delete the files in `src/core/database/migrations/` (the migration and the
+   snapshot) and `dist/`. If the migration was already applied, drop the `notes`
+   table, or recreate the local database with
+   `docker compose -f apps/api/docker-compose.yml down -v`.

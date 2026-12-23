@@ -21,6 +21,7 @@
     "@mikro-orm/migrations": "7.2.16",
     "@mikro-orm/nestjs": "7.1.0",
     "@mikro-orm/postgresql": "7.2.16",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@nestjs/apollo": "14.3.0",
     "@nestjs/common": "12.7.6",
     "@nestjs/core": "12.7.6",

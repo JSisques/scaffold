@@ -11,6 +11,8 @@ import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/
 import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { NoteWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
 import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
+import { CreateNoteTool } from "./transport/mcp/tools/create-note/create-note.tool";
+import { FindNotesTool } from "./transport/mcp/tools/find-notes/find-notes.tool";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
 
 // Each transport is its own group of lines, so it can be removed alone.
@@ -28,6 +30,9 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
     { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },
     // GraphQL
     NoteResolver,
+    // MCP
+    CreateNoteTool,
+    FindNotesTool,
   ],
 })
 export class NotesModule {
