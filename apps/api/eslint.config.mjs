@@ -14,9 +14,12 @@ export default [
   },
   {
     rules: {
-      // The app reads PORT from the environment; the root turbo.json is
-      // shared and must not change for a single app, so declare it here.
-      "turbo/no-undeclared-env-vars": ["warn", { allowList: ["PORT"] }],
+      // The app reads these from the environment; the root turbo.json is
+      // shared and must not change for a single app, so declare them here.
+      "turbo/no-undeclared-env-vars": [
+        "warn",
+        { allowList: ["PORT", "DATABASE_URL"] },
+      ],
     },
   },
 ];

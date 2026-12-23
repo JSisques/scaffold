@@ -1,4 +1,6 @@
-import type { INestApplication } from "@nestjs/common";
+import { createServer, type Server, type Socket } from "node:net";
+import { MikroORM } from "@mikro-orm/core";
+import { type INestApplication, Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
@@ -33,14 +35,14 @@ describe("App (e2e)", () => {
     expect(response.headers["x-correlation-id"]).toBe("e2e");
   });
 
-  it("GET /health/ready answers 200", async () => {
+  it("GET /health/ready answers 200 with the database up", async () => {
     const response = await request(app.getHttpServer())
       .get("/health/ready")
       .expect(200);
 
     expect(response.body).toEqual({
       status: "healthy",
-      indicators: {},
+      indicators: { database: { status: "healthy" } },
     });
   });
 
@@ -52,4 +54,65 @@ describe("App (e2e)", () => {
     expect(response.headers["content-type"]).toBe("application/problem+json");
     expect(response.body).toMatchObject({ status: 404, code: "NOT_FOUND" });
   });
+});
+
+describe("App without a database (e2e)", () => {
+  const url = process.env["DATABASE_URL"];
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    // Nothing listens on port 1.
+    process.env["DATABASE_URL"] = "postgres://none:none@localhost:1/none";
+    app = await start();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    process.env["DATABASE_URL"] = url;
+    jest.restoreAllMocks();
+  });
+
+  it("is alive but not ready", async () => {
+    jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    await request(app.getHttpServer()).get("/health/live").expect(200);
+    const response = await request(app.getHttpServer())
+      .get("/health/ready")
+      .expect(503);
+
+    expect(response.body).toEqual({
+      status: "unhealthy",
+      indicators: { database: { status: "unhealthy" } },
+    });
+  });
+});
+
+describe("App with a database that never answers (e2e)", () => {
+  const url = process.env["DATABASE_URL"];
+  const sockets: Socket[] = [];
+  let silent: Server;
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    silent = createServer((socket) => {
+      sockets.push(socket.on("error", () => undefined));
+    });
+    await new Promise<void>((done) => silent.listen(0, done));
+    const { port } = silent.address() as { port: number };
+    process.env["DATABASE_URL"] = `postgres://a:b@localhost:${port}/c`;
+    app = await start();
+  });
+
+  afterAll(async () => {
+    process.env["DATABASE_URL"] = url;
+    sockets.forEach((socket) => socket.destroy());
+    await new Promise((done) => silent.close(done));
+  });
+
+  it("fails the query and shuts down instead of hanging", async () => {
+    const { em } = app.get(MikroORM);
+
+    await expect(em.getConnection().execute("select 1")).rejects.toThrow();
+    await app.close();
+  }, 15_000);
 });
