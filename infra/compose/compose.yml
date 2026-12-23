@@ -21,7 +21,7 @@ services:
   migrate:
     build:
       context: ../..
-      dockerfile: infra/docker/api.Dockerfile
+      dockerfile: apps/api/Dockerfile
       target: migrate
     environment: &api-environment
       DATABASE_URL: postgres://scaffold:${POSTGRES_PASSWORD}@postgres:5432/scaffold
@@ -32,7 +32,7 @@ services:
   api:
     build:
       context: ../..
-      dockerfile: infra/docker/api.Dockerfile
+      dockerfile: apps/api/Dockerfile
       target: api
     restart: unless-stopped
     environment: *api-environment

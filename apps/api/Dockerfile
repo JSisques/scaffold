@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Image of @repo/api. The build context is the repository root:
-#   docker build -f infra/docker/api.Dockerfile .
+#   docker build -f apps/api/Dockerfile .
 FROM node:26-alpine AS build
 WORKDIR /repo
 ENV CI=true
