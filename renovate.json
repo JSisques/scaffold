@@ -32,6 +32,13 @@
       "matchPackageNames": ["@commitlint/**"]
     },
     {
+      "description": "A new PostgreSQL major cannot read the deployed volume: it needs a manual dump and restore.",
+      "matchFileNames": ["infra/**"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
       "description": "Engines are ranges (>=24), so never pin them: Renovate only edits them when the current range no longer fits.",
       "matchDepTypes": ["engines"],
       "rangeStrategy": "replace"

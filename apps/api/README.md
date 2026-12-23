@@ -32,7 +32,8 @@ missing or invalid.
 | `DATABASE_URL` | yes      | `postgres://` or `postgresql://` URL |
 | `PORT`         | no       | Listening port, `3000` by default    |
 
-The compose file starts a local PostgreSQL with throwaway credentials.
+The compose file starts a local PostgreSQL with throwaway credentials. To deploy
+the app, see [`infra/`](../../infra/README.md).
 
 ## Commands
 
@@ -63,6 +64,20 @@ Migrations and their schema snapshot live in `src/core/database/migrations/`;
 commit both. Keep the generated file name: a `--name` suffix breaks the lint
 naming rule. The build does not clean `dist/`, so delete it after removing or
 renaming a migration or an entity.
+
+## Container images
+
+`Dockerfile` has two targets, both running as a non-root user. The build context
+is the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile --target api -t scaffold-api .
+docker build -f apps/api/Dockerfile --target migrate -t scaffold-migrate .
+```
+
+`api` holds the compiled app and its production dependencies. `migrate` applies
+the pending migrations and exits; it is much larger because it keeps the
+development dependencies, where the MikroORM CLI lives.
 
 ## Endpoints
 

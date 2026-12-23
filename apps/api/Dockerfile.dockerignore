@@ -1,0 +1,13 @@
+# Send only what the build needs.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/api
+!packages
+**/.env*
+**/.turbo
+**/coverage
+**/dist
+**/node_modules
