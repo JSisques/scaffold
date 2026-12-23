@@ -7,12 +7,12 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 ### Packages
 
 - `@repo/ui`: a stub React component library
-- `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `react-internal`)
+- `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `react-internal`, and `nest` for DDD NestJS apps)
 - `@repo/typescript-config`: shared `tsconfig.json`s
 
 ### Apps
 
-- `@repo/api`: a [NestJS](https://nestjs.com/) API app with a health endpoint (`GET /`)
+- `@repo/api`: a [NestJS](https://nestjs.com/) API app with health endpoints (`GET /health/live`, `GET /health/ready`)
 
 ### Tooling
 

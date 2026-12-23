@@ -3,8 +3,7 @@ import globals from "globals";
 
 /** @type {import("eslint").Linter.Config[]} */
 export default [
-  { ignores: ["dist/**"] },
-  ...config,
+  ...config({ root: import.meta.dirname }),
   {
     languageOptions: {
       globals: {
