@@ -1,0 +1,34 @@
+import { ErrorStatusRegistry } from "@jsisques/ddd-kit/transport";
+import { MikroOrmModule } from "@mikro-orm/nestjs";
+import { Module } from "@nestjs/common";
+import { CreateNoteHandler } from "./application/commands/create-note/create-note.handler";
+import { FindNotesHandler } from "./application/queries/find-notes/find-notes.handler";
+import { InvalidPageSizeException } from "./domain/exceptions/invalid-page-size/invalid-page-size.exception";
+import { NOTE_READ_REPOSITORY } from "./domain/repositories/note-read/note-read.repository";
+import { NOTE_WRITE_REPOSITORY } from "./domain/repositories/note-write/note-write.repository";
+import { NoteEntity } from "./infrastructure/persistence/mikro-orm/entities/note/note.entity";
+import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
+import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
+import { NoteWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
+import { NoteController } from "./transport/rest/controllers/note/note.controller";
+
+// Each transport is its own group of lines, so it can be removed alone.
+@Module({
+  imports: [MikroOrmModule.forFeature([NoteEntity])],
+  controllers: [
+    // REST
+    NoteController,
+  ],
+  providers: [
+    CreateNoteHandler,
+    FindNotesHandler,
+    NoteMapper,
+    { provide: NOTE_WRITE_REPOSITORY, useClass: NoteWriteMikroOrmRepository },
+    { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },
+  ],
+})
+export class NotesModule {
+  constructor(registry: ErrorStatusRegistry) {
+    registry.register(InvalidPageSizeException.CODE, 400);
+  }
+}

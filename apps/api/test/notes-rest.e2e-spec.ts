@@ -1,0 +1,91 @@
+// Needs the migrations applied. Every run tags its titles, so it reads only
+// its own notes and deletes nothing.
+import type { INestApplication } from "@nestjs/common";
+import request from "supertest";
+import { startApp } from "./start-app";
+
+const run = `rest-${Date.now()}`;
+
+describe("Notes over REST (e2e)", () => {
+  let app: INestApplication;
+  const http = () => request(app.getHttpServer());
+  const find = (query: string) =>
+    http().get(`/notes?filter[title][contains]=${run}&${query}`);
+  const titles = (body: { items: { title: string }[] }) =>
+    body.items.map((note) => note.title.replace(`${run} `, ""));
+
+  beforeAll(async () => {
+    app = await startApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("creates notes and reads them back", async () => {
+    for (const title of ["b", "a", "c"]) {
+      const created = await http()
+        .post("/notes")
+        .send({ title: `${run} ${title}`, content: "content" })
+        .expect(201);
+      expect(created.body).toEqual({ id: expect.any(String) });
+    }
+
+    const response = await find("").expect(200);
+
+    expect(response.body).toMatchObject({ total: 3, page: 1, pageSize: 20 });
+    expect(titles(response.body)).toEqual(["b", "a", "c"]);
+    expect(response.body.items[0]).toEqual({
+      id: expect.any(String),
+      title: `${run} b`,
+      content: "content",
+      createdAt: expect.stringMatching(/^\d{4}-.*Z$/),
+      version: 1,
+    });
+  });
+
+  it("filters, sorts and paginates", async () => {
+    const filtered = await find(
+      `filter[createdAt][gt]=2000-01-01&filter[title][neq]=${run}%20c&sort=-title`,
+    ).expect(200);
+    expect(titles(filtered.body)).toEqual(["b", "a"]);
+
+    const page = await find("sort=title&page=2&pageSize=2").expect(200);
+    expect(page.body).toMatchObject({ total: 3, page: 2, pageSize: 2 });
+    expect(titles(page.body)).toEqual(["c"]);
+
+    const far = await find("page=1000000000000000").expect(200);
+    expect(far.body.items).toEqual([]);
+  });
+
+  it.each([
+    ["filter[content][eq]=a", "INVALID_REQUEST"],
+    ["filter[createdAt][gt]=yesterday", "INVALID_REQUEST"],
+    ["sort=version", "INVALID_REQUEST"],
+    ["pageSize=101", "INVALID_PAGE_SIZE"],
+  ])("answers 400 to %s", async (query, code) => {
+    const response = await http().get(`/notes?${query}`).expect(400);
+
+    expect(response.headers["content-type"]).toBe("application/problem+json");
+    expect(response.body).toMatchObject({ status: 400, code });
+  });
+
+  it.each([
+    [{ title: "", content: "" }, "INVALID_STRING"],
+    [{ title: "a".repeat(121), content: "" }, "INVALID_STRING"],
+    [{ title: "a" }, "INVALID_REQUEST"],
+  ])("answers 400 to the body %j", async (body, code) => {
+    const response = await http().post("/notes").send(body).expect(400);
+
+    expect(response.body).toMatchObject({ status: 400, code });
+  });
+
+  it("echoes the correlation id", async () => {
+    const response = await http()
+      .get("/notes")
+      .set("x-correlation-id", run)
+      .expect(200);
+
+    expect(response.headers["x-correlation-id"]).toBe(run);
+  });
+});

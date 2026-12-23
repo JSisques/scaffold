@@ -62,3 +62,35 @@ Migrations and their schema snapshot live in `src/core/database/migrations/`;
 commit both. Keep the generated file name: a `--name` suffix breaks the lint
 naming rule. The build does not clean `dist/`, so delete it after removing or
 renaming a migration or an entity.
+
+## Structure
+
+```text
+src/
+  main.ts, app.module.ts
+  core/         technical code: config, buses, clock, context, errors,
+                database, health
+  shared/       the problem-details filter
+  contexts/
+    notes/      the example bounded context
+      domain/          aggregate, value objects, event, view model, repository ports
+      application/     create-note command, find-notes query
+      infrastructure/  MikroORM entity, mapper, write and read repositories
+      transport/       rest
+test/           end-to-end specs
+```
+
+The layers and file names are enforced by lint: `domain` depends on nothing,
+`application` on `domain`, and `infrastructure` and `transport` on both, never
+on each other. Transports only use the bus ports.
+
+## Add a context
+
+1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each
+   artifact has its own folder, `<kind>/<name>/<name>.<suffix>.ts`; lint says
+   which ones need a spec.
+2. Declare its `<name>.module.ts`: register the entities with
+   `MikroOrmModule.forFeature`, and the handlers, repositories, and controllers. Register the HTTP status of its exception
+   codes in `ErrorStatusRegistry`.
+3. Import the module in `app.module.ts`.
+4. Run `pnpm --filter @repo/api db:migration:create` and apply it.
