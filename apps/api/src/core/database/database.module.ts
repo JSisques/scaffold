@@ -23,7 +23,10 @@ import { mikroOrmOptions } from "./mikro-orm.options";
         // The migrations CLI has no limit.
         driverOptions: {
           connectionTimeoutMillis: 5_000,
-          query_timeout: 30_000,
+          // PostgreSQL cancels the statement and frees its locks...
+          statement_timeout: 30_000,
+          // ...and the client stops waiting if PostgreSQL does not answer.
+          query_timeout: 35_000,
         },
       }),
     }),

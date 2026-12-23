@@ -8,11 +8,13 @@ services:
       POSTGRES_PASSWORD: scaffold
       POSTGRES_DB: scaffold
     ports:
-      - "5432:5432"
+      # Only this machine: the credentials are public.
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "scaffold"]
+      # Over TCP: during the first start only the socket answers.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scaffold"]
       interval: 2s
       timeout: 3s
       retries: 30

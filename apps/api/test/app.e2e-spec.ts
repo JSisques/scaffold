@@ -4,6 +4,7 @@ import { type INestApplication, Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
+import { mikroOrmOptions } from "../src/core/database/mikro-orm.options";
 
 async function start(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
@@ -115,4 +116,29 @@ describe("App with a database that never answers (e2e)", () => {
     await expect(em.getConnection().execute("select 1")).rejects.toThrow();
     await app.close();
   }, 15_000);
+});
+
+describe("Statement timeout (e2e)", () => {
+  const timeoutOf = async (orm: MikroORM) => {
+    const [row] = await orm.em
+      .getConnection()
+      .execute("show statement_timeout");
+    return row.statement_timeout;
+  };
+
+  it("makes PostgreSQL cancel the long statements of the app", async () => {
+    const app = await start();
+
+    await expect(timeoutOf(app.get(MikroORM))).resolves.toBe("30s");
+    await app.close();
+  });
+
+  it("does not limit the migrations", async () => {
+    const orm = await MikroORM.init(
+      mikroOrmOptions(process.env["DATABASE_URL"]!),
+    );
+
+    await expect(timeoutOf(orm)).resolves.toBe("0");
+    await orm.close();
+  });
 });
