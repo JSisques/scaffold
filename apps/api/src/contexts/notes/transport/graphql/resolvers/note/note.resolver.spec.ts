@@ -42,6 +42,35 @@ describe("NoteResolver", () => {
     });
   });
 
+  it.each([
+    ["value", { operator: "in", value: "a", values: ["b"] }],
+    ["value", { operator: "in", value: "a" }],
+    ["values", { operator: "eq", value: "a", values: ["b"] }],
+    ["values", { operator: "eq", values: ["b"] }],
+  ])(
+    "rejects a filter with a %s its operator ignores",
+    async (name, filter) => {
+      await expect(
+        resolver.notes([{ field: "title", ...filter }]),
+      ).rejects.toMatchObject({
+        issues: [{ parameter: `filters[0].${name}` }],
+      });
+      expect(ask).not.toHaveBeenCalled();
+    },
+  );
+
+  it("takes a null in the other field as not given", async () => {
+    await resolver.notes([
+      { field: "title", operator: "in", value: null, values: ["a"] },
+      { field: "title", operator: "eq", value: "a", values: null },
+    ]);
+
+    expect(ask.mock.calls[0]![0].criteria.filters).toEqual([
+      { field: "title", operator: "in", value: ["a"] },
+      { field: "title", operator: "eq", value: "a" },
+    ]);
+  });
+
   it("rejects a value that is not a date", async () => {
     await expect(
       resolver.notes([{ field: "createdAt", operator: "gt", value: "x" }]),

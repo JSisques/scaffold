@@ -1,5 +1,6 @@
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { toCriteria } from "@jsisques/ddd-kit/graphql";
+import { InvalidRequestException } from "@jsisques/ddd-kit/transport";
 import { Inject } from "@nestjs/common";
 import { Args, Mutation, Query, Resolver } from "@nestjs/graphql";
 import { COMMAND_BUS } from "../../../../../../core/buses/command-bus.constants";
@@ -18,6 +19,24 @@ import {
   NoteCreatedGraphqlResponseDto,
   NotePageGraphqlResponseDto,
 } from "../../dtos/note-graphql-response/note-graphql.response.dto";
+
+/** The operand of the filter: `values` for `in`, `value` for the rest. */
+function operand(filter: NoteFilterGraphqlRequestDto, index: number): string {
+  const [used, unused] =
+    filter.operator === "in"
+      ? (["values", "value"] as const)
+      : (["value", "values"] as const);
+  if (filter[unused] != null) {
+    throw new InvalidRequestException([
+      {
+        parameter: `filters[${index}].${unused}`,
+        detail: `not used by the operator "${filter.operator}", give "${used}"`,
+      },
+    ]);
+  }
+  // `toCriteria` checks the type at runtime.
+  return filter[used] as string;
+}
 
 @Resolver()
 export class NoteResolver {
@@ -51,10 +70,10 @@ export class NoteResolver {
   ) {
     const criteria = toCriteria(
       {
-        filters: filters?.map(({ field, operator, value, values }) => ({
-          field,
-          operator,
-          value: (values ?? value) as string,
+        filters: filters?.map((filter, index) => ({
+          field: filter.field,
+          operator: filter.operator,
+          value: operand(filter, index),
         })),
         sorts,
         pagination,
