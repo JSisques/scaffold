@@ -36,6 +36,7 @@
 - [ ] `pnpm lint`
 - [ ] `pnpm build`
 - [ ] `pnpm check` (runs all of the above)
+- [ ] `pnpm test`
 
 ## Contributor Checklist
 
