@@ -14,6 +14,10 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 
 - `@repo/api`: a [NestJS](https://nestjs.com/) DDD/CQRS API app with PostgreSQL, served over REST, GraphQL and MCP (no authentication yet); see [its README](apps/api/README.md)
 
+### Infrastructure
+
+- `infra/`: deployment files, one folder per target. Docker Compose on your own server works today; Kubernetes and AWS are placeholders. See [its README](infra/README.md)
+
 ### Tooling
 
 - [TypeScript](https://www.typescriptlang.org/) for static type checking
