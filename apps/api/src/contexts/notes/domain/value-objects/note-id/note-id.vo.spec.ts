@@ -1,0 +1,11 @@
+import { InvalidUuidException } from "@jsisques/ddd-kit/domain";
+import { NoteId } from "./note-id.vo";
+
+describe("NoteId", () => {
+  it("accepts a UUID and rejects anything else", () => {
+    const value = "01890a5d-ac96-774b-bcce-b302099a8057";
+
+    expect(new NoteId({ value }).value).toBe(value);
+    expect(() => new NoteId({ value: "1" })).toThrow(InvalidUuidException);
+  });
+});
