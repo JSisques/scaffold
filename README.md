@@ -38,6 +38,7 @@ pnpm dev           # run dev tasks
 pnpm build         # build all packages/apps
 pnpm lint          # lint
 pnpm check-types   # type-check
+pnpm test          # unit tests
 ```
 
 Run a task for a single package with a [Turbo filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
