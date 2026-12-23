@@ -32,8 +32,11 @@ missing or invalid.
 | `DATABASE_URL` | yes      | `postgres://` or `postgresql://` URL |
 | `PORT`         | no       | Listening port, `3000` by default    |
 
-The compose file starts a local PostgreSQL with throwaway credentials. To deploy
-the app, see [`infra/`](../../infra/README.md).
+The compose file starts a local PostgreSQL with throwaway credentials, reachable
+only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
+
+PostgreSQL cancels any statement of the app that runs for over 30 seconds.
+Migrations have no limit.
 
 ## Commands
 
