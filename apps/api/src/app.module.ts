@@ -1,7 +1,13 @@
 import { Module } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
+import { BusesModule } from "./core/buses/buses.module";
+import { ContextModule } from "./core/context/context.module";
+import { ErrorsModule } from "./core/errors/errors.module";
 import { HealthModule } from "./core/health/health.module";
+import { ProblemDetailsExceptionFilter } from "./shared/transport/shared/exception-filters/problem-details/problem-details.exception-filter";
 
 @Module({
-  imports: [HealthModule],
+  imports: [ContextModule, BusesModule, ErrorsModule, HealthModule],
+  providers: [{ provide: APP_FILTER, useClass: ProblemDetailsExceptionFilter }],
 })
 export class AppModule {}
