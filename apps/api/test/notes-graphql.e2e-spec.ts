@@ -1,0 +1,97 @@
+// Needs the migrations applied.
+import { currentExecutionContext } from "@jsisques/ddd-kit/application";
+import { type INestApplication, Logger } from "@nestjs/common";
+import request from "supertest";
+import { NOTE_READ_REPOSITORY } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
+import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
+import { startApp } from "./start-app";
+
+const run = `graphql-${Date.now()}`;
+
+const NOTES = `query ($filters: [NoteFilterInput!]) {
+  notes(filters: $filters) { total pageSize items { title createdAt version } }
+}`;
+
+describe("Notes over GraphQL (e2e)", () => {
+  let app: INestApplication;
+  const send = (query: string, variables?: object) =>
+    request(app.getHttpServer())
+      .post("/graphql")
+      .set("x-correlation-id", run)
+      .send({ query, variables });
+  const byTitle = { field: "title", operator: "eq", value: run };
+
+  beforeAll(async () => {
+    app = await startApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("creates a note and reads it back", async () => {
+    const created = await send(
+      "mutation ($input: CreateNoteInput!) { createNote(input: $input) { id } }",
+      { input: { title: run, content: "" } },
+    );
+    expect(created.body.data.createNote.id).toEqual(expect.any(String));
+
+    const found = await send(NOTES, { filters: [byTitle] });
+
+    expect(found.headers["x-correlation-id"]).toBe(run);
+    expect(found.body.data.notes).toEqual({
+      total: 1,
+      pageSize: 20,
+      items: [{ title: run, createdAt: expect.any(String), version: 1 }],
+    });
+  });
+
+  it.each([
+    [{ field: "createdAt", operator: "gt", value: "x" }, "INVALID_REQUEST"],
+    [{ field: "content", operator: "eq", value: "x" }, "INVALID_FILTER_FIELD"],
+    [{ field: "title", operator: "like", value: "x" }, "INVALID_REQUEST"],
+  ])("answers an error to the filter %j", async (filter, code) => {
+    const response = await send(NOTES, { filters: [filter] });
+
+    expect(response.body.errors[0].extensions).toMatchObject({
+      code,
+      status: 400,
+    });
+  });
+
+  it("rejects an unknown field of the schema", async () => {
+    const response = await send("{ notes { nope } }");
+
+    expect(response.body.errors[0].message).toContain("nope");
+    expect(response.body.errors[0].extensions.stacktrace).toBeUndefined();
+  });
+
+  it("hides and logs an internal error, inside the request context", async () => {
+    const log = jest
+      .spyOn(Logger.prototype, "error")
+      .mockImplementation(() => undefined);
+    let correlationId: string | undefined;
+    const repository = app.get<NoteReadMikroOrmRepository>(
+      NOTE_READ_REPOSITORY,
+      { strict: false },
+    );
+    jest.spyOn(repository, "findByCriteria").mockImplementation(async () => {
+      correlationId = currentExecutionContext()?.correlationId;
+      throw new Error("password=secret");
+    });
+
+    const response = await send(NOTES);
+
+    expect(correlationId).toBe(run);
+    expect(response.body.errors[0].extensions).toEqual({
+      code: "INTERNAL_ERROR",
+      status: 500,
+    });
+    expect(response.text).not.toContain("secret");
+    expect(log).toHaveBeenCalled();
+  });
+});

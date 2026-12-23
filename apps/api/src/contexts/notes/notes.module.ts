@@ -10,6 +10,7 @@ import { NoteEntity } from "./infrastructure/persistence/mikro-orm/entities/note
 import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { NoteWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
+import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
 
 // Each transport is its own group of lines, so it can be removed alone.
@@ -25,6 +26,8 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
     NoteMapper,
     { provide: NOTE_WRITE_REPOSITORY, useClass: NoteWriteMikroOrmRepository },
     { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },
+    // GraphQL
+    NoteResolver,
   ],
 })
 export class NotesModule {
