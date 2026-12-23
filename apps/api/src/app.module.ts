@@ -7,6 +7,7 @@ import { ConfigModule } from "./core/config/config.module";
 import { ContextModule } from "./core/context/context.module";
 import { DatabaseModule } from "./core/database/database.module";
 import { ErrorsModule } from "./core/errors/errors.module";
+import { GraphqlModule } from "./core/graphql/graphql.module";
 import { HealthModule } from "./core/health/health.module";
 import { ProblemDetailsExceptionFilter } from "./shared/transport/shared/exception-filters/problem-details/problem-details.exception-filter";
 
@@ -19,6 +20,8 @@ import { ProblemDetailsExceptionFilter } from "./shared/transport/shared/excepti
     ErrorsModule,
     HealthModule,
     ClockModule,
+    // GraphQL
+    GraphqlModule,
     // Example context
     NotesModule,
   ],

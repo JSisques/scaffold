@@ -10,8 +10,12 @@ minimumReleaseAgeExclude:
   - "@nestjs/testing@12.7.6"
   - "@jsisques/ddd-kit@0.2.0"
   - "@jsisques/eslint-config@0.4.1"
+  - "@nestjs/apollo@14.3.0"
+  - "@nestjs/graphql@14.3.0"
 # Dependencies whose install scripts are approved: @parcel/watcher (pulled
 # in by jest-haste-map) and @swc/core (native binary postinstall).
+# @apollo/protobufjs is listed as false: its postinstall is not needed.
 allowBuilds:
   "@parcel/watcher": true
   "@swc/core": true
+  "@apollo/protobufjs": false

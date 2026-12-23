@@ -69,14 +69,14 @@ renaming a migration or an entity.
 src/
   main.ts, app.module.ts
   core/         technical code: config, buses, clock, context, errors,
-                database, health
+                database, health, graphql
   shared/       the problem-details filter
   contexts/
     notes/      the example bounded context
       domain/          aggregate, value objects, event, view model, repository ports
       application/     create-note command, find-notes query
       infrastructure/  MikroORM entity, mapper, write and read repositories
-      transport/       rest
+      transport/       rest, graphql
 test/           end-to-end specs
 ```
 
@@ -90,7 +90,8 @@ on each other. Transports only use the bus ports.
    artifact has its own folder, `<kind>/<name>/<name>.<suffix>.ts`; lint says
    which ones need a spec.
 2. Declare its `<name>.module.ts`: register the entities with
-   `MikroOrmModule.forFeature`, and the handlers, repositories, and controllers. Register the HTTP status of its exception
+   `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
+   resolvers and tools as providers. Register the HTTP status of its exception
    codes in `ErrorStatusRegistry`.
 3. Import the module in `app.module.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create` and apply it.
