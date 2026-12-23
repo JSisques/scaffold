@@ -9,6 +9,7 @@ import { DatabaseModule } from "./core/database/database.module";
 import { ErrorsModule } from "./core/errors/errors.module";
 import { GraphqlModule } from "./core/graphql/graphql.module";
 import { HealthModule } from "./core/health/health.module";
+import { McpModule } from "./core/mcp/mcp.module";
 import { ProblemDetailsExceptionFilter } from "./shared/transport/shared/exception-filters/problem-details/problem-details.exception-filter";
 
 @Module({
@@ -22,6 +23,8 @@ import { ProblemDetailsExceptionFilter } from "./shared/transport/shared/excepti
     ClockModule,
     // GraphQL
     GraphqlModule,
+    // MCP
+    McpModule,
     // Example context
     NotesModule,
   ],
