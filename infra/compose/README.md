@@ -1,0 +1,75 @@
+# Deploy with Docker Compose
+
+Runs PostgreSQL, the migrations and the API on one server. The images are built
+on that server.
+
+## Deploy
+
+You need Git and Docker with the Compose plugin. From the repository root on the
+server:
+
+1. Create `infra/compose/.env` with the database password. Git ignores the file.
+
+   ```sh
+   (umask 077 && echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > infra/compose/.env)
+   ```
+
+   Run it once: PostgreSQL only reads the password when it creates the database,
+   so changing the file later locks the API out. The password is part of a URL;
+   if you choose your own, use only letters and digits.
+
+2. Build and start everything:
+
+   ```sh
+   docker compose -f infra/compose/compose.yml up -d --build --wait
+   ```
+
+3. Check it:
+
+   ```sh
+   curl http://localhost:3000/health/ready
+   ```
+
+If a migration fails, the API does not start. See why with
+`docker compose -f infra/compose/compose.yml logs migrate`.
+
+## Reach the API
+
+It has no authentication yet, so it only listens on the server's `127.0.0.1`,
+and PostgreSQL is not published at all. From your computer, open an SSH tunnel:
+
+```sh
+ssh -L 3000:localhost:3000 user@server
+```
+
+## Update
+
+```sh
+git pull
+docker compose -f infra/compose/compose.yml up -d --build --wait
+```
+
+The API is down for a few seconds while its container is replaced. There is no
+automatic rollback, and going back to an older version does not undo its
+migrations.
+
+## Stop
+
+```sh
+docker compose -f infra/compose/compose.yml down
+```
+
+The data stays in the `scaffold_postgres-data` volume. Adding `-v` **deletes the
+database**.
+
+## Back up
+
+Backups are not automated. To take one by hand:
+
+```sh
+docker compose -f infra/compose/compose.yml exec -T postgres \
+  pg_dump -U scaffold -Fc scaffold > scaffold.dump
+```
+
+A new major version of PostgreSQL cannot read the existing volume: dump the data
+and restore it into a new one. Renovate does not merge those updates by itself.
