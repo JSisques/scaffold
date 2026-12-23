@@ -46,12 +46,14 @@ ssh -L 3000:localhost:3000 user@server
 
 ```sh
 git pull
-docker compose -f infra/compose/compose.yml up -d --build --wait
+docker compose -f infra/compose/compose.yml build
+docker compose -f infra/compose/compose.yml run --rm migrate
+docker compose -f infra/compose/compose.yml up -d --wait
 ```
 
-The API is down for a few seconds while its container is replaced. There is no
-automatic rollback, and going back to an older version does not undo its
-migrations.
+If `migrate` fails, stop there: the previous API is still running. The last
+command replaces it, which takes it down for a few seconds. There is no automatic
+rollback, and going back to an older version does not undo its migrations.
 
 ## Stop
 
@@ -67,8 +69,8 @@ database**.
 Backups are not automated. To take one by hand:
 
 ```sh
-docker compose -f infra/compose/compose.yml exec -T postgres \
-  pg_dump -U scaffold -Fc scaffold > scaffold.dump
+(umask 077 && docker compose -f infra/compose/compose.yml exec -T postgres \
+  pg_dump -U scaffold -Fc scaffold > ~/scaffold.dump)
 ```
 
 A new major version of PostgreSQL cannot read the existing volume: dump the data
