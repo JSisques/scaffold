@@ -3,24 +3,42 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 
-describe("AppController (e2e)", () => {
+async function start(): Promise<INestApplication> {
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+  const app = moduleRef.createNestApplication();
+  await app.init();
+  return app;
+}
+
+describe("App (e2e)", () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication();
-    await app.init();
+    app = await start();
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it("GET / should respond with 200 and the health message", async () => {
-    const response = await request(app.getHttpServer()).get("/").expect(200);
-    expect(response.text).toBe("API is healthy");
+  it("GET /health/live answers 200", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/health/live")
+      .expect(200);
+
+    expect(response.body).toEqual({ status: "healthy" });
+  });
+
+  it("GET /health/ready answers 200", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/health/ready")
+      .expect(200);
+
+    expect(response.body).toEqual({
+      status: "healthy",
+      indicators: {},
+    });
   });
 });

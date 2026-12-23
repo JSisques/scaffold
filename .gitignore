@@ -36,3 +36,6 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# Written by eslint-plugin-project-structure
+projectStructure.cache.json

@@ -1,40 +1,39 @@
-import { config as baseConfig } from "./base.js";
+import js from "@eslint/js";
+import nestjs, { ddd } from "@jsisques/eslint-config/nestjs";
+import eslintConfigPrettier from "eslint-config-prettier";
+import turboPlugin from "eslint-plugin-turbo";
 
 /**
- * A shared ESLint configuration for NestJS apps in the repository.
+ * A shared ESLint configuration for NestJS apps organised in DDD layers.
  *
- * Extends the base configuration with:
- * - a `files` pattern so TypeScript files are actually linted (the base
- *   config only matches the default JavaScript extensions);
- * - the Babel `decorators-legacy` parser plugin, because NestJS relies on
- *   TypeScript's experimental decorators (`@Controller()`, `@Injectable()`,
- *   ...), which the base parser options do not enable.
+ * It does not extend `base.js`: `@jsisques/eslint-config` brings the
+ * TypeScript parser that its type-aware naming and structure rules need.
  *
- * @type {import("eslint").Linter.Config[]}
+ * @param {{ root: string }} options `root` is the app folder, the one that holds `src/`.
+ * @returns {import("eslint").Linter.Config[]}
  * */
-export const config = [
-  ...baseConfig,
-  {
-    files: ["**/*.ts"],
-    languageOptions: {
-      parserOptions: {
-        babelOptions: {
-          parserOpts: {
-            plugins: ["decorators-legacy"],
-          },
-        },
+export function config({ root }) {
+  return [
+    js.configs.recommended,
+    ...nestjs(),
+    ...ddd({ root }),
+    eslintConfigPrettier,
+    {
+      files: ["**/*.cjs"],
+      rules: {
+        "@typescript-eslint/no-require-imports": "off",
       },
     },
-  },
-  {
-    files: ["**/*.ts"],
-    rules: {
-      // The Babel parser strips TypeScript types before linting, so
-      // type-only imports and annotations look unused to this rule.
-      // Unused locals and parameters are enforced by tsc instead
-      // (noUnusedLocals / noUnusedParameters in each app, run by
-      // `check-types`).
-      "no-unused-vars": "off",
+    {
+      plugins: {
+        turbo: turboPlugin,
+      },
+      rules: {
+        "turbo/no-undeclared-env-vars": "warn",
+      },
     },
-  },
-];
+    {
+      ignores: ["dist/**"],
+    },
+  ];
+}
