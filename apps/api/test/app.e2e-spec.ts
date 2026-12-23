@@ -26,9 +26,11 @@ describe("App (e2e)", () => {
   it("GET /health/live answers 200", async () => {
     const response = await request(app.getHttpServer())
       .get("/health/live")
+      .set("x-correlation-id", "e2e")
       .expect(200);
 
     expect(response.body).toEqual({ status: "healthy" });
+    expect(response.headers["x-correlation-id"]).toBe("e2e");
   });
 
   it("GET /health/ready answers 200", async () => {
@@ -40,5 +42,14 @@ describe("App (e2e)", () => {
       status: "healthy",
       indicators: {},
     });
+  });
+
+  it("answers an unknown route with problem details", async () => {
+    const response = await request(app.getHttpServer())
+      .get("/missing")
+      .expect(404);
+
+    expect(response.headers["content-type"]).toBe("application/problem+json");
+    expect(response.body).toMatchObject({ status: 404, code: "NOT_FOUND" });
   });
 });
