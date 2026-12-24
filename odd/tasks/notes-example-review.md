@@ -10,12 +10,16 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - S3 (user choice): `NoteCreatedEvent` carries all the data of the note; the aggregate exposes `toPrimitives()`.
 - S4 (user choice): new rules in eslint-config: aggregates are built only in their builder; no static methods in aggregates; `brand` is required in value objects, as `typeof` the class (L3).
 - S5 (user): "Podemos revisar carpeta por carpeta el ejemplo para definir realmeente como lo quiero?"
+- S6 (user): a value object of one value takes the value; one with several takes props: "tambien podemos tener un value object de dimensiones por ejemplo que si que tiene que aceptar props (las 3 dimensiones por ejemplo) y en otros solo un valor". The id comes from `NoteId.generate()`, and the maximum lengths are domain constants.
+- S7 (user): "todo lo que veas que se pueda hacer o comprobar de manera determinista hazlo o preguntame para crear la issue correspondiente"
 
 ## Tasks
 
 - [x] T1 (S1, S2, S3): `domain/aggregates`, `domain/builders`, `domain/primitives`, the event and their callers. Route: inline.
 - [ ] T2 (S4): take the eslint-config version that closes JSisques/eslint-config#66, then remove `store(note)` from `CreateNoteHandler`. The user implements the rules there; waits for that release.
-- [ ] T3 (S5): `domain/value-objects`, `events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
+- [x] T3a (S6, S7): `domain/value-objects`: `NoteId.generate()`, maximum lengths as domain constants, `db:migration:check` in CI. Route: inline.
+- [ ] T3b (S6): value objects of a single value take the value and lose their props interface. Waits for the release that closes the second eslint-config issue (L8).
+- [ ] T3c (S5): `domain/events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
 - [ ] T4 (S5): `application`. Waits for the user's decisions.
 - [ ] T5 (S5): `infrastructure`. Waits for the user's decisions.
 - [ ] T6 (S5): `transport` and `notes.module.ts`. Waits for the user's decisions.
@@ -28,3 +32,5 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - L4 (finding): `file-composition` of eslint-config rejects a local `const` in a handler, so `CreateNoteHandler` has a private `store(note)`. T2 allows it, then `execute` reads build, `create()`, `save`.
 - L5 (evidence): T1: 63 unit and 59 e2e tests, root check exit 0, with Node 26.
 - L6 (user, verbatim): "No hagas aqui el cambio en eslint crea la issue super detallada en el repo y ya lo hago alli mientras aqui seguimos revisando". Published as JSisques/eslint-config#66.
+- L7 (user, verbatim): "1. me parece bien pero ten en cuenta que tambien podemos tener un value object de dimensiones por ejemplo que si que tiene que aceptar props (las 3 dimensiones por ejemplo) y en otros solo un valor. 2. si. 3. me parece bien. Por cierto todo lo que veas que se pueda hacer o comprobar de manera determinista hazlo o preguntame para crear la issue correspondiente"
+- L8 (evidence): the constructor of value objects is JSisques/eslint-config#69. T3a: 64 unit and 59 e2e tests; `db:migration:check` exits 1 when the title limit changes with no migration, and 0 otherwise, without a database.

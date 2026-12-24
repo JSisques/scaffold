@@ -1,8 +1,4 @@
-import {
-  Builder,
-  type DateValueObject,
-  generateUuidV7,
-} from "@jsisques/ddd-kit/domain";
+import { Builder, type DateValueObject } from "@jsisques/ddd-kit/domain";
 import { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import type { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
@@ -44,7 +40,7 @@ export class NoteBuilder extends Builder<Note> {
   build(): Note {
     this.validate();
     return new Note({
-      id: this.id ?? new NoteId({ value: generateUuidV7() }),
+      id: this.id ?? NoteId.generate(),
       title: this.title!,
       content: this.content!,
       createdAt: this.createdAt!,

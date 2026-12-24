@@ -14,7 +14,6 @@ import { NoteContent } from "../src/contexts/notes/domain/value-objects/note-con
 import { NoteId } from "../src/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import { NoteTitle } from "../src/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { startApp } from "./start-app";
-import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 
 describe("Note persistence (e2e)", () => {
   let app: INestApplication;
@@ -52,13 +51,13 @@ describe("Note persistence (e2e)", () => {
   }
 
   it("lets one of two inserts of the same id win", async () => {
-    const id = new NoteId({ value: generateUuidV7() });
+    const id = NoteId.generate();
 
     await expectOneWinner([notes.save(create(id)), notes.save(create(id))]);
   });
 
   it("lets one of two concurrent updates win", async () => {
-    const id = new NoteId({ value: generateUuidV7() });
+    const id = NoteId.generate();
     await notes.save(create(id));
     const first = (await notes.findById(id))!;
     const second = (await notes.findById(id))!;

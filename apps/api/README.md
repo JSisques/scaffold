@@ -61,16 +61,18 @@ pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
 
 ## Migrations
 
-The app never changes the schema at startup. Both commands build first and need
+The app never changes the schema at startup. These commands build first and need
 `DATABASE_URL`:
 
 ```sh
 pnpm --filter @repo/api db:migrate           # apply pending migrations
 pnpm --filter @repo/api db:migration:create  # diff the entities into a migration
+pnpm --filter @repo/api db:migration:check   # fail if an entity change has no migration
 ```
 
 Migrations and their schema snapshot live in `src/core/database/migrations/`;
-commit both. Keep the generated file name: a `--name` suffix breaks the lint
+commit both. CI runs `db:migration:check`, which compares the entities with the
+snapshot and needs no running database. Keep the generated file name: a `--name` suffix breaks the lint
 naming rule. The build does not clean `dist/`, so delete it after removing or
 renaming a migration or an entity.
 
