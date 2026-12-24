@@ -18,8 +18,8 @@ describe("NoteResolver", () => {
       resolver.createNote({ title: "t", content: "c" }),
     ).resolves.toEqual({ id: "1" });
     expect(dispatch.mock.calls[0]![0]).toMatchObject({
-      title: "t",
-      content: "c",
+      title: { value: "t" },
+      content: { value: "c" },
     });
   });
 

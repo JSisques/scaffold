@@ -22,7 +22,10 @@ describe("NoteController", () => {
 
     const [command] = dispatch.mock.calls[0]!;
     expect(command).toBeInstanceOf(CreateNoteCommand);
-    expect(command).toMatchObject({ title: "t", content: "c" });
+    expect(command).toMatchObject({
+      title: { value: "t" },
+      content: { value: "c" },
+    });
   });
 
   it("asks with the criteria of the query string", async () => {

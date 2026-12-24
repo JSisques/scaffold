@@ -12,6 +12,7 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - S5 (user): "Podemos revisar carpeta por carpeta el ejemplo para definir realmeente como lo quiero?"
 - S6 (user): a value object of one value takes the value; one with several takes props: "tambien podemos tener un value object de dimensiones por ejemplo que si que tiene que aceptar props (las 3 dimensiones por ejemplo) y en otros solo un valor". The id comes from `NoteId.generate()`, and the maximum lengths are domain constants.
 - S7 (user): "todo lo que veas que se pueda hacer o comprobar de manera determinista hazlo o preguntame para crear la issue correspondiente"
+- S8 (user): the fields of a command are value objects; its input has primitives and the constructor of the command converts them, so the handler receives value objects.
 
 ## Tasks
 
@@ -20,7 +21,8 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - [x] T3a (S6, S7): `domain/value-objects`: `NoteId.generate()`, maximum lengths as domain constants, `db:migration:check` in CI. Route: inline.
 - [ ] T3b (S6): value objects of a single value take the value and lose their props interface. Waits for the release that closes the second eslint-config issue (L8).
 - [ ] T3c (S5): `domain/events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
-- [ ] T4 (S5): `application`. Waits for the user's decisions.
+- [x] T4a (S8): value objects in `CreateNoteCommand`; the MCP schema of `find-notes` takes the operators, directions and fields from the kit and `NOTE_FILTER_FIELDS`. Route: inline.
+- [ ] T4b (S5): the rest of `application`. Waits for the user's decisions.
 - [ ] T5 (S5): `infrastructure`. Waits for the user's decisions.
 - [ ] T6 (S5): `transport` and `notes.module.ts`. Waits for the user's decisions.
 
@@ -34,3 +36,5 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - L6 (user, verbatim): "No hagas aqui el cambio en eslint crea la issue super detallada en el repo y ya lo hago alli mientras aqui seguimos revisando". Published as JSisques/eslint-config#66.
 - L7 (user, verbatim): "1. me parece bien pero ten en cuenta que tambien podemos tener un value object de dimensiones por ejemplo que si que tiene que aceptar props (las 3 dimensiones por ejemplo) y en otros solo un valor. 2. si. 3. me parece bien. Por cierto todo lo que veas que se pueda hacer o comprobar de manera determinista hazlo o preguntame para crear la issue correspondiente"
 - L8 (evidence): the constructor of value objects is JSisques/eslint-config#69. T3a: 64 unit and 59 e2e tests; `db:migration:check` exits 1 when the title limit changes with no migration, and 0 otherwise, without a database.
+- L9 (user, verbatim): "Yo lo que suelo hacer es que esos campos son ya value objects [...] el input recibe los primitivos es decir number string o lo que sea y luego hace algo como this.title = new TitleValueObject("Patata") y así al handler ya le llegan los value objects sabes? No se a quien le cae la responsabilidad de comprobar eso si es del kit o del lint"
+- L10 (evidence): T4a: 64 unit and 59 e2e tests; an invalid title still answers 400 `INVALID_STRING` by REST and MCP; the JSON schema of `find-notes` is identical. The handler spec now reads the events inside `save` (finding R3-001 of the native review of f723b76, approved).

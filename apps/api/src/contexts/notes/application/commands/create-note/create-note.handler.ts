@@ -12,8 +12,8 @@ import {
   type INoteWriteRepository,
   NOTE_WRITE_REPOSITORY,
 } from "@/contexts/notes/domain/repositories/note-write/note-write.repository";
-import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import type { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import type { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { CreateNoteCommand } from "./create-note.command";
 import type { ICreateNoteResult } from "./create-note.result";
 
@@ -40,11 +40,11 @@ export class CreateNoteHandler implements ICommandHandler<CreateNoteCommand> {
     return { id: note.id.value };
   }
 
-  private build(title: string, content: string): Note {
+  private build(title: NoteTitle, content: NoteContent): Note {
     return this.builders
       .create()
-      .withTitle(new NoteTitle({ value: title }))
-      .withContent(new NoteContent({ value: content }))
+      .withTitle(title)
+      .withContent(content)
       .withCreatedAt(new DateValueObject(this.clock.now()))
       .build();
   }
