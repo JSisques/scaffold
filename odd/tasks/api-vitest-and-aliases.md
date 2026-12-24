@@ -29,3 +29,4 @@ Branches, stacked on `feat/api-nestjs-kit` (#47): `test/api-vitest`, then `refac
 - L3 (user, verbatim): "Pero hay que usar vitest"
 - L4 (evidence): T1: 58 unit and 59 e2e tests with Vitest, same names as with Jest and no assertion changed; a broken assertion exits 1; root check exit 0.
 - L5 (evidence): T2: eslint-config #63 (`no-parent-imports`) and #64 (`QUERY_BUS`) open with CI green; not merged until T3 proves the rule here.
+- L6 (evidence): T3: 76 imports use `@/`; with a local build of #63, lint passes, and a `../` import and a domain import of `@/core` fail. 58 unit and 59 e2e tests, `dev` with reload, migrations CLI and both images work. `dev` resolves the alias with a Node hook, because `tsc --watch` restarts the server before `tsc-alias` could run.

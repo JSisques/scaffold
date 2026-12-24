@@ -4,8 +4,8 @@ import {
   InvalidFilterFieldException,
   PaginatedResult,
 } from "@jsisques/ddd-kit/domain";
-import type { NoteViewModel } from "../../../domain/view-models/note/note.view-model";
-import { InvalidPageSizeException } from "../../../domain/exceptions/invalid-page-size/invalid-page-size.exception";
+import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
+import { InvalidPageSizeException } from "@/contexts/notes/domain/exceptions/invalid-page-size/invalid-page-size.exception";
 import { FindNotesHandler } from "./find-notes.handler";
 import { FindNotesQuery } from "./find-notes.query";
 

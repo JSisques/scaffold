@@ -4,12 +4,12 @@ import { COMMAND_BUS, QUERY_BUS } from "@jsisques/nestjs-kit/cqrs";
 import { QueryCriteria } from "@jsisques/nestjs-kit/http";
 import { Body, Controller, Get, Inject, Post } from "@nestjs/common";
 import type { z } from "zod";
-import { CreateNoteCommand } from "../../../../application/commands/create-note/create-note.command";
-import { DEFAULT_PAGE_SIZE } from "../../../../application/constants/default-page-size/default-page-size.constants";
-import { NOTE_FIELD_TYPES } from "../../../../application/constants/note-field-types/note-field-types.constants";
-import { NOTE_FILTER_FIELDS } from "../../../../application/constants/note-filter-fields/note-filter-fields.constants";
-import { FindNotesQuery } from "../../../../application/queries/find-notes/find-notes.query";
-import { noteCreateRestRequestSchema } from "../../dtos/note-create-rest-request/note-create-rest.request.dto";
+import { CreateNoteCommand } from "@/contexts/notes/application/commands/create-note/create-note.command";
+import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
+import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
+import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
+import { noteCreateRestRequestSchema } from "@/contexts/notes/transport/rest/dtos/note-create-rest-request/note-create-rest.request.dto";
 
 @Controller("notes")
 export class NoteController {

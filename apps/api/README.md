@@ -170,6 +170,10 @@ Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and
 its domain events are published after the commit.
 
+Inside `src/`, only `./` is relative: modules of other folders are imported with
+`@/`, the alias of `src/`. The build rewrites it to relative paths, and lint
+rejects `../`.
+
 ## Add a context
 
 1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each

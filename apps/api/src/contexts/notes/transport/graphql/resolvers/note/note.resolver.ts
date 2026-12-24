@@ -4,16 +4,16 @@ import { COMMAND_BUS, QUERY_BUS } from "@jsisques/nestjs-kit/cqrs";
 import { CriteriaArg } from "@jsisques/nestjs-kit/graphql";
 import { Inject } from "@nestjs/common";
 import { Args, Mutation, Query, Resolver } from "@nestjs/graphql";
-import { CreateNoteCommand } from "../../../../application/commands/create-note/create-note.command";
-import { DEFAULT_PAGE_SIZE } from "../../../../application/constants/default-page-size/default-page-size.constants";
-import { NOTE_FIELD_TYPES } from "../../../../application/constants/note-field-types/note-field-types.constants";
-import { NOTE_FILTER_FIELDS } from "../../../../application/constants/note-filter-fields/note-filter-fields.constants";
-import { FindNotesQuery } from "../../../../application/queries/find-notes/find-notes.query";
-import { NoteCreateGraphqlRequestDto } from "../../dtos/note-create-graphql-request/note-create-graphql.request.dto";
+import { CreateNoteCommand } from "@/contexts/notes/application/commands/create-note/create-note.command";
+import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
+import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
+import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
+import { NoteCreateGraphqlRequestDto } from "@/contexts/notes/transport/graphql/dtos/note-create-graphql-request/note-create-graphql.request.dto";
 import {
   NoteCreatedGraphqlResponseDto,
   NotePageGraphqlResponseDto,
-} from "../../dtos/note-graphql-response/note-graphql.response.dto";
+} from "@/contexts/notes/transport/graphql/dtos/note-graphql-response/note-graphql.response.dto";
 
 @Resolver()
 export class NoteResolver {

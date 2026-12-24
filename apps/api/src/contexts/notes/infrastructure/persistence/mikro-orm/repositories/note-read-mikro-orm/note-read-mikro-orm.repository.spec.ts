@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { NoteViewModel } from "../../../../../domain/view-models/note/note.view-model";
-import { NoteEntity } from "../../entities/note/note.entity";
-import { NoteMapper } from "../../mappers/note/note.mapper";
+import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
+import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
+import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 import { NoteReadMikroOrmRepository } from "./note-read-mikro-orm.repository";
 
 const id = "01890a5d-ac96-774b-bcce-b302099a8057";

@@ -2,15 +2,15 @@ import type { ICommandHandler, IClock } from "@jsisques/ddd-kit/application";
 import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
 import { CommandHandler } from "@jsisques/nestjs-kit/cqrs";
-import { CLOCK } from "../../../../../core/clock/clock.constants";
-import { Note } from "../../../domain/aggregates/note/note.aggregate";
+import { CLOCK } from "@/core/clock/clock.constants";
+import { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import {
   type INoteWriteRepository,
   NOTE_WRITE_REPOSITORY,
-} from "../../../domain/repositories/note-write/note-write.repository";
-import { NoteContent } from "../../../domain/value-objects/note-content/note-content.vo";
-import { NoteId } from "../../../domain/value-objects/note-id/note-id.vo";
-import { NoteTitle } from "../../../domain/value-objects/note-title/note-title.vo";
+} from "@/contexts/notes/domain/repositories/note-write/note-write.repository";
+import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { CreateNoteCommand } from "./create-note.command";
 import type { ICreateNoteResult } from "./create-note.result";
 
