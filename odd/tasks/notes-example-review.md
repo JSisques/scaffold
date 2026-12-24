@@ -14,7 +14,7 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 ## Tasks
 
 - [x] T1 (S1, S2, S3): `domain/aggregates`, `domain/builders`, `domain/primitives`, the event and their callers. Route: inline.
-- [ ] T2 (S4): rules in eslint-config, then its new version here. Route: inline, in that repository, once the user allows writing there.
+- [ ] T2 (S4): take the eslint-config version that closes JSisques/eslint-config#66, then remove `store(note)` from `CreateNoteHandler`. The user implements the rules there; waits for that release.
 - [ ] T3 (S5): `domain/value-objects`, `events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
 - [ ] T4 (S5): `application`. Waits for the user's decisions.
 - [ ] T5 (S5): `infrastructure`. Waits for the user's decisions.
@@ -27,3 +27,4 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - L3 (user, verbatim): "Y no se puede hacer algo así mejor declare protected readonly brand: NoteId.class;?". `NoteId.class` is not TypeScript; `typeof NoteId` is, and a compile probe proved that it rejects a sibling value object.
 - L4 (finding): `file-composition` of eslint-config rejects a local `const` in a handler, so `CreateNoteHandler` has a private `store(note)`. T2 allows it, then `execute` reads build, `create()`, `save`.
 - L5 (evidence): T1: 63 unit and 59 e2e tests, root check exit 0, with Node 26.
+- L6 (user, verbatim): "No hagas aqui el cambio en eslint crea la issue super detallada en el repo y ya lo hago alli mientras aqui seguimos revisando". Published as JSisques/eslint-config#66.
