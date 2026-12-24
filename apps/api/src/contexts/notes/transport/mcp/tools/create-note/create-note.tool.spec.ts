@@ -31,8 +31,8 @@ describe("CreateNoteTool", () => {
       registry.dispatch("create-note", { title: "t", content: "c" }),
     ).resolves.toBe('{"id":"1"}');
     expect(dispatch.mock.calls[0]![0]).toMatchObject({
-      title: "t",
-      content: "c",
+      title: { value: "t" },
+      content: { value: "c" },
     });
   });
 

@@ -61,16 +61,18 @@ pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
 
 ## Migrations
 
-The app never changes the schema at startup. Both commands build first and need
+The app never changes the schema at startup. These commands build first and need
 `DATABASE_URL`:
 
 ```sh
 pnpm --filter @repo/api db:migrate           # apply pending migrations
 pnpm --filter @repo/api db:migration:create  # diff the entities into a migration
+pnpm --filter @repo/api db:migration:check   # fail if an entity change has no migration
 ```
 
 Migrations and their schema snapshot live in `src/core/database/migrations/`;
-commit both. Keep the generated file name: a `--name` suffix breaks the lint
+commit both. CI runs `db:migration:check`, which compares the entities with the
+snapshot and needs no running database. Keep the generated file name: a `--name` suffix breaks the lint
 naming rule. The build does not clean `dist/`, so delete it after removing or
 renaming a migration or an entity.
 
@@ -155,7 +157,8 @@ src/
                 root GraphQL query
   contexts/
     notes/      the example bounded context
-      domain/          aggregate, value objects, event, view model, repository ports
+      domain/          aggregate and its builder, value objects, event,
+                       view model, repository ports
       application/     create-note command, find-notes query
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp
@@ -165,6 +168,13 @@ test/           end-to-end specs
 The layers and file names are enforced by lint: `domain` depends on nothing,
 `application` on `domain`, and `infrastructure` and `transport` on both, never
 on each other. Transports only use the bus ports.
+
+An aggregate is only built by its builder: handlers and mappers inject the
+builder factory. `create()` builds nothing, it only records the creation event,
+so a mapper does not call it.
+
+A domain event carries plain values, always in `data`. Its `aggregateType` is the
+name of the aggregate class, so a bundler must not minify the class names.
 
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and

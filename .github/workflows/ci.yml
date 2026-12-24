@@ -32,6 +32,11 @@ jobs:
 
       - run: pnpm run test
 
+      - name: Every entity change of the api has its migration
+        env:
+          DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
+        run: pnpm --filter @repo/api db:migration:check
+
       - name: End-to-end tests of the api against PostgreSQL
         env:
           DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold

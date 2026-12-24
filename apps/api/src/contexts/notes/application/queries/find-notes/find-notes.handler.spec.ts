@@ -5,7 +5,6 @@ import {
   PaginatedResult,
 } from "@jsisques/ddd-kit/domain";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
-import { InvalidPageSizeException } from "@/contexts/notes/domain/exceptions/invalid-page-size/invalid-page-size.exception";
 import { FindNotesHandler } from "./find-notes.handler";
 import { FindNotesQuery } from "./find-notes.query";
 
@@ -31,17 +30,10 @@ describe("FindNotesHandler", () => {
     expect(asked[0]!.pagination).toEqual({ page: 1, pageSize: 20 });
   });
 
-  it("keeps a page size of up to 100", async () => {
+  it("keeps the page of the criteria", async () => {
     await find(new Criteria({ pagination: { page: 2, pageSize: 100 } }));
 
     expect(asked[0]!.pagination).toEqual({ page: 2, pageSize: 100 });
-  });
-
-  it("rejects a larger page size", async () => {
-    await expect(
-      find(new Criteria({ pagination: { page: 1, pageSize: 101 } })),
-    ).rejects.toThrow(InvalidPageSizeException);
-    expect(asked).toEqual([]);
   });
 
   it.each([

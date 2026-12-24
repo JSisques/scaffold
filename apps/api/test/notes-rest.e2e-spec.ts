@@ -68,7 +68,7 @@ describe("Notes over REST (e2e)", () => {
     ["filter[createdAt][gt]=yesterday", "INVALID_REQUEST"],
     ["sort=version", "INVALID_REQUEST"],
     ["page=0", "INVALID_REQUEST"],
-    ["pageSize=101", "INVALID_PAGE_SIZE"],
+    ["pageSize=101", "INVALID_REQUEST"],
   ])("answers 400 to %s", async (query, code) => {
     const response = await http().get(`/notes?${query}`).expect(400);
 

@@ -77,6 +77,17 @@ describe("Notes over GraphQL (e2e)", () => {
     });
   });
 
+  it("rejects a page over the maximum size", async () => {
+    const response = await send(NOTES, {
+      criteria: { pagination: { page: 1, pageSize: 101 } },
+    });
+
+    expect(response.body.errors[0].extensions).toMatchObject({
+      code: "INVALID_REQUEST",
+      status: 400,
+    });
+  });
+
   it("rejects an unknown field of the schema", async () => {
     const response = await send("{ notes { nope } }");
 

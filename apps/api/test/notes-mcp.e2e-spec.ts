@@ -66,7 +66,7 @@ describe("Notes over MCP (e2e)", () => {
   it.each([
     ["create-note", { title: 1 }, "INVALID_REQUEST"],
     ["create-note", { title: "", content: "" }, "INVALID_STRING"],
-    ["find-notes", { pagination: { pageSize: 101 } }, "INVALID_PAGE_SIZE"],
+    ["find-notes", { pagination: { pageSize: 101 } }, "INVALID_REQUEST"],
     ["find-notes", { pagination: { page: 0 } }, "INVALID_REQUEST"],
   ])("answers an error to %s %j", async (name, args, code) => {
     await expect(call(name, args)).resolves.toMatchObject({

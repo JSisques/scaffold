@@ -9,4 +9,11 @@ describe("NoteId", () => {
     expect(new NoteId({ value }).value).toBe(value);
     expect(() => new NoteId({ value: "1" })).toThrow(InvalidUuidException);
   });
+
+  it("generates a different id each time", () => {
+    const id = NoteId.generate();
+
+    expect(id).toBeInstanceOf(NoteId);
+    expect(id.equals(NoteId.generate())).toBe(false);
+  });
 });

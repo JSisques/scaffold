@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteMapper } from "./note.mapper";
 
 const model = {
@@ -10,7 +11,7 @@ const model = {
 };
 
 describe("NoteMapper", () => {
-  const mapper = new NoteMapper();
+  const mapper = new NoteMapper(new NoteBuilderFactory());
 
   it("goes to the domain and back without losing anything", () => {
     const note = mapper.toDomain(model);

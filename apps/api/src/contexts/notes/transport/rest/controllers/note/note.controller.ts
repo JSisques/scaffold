@@ -6,6 +6,7 @@ import { Body, Controller, Get, Inject, Post } from "@nestjs/common";
 import type { z } from "zod";
 import { CreateNoteCommand } from "@/contexts/notes/application/commands/create-note/create-note.command";
 import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { MAX_PAGE_SIZE } from "@/contexts/notes/application/constants/max-page-size/max-page-size.constants";
 import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
@@ -32,6 +33,7 @@ export class NoteController {
       fields: new FilterFieldRegistry(NOTE_FILTER_FIELDS),
       fieldTypes: NOTE_FIELD_TYPES,
       defaultPageSize: DEFAULT_PAGE_SIZE,
+      maxPageSize: MAX_PAGE_SIZE,
     })
     criteria: Criteria,
   ) {

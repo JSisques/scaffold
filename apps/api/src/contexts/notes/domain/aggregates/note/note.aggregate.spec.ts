@@ -1,38 +1,45 @@
 import { describe, expect, it } from "vitest";
+import { DateValueObject } from "@jsisques/ddd-kit/domain";
+import { NoteBuilder } from "@/contexts/notes/domain/builders/note/note.builder";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
-import { Note } from "./note.aggregate";
 
-const props = {
-  id: new NoteId({ value: "01890a5d-ac96-774b-bcce-b302099a8057" }),
-  title: new NoteTitle({ value: "title" }),
-  content: new NoteContent({ value: "content" }),
-  createdAt: new Date("2026-01-02T03:04:05.000Z"),
+const primitives = {
+  id: "01890a5d-ac96-774b-bcce-b302099a8057",
+  title: "title",
+  content: "content",
+  createdAt: "2026-01-02T03:04:05.000Z",
 };
 
-describe("Note", () => {
-  it("records NoteCreatedEvent when it is created", () => {
-    const note = Note.create(props);
+const buildNote = () =>
+  new NoteBuilder()
+    .withId(new NoteId({ value: primitives.id }))
+    .withTitle(new NoteTitle({ value: primitives.title }))
+    .withContent(new NoteContent({ value: primitives.content }))
+    .withCreatedAt(new DateValueObject(new Date(primitives.createdAt)))
+    .build();
+
+describe("NoteAggregate", () => {
+  it("records NoteCreatedEvent with all its data when it is created", () => {
+    const note = buildNote();
+    note.create();
 
     expect(note.version).toBe(0);
     const [event, ...others] = note.peekDomainEvents();
     expect(others).toEqual([]);
     expect(event).toBeInstanceOf(NoteCreatedEvent);
     expect(event).toMatchObject({
-      title: "title",
-      aggregateId: props.id.value,
-      aggregateType: "Note",
+      data: primitives,
+      aggregateId: primitives.id,
+      aggregateType: "NoteAggregate",
       aggregateVersion: 1,
-      occurredAt: props.createdAt,
+      occurredAt: new Date(primitives.createdAt),
     });
   });
 
-  it("records nothing when it is reconstituted", () => {
-    const note = new Note({ ...props, version: 3 });
-
-    expect(note.version).toBe(3);
-    expect(note.peekDomainEvents()).toEqual([]);
+  it("gives its data as primitives", () => {
+    expect(buildNote().toPrimitives()).toEqual(primitives);
   });
 });

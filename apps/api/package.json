@@ -11,6 +11,7 @@
     "test": "node --test scripts/ && vitest run --project unit",
     "test:e2e": "vitest run --project e2e",
     "db:migrate": "pnpm run build && mikro-orm migration:up",
+    "db:migration:check": "pnpm run build && mikro-orm migration:check",
     "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations"
   },
   "dependencies": {
