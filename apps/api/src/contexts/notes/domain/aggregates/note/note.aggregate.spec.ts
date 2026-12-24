@@ -21,7 +21,7 @@ const buildNote = () =>
     .withCreatedAt(new DateValueObject(new Date(primitives.createdAt)))
     .build();
 
-describe("Note", () => {
+describe("NoteAggregate", () => {
   it("records NoteCreatedEvent with all its data when it is created", () => {
     const note = buildNote();
     note.create();
@@ -31,9 +31,9 @@ describe("Note", () => {
     expect(others).toEqual([]);
     expect(event).toBeInstanceOf(NoteCreatedEvent);
     expect(event).toMatchObject({
-      note: primitives,
+      data: primitives,
       aggregateId: primitives.id,
-      aggregateType: "Note",
+      aggregateType: "NoteAggregate",
       aggregateVersion: 1,
       occurredAt: new Date(primitives.createdAt),
     });

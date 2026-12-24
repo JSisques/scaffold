@@ -4,7 +4,7 @@ import {
   InvalidStringException,
 } from "@jsisques/ddd-kit/domain";
 import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
-import type { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
@@ -13,12 +13,12 @@ import { CreateNoteCommand } from "./create-note.command";
 import { CreateNoteHandler } from "./create-note.handler";
 
 describe("CreateNoteHandler", () => {
-  const saved: Note[] = [];
+  const saved: NoteAggregate[] = [];
   const savedEvents: DomainEvent[] = [];
   const now = new Date("2026-01-02T03:04:05.000Z");
   const handler = new CreateNoteHandler(
     {
-      save: async (note: Note) => {
+      save: async (note: NoteAggregate) => {
         saved.push(note);
         savedEvents.push(...note.peekDomainEvents());
       },

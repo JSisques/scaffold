@@ -1,11 +1,11 @@
 import { Builder, type DateValueObject } from "@jsisques/ddd-kit/domain";
-import { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import type { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import type { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 
 /** Builds new and stored notes. Without an id, the note gets a fresh one. */
-export class NoteBuilder extends Builder<Note> {
+export class NoteBuilder extends Builder<NoteAggregate> {
   private id?: NoteId;
   private title?: NoteTitle;
   private content?: NoteContent;
@@ -37,9 +37,9 @@ export class NoteBuilder extends Builder<Note> {
     return this;
   }
 
-  build(): Note {
+  build(): NoteAggregate {
     this.validate();
-    return new Note({
+    return new NoteAggregate({
       id: this.id ?? NoteId.generate(),
       title: this.title!,
       content: this.content!,

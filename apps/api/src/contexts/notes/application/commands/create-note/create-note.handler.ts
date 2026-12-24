@@ -3,7 +3,7 @@ import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
 import { CommandHandler } from "@jsisques/nestjs-kit/cqrs";
 import { CLOCK } from "@/core/clock/clock.constants";
-import type { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import {
   type INoteBuilderFactory,
   NOTE_BUILDER_FACTORY,
@@ -34,13 +34,13 @@ export class CreateNoteHandler implements ICommandHandler<CreateNoteCommand> {
     return this.store(this.build(title, content));
   }
 
-  private async store(note: Note): Promise<ICreateNoteResult> {
+  private async store(note: NoteAggregate): Promise<ICreateNoteResult> {
     note.create();
     await this.notes.save(note);
     return { id: note.id.value };
   }
 
-  private build(title: NoteTitle, content: NoteContent): Note {
+  private build(title: NoteTitle, content: NoteContent): NoteAggregate {
     return this.builders
       .create()
       .withTitle(title)

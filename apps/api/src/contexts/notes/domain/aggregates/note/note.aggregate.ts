@@ -13,7 +13,7 @@ export interface INoteProps {
   version?: number;
 }
 
-export class Note extends AggregateRoot<NoteId> {
+export class NoteAggregate extends AggregateRoot<NoteId> {
   readonly title: NoteTitle;
   readonly content: NoteContent;
   readonly createdAt: DateValueObject;
@@ -30,9 +30,10 @@ export class Note extends AggregateRoot<NoteId> {
   create(): void {
     this.record(
       new NoteCreatedEvent({
+        aggregateType: NoteAggregate.name,
         aggregateVersion: this.version + 1,
         occurredAt: this.createdAt.value,
-        note: this.toPrimitives(),
+        data: this.toPrimitives(),
       }),
     );
   }

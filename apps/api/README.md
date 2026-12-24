@@ -173,6 +173,9 @@ An aggregate is only built by its builder: handlers and mappers inject the
 builder factory. `create()` builds nothing, it only records the creation event,
 so a mapper does not call it.
 
+A domain event carries plain values, always in `data`. Its `aggregateType` is the
+name of the aggregate class, so a bundler must not minify the class names.
+
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and
 its domain events are published after the commit.
