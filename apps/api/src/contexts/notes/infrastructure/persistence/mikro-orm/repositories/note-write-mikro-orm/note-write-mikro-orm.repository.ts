@@ -8,11 +8,11 @@ import {
 import type { InferEntity } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable } from "@nestjs/common";
-import type { Note } from "../../../../../domain/aggregates/note/note.aggregate";
-import type { INoteWriteRepository } from "../../../../../domain/repositories/note-write/note-write.repository";
-import type { NoteId } from "../../../../../domain/value-objects/note-id/note-id.vo";
-import { NoteEntity } from "../../entities/note/note.entity";
-import { NoteMapper } from "../../mappers/note/note.mapper";
+import type { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import type { INoteWriteRepository } from "@/contexts/notes/domain/repositories/note-write/note-write.repository";
+import type { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
+import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 
 @Injectable()
 export class NoteWriteMikroOrmRepository

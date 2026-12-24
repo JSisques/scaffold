@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { Criteria } from "@jsisques/ddd-kit/domain";
-import { CreateNoteCommand } from "../../../../application/commands/create-note/create-note.command";
-import { FindNotesQuery } from "../../../../application/queries/find-notes/find-notes.query";
+import { CreateNoteCommand } from "@/contexts/notes/application/commands/create-note/create-note.command";
+import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
 import { NoteController } from "./note.controller";
 
 describe("NoteController", () => {

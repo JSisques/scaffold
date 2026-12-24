@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InvalidStringException } from "@jsisques/ddd-kit/domain";
 import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
-import type { Note } from "../../../domain/aggregates/note/note.aggregate";
+import type { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import { CreateNoteCommand } from "./create-note.command";
 import { CreateNoteHandler } from "./create-note.handler";
 

@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { IEventBus } from "@jsisques/ddd-kit/application";
 import type { MikroOrmUnitOfWork } from "@jsisques/nestjs-kit/mikro-orm";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { Note } from "../../../../../domain/aggregates/note/note.aggregate";
-import { NoteId } from "../../../../../domain/value-objects/note-id/note-id.vo";
-import { NoteEntity } from "../../entities/note/note.entity";
-import { NoteMapper } from "../../mappers/note/note.mapper";
+import { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
+import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 import { NoteWriteMikroOrmRepository } from "./note-write-mikro-orm.repository";
 
 const id = "01890a5d-ac96-774b-bcce-b302099a8057";

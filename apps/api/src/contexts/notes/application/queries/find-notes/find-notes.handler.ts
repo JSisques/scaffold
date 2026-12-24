@@ -6,15 +6,15 @@ import {
 } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
 import { QueryHandler } from "@jsisques/nestjs-kit/cqrs";
-import { InvalidPageSizeException } from "../../../domain/exceptions/invalid-page-size/invalid-page-size.exception";
+import { InvalidPageSizeException } from "@/contexts/notes/domain/exceptions/invalid-page-size/invalid-page-size.exception";
 import {
   type INoteReadRepository,
   NOTE_READ_REPOSITORY,
-} from "../../../domain/repositories/note-read/note-read.repository";
-import type { NoteViewModel } from "../../../domain/view-models/note/note.view-model";
-import { DEFAULT_PAGE_SIZE } from "../../constants/default-page-size/default-page-size.constants";
-import { MAX_PAGE_SIZE } from "../../constants/max-page-size/max-page-size.constants";
-import { NOTE_FILTER_FIELDS } from "../../constants/note-filter-fields/note-filter-fields.constants";
+} from "@/contexts/notes/domain/repositories/note-read/note-read.repository";
+import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
+import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { MAX_PAGE_SIZE } from "@/contexts/notes/application/constants/max-page-size/max-page-size.constants";
+import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { FindNotesQuery } from "./find-notes.query";
 
 /** Enforces the allowed fields and the page size for every transport. */

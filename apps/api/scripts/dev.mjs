@@ -16,6 +16,9 @@ import { exitCodeFor, isFreshBuild } from "./dev-lib.mjs";
 const root = path.join(import.meta.dirname, "..");
 const dist = path.join(root, "dist");
 const entry = path.join(dist, "main.js");
+const aliasHook = url.pathToFileURL(
+  path.join(import.meta.dirname, "dev-alias.mjs"),
+).href;
 const startedAt = Date.now();
 
 // A leftover build must not boot the server before tsc recompiles.
@@ -41,10 +44,14 @@ let stopped = false;
 const poll = setInterval(() => {
   const mtime = existsSync(entry) ? statSync(entry).mtimeMs : null;
   if (server === null && isFreshBuild(mtime, startedAt)) {
-    server = spawn(process.execPath, ["--watch", entry], {
-      cwd: root,
-      stdio: "inherit",
-    });
+    server = spawn(
+      process.execPath,
+      ["--import", aliasHook, "--watch", entry],
+      {
+        cwd: root,
+        stdio: "inherit",
+      },
+    );
     server.on("exit", (code) => stop(exitCodeFor(code)));
     server.on("error", (error) => {
       console.error(error);

@@ -2,8 +2,8 @@ import { MikroOrmPersistenceModule } from "@jsisques/nestjs-kit/mikro-orm";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { PostgreSqlDriver } from "@mikro-orm/postgresql";
 import { Module } from "@nestjs/common";
-import { APP_CONFIG } from "../config/app-config.constants";
-import type { IAppConfig } from "../config/load-config";
+import { APP_CONFIG } from "@/core/config/app-config.constants";
+import type { IAppConfig } from "@/core/config/load-config";
 import { DatabaseHealthIndicator } from "./database.health-indicator";
 import { mikroOrmOptions } from "./mikro-orm.options";
 

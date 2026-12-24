@@ -1,12 +1,12 @@
 import type { IPersistenceMapper } from "@jsisques/ddd-kit/infrastructure";
 import type { InferEntity } from "@mikro-orm/core";
 import { Injectable } from "@nestjs/common";
-import { Note } from "../../../../../domain/aggregates/note/note.aggregate";
-import { NoteContent } from "../../../../../domain/value-objects/note-content/note-content.vo";
-import { NoteId } from "../../../../../domain/value-objects/note-id/note-id.vo";
-import { NoteTitle } from "../../../../../domain/value-objects/note-title/note-title.vo";
-import { NoteViewModel } from "../../../../../domain/view-models/note/note.view-model";
-import type { NoteEntity } from "../../entities/note/note.entity";
+import { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
+import type { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
 
 type NoteRecord = InferEntity<typeof NoteEntity>;
 

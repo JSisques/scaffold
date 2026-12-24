@@ -19,13 +19,15 @@ Branches, stacked on `feat/api-nestjs-kit` (#47): `test/api-vitest`, then `refac
 ## Tasks
 
 - [x] T1 (S1, S3): Vitest in `apps/api`. Route: worker.
-- [ ] T2 (S2): rule in `@jsisques/eslint-config`, for the layout `application` only; with JSisques/eslint-config#61. Route: inline, in that repository.
-- [ ] T3 (S2, S3): alias in `apps/api` and the new lint version. Waits for the release of T2.
+- [x] T2 (S2): rule in `@jsisques/eslint-config`, for the layout `application` only; with JSisques/eslint-config#61. Route: inline, in that repository.
+- [x] T3 (S2, S3): alias in `apps/api` and the new lint version. Waits for the release of T2.
 
 ## Log
 
-- L1 (user, verbatim): "Y me estoy fijando que tenemos rutas en los fichros  que no son spec con ../../ en vez de con @ eso habría que revisarlo tambien con el lint para modos que no sean library"
+- L1 (user, verbatim): "Y me estoy fijando que tenemos rutas en los fichros que no son spec con ../../ en vez de con @ eso habría que revisarlo tambien con el lint para modos que no sean library"
 - L2 (user answers): "Cualquier ../"; on specs: "Que implicaciones tiene quese aplique a los specs?", answered with a plan that includes them.
 - L3 (user, verbatim): "Pero hay que usar vitest"
 - L4 (evidence): T1: 58 unit and 59 e2e tests with Vitest, same names as with Jest and no assertion changed; a broken assertion exits 1; root check exit 0.
 - L5 (evidence): T2: eslint-config #63 (`no-parent-imports`) and #64 (`QUERY_BUS`) open with CI green; not merged until T3 proves the rule here.
+- L6 (evidence): T3: 76 imports use `@/`; with a local build of #63, lint passes, and a `../` import and a domain import of `@/core` fail. 58 unit and 59 e2e tests, `dev` with reload, migrations CLI and both images work. `dev` resolves the alias with a Node hook, because `tsc --watch` restarts the server before `tsc-alias` could run.
+- L7 (evidence): #63 and #64 merged and released as eslint-config 2.0.0 by request of the user; pinned here, and both new rules report a deliberate violation.

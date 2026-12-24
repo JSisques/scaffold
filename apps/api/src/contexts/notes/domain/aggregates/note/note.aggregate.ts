@@ -1,8 +1,8 @@
 import { AggregateRoot } from "@jsisques/ddd-kit/domain";
-import { NoteCreatedEvent } from "../../events/note-created/note-created.event";
-import type { NoteContent } from "../../value-objects/note-content/note-content.vo";
-import type { NoteId } from "../../value-objects/note-id/note-id.vo";
-import type { NoteTitle } from "../../value-objects/note-title/note-title.vo";
+import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
+import type { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import type { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import type { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 
 export interface INoteProps {
   id: NoteId;

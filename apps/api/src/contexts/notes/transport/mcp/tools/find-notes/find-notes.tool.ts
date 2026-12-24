@@ -7,12 +7,12 @@ import type { IMcpTool } from "@jsisques/ddd-kit/mcp";
 import { parseCriteria, validateInput } from "@jsisques/ddd-kit/transport";
 import { McpTool } from "@jsisques/nestjs-kit/mcp";
 import { z } from "zod";
-import { DEFAULT_PAGE_SIZE } from "../../../../application/constants/default-page-size/default-page-size.constants";
-import { NOTE_FIELD_TYPES } from "../../../../application/constants/note-field-types/note-field-types.constants";
-import { NOTE_FILTER_FIELDS } from "../../../../application/constants/note-filter-fields/note-filter-fields.constants";
-import { FindNotesQuery } from "../../../../application/queries/find-notes/find-notes.query";
-import type { NoteViewModel } from "../../../../domain/view-models/note/note.view-model";
-import { findNotesSchema } from "../../schemas/find-notes/find-notes.schema";
+import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
+import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
+import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
+import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
+import { findNotesSchema } from "@/contexts/notes/transport/mcp/schemas/find-notes/find-notes.schema";
 
 type FindNotesArguments = z.infer<typeof findNotesSchema>;
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { NoteCreatedEvent } from "../../events/note-created/note-created.event";
-import { NoteContent } from "../../value-objects/note-content/note-content.vo";
-import { NoteId } from "../../value-objects/note-id/note-id.vo";
-import { NoteTitle } from "../../value-objects/note-title/note-title.vo";
+import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
+import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { Note } from "./note.aggregate";
 
 const props = {
