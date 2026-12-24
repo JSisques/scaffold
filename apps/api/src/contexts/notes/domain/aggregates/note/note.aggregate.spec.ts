@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { NoteCreatedEvent } from "../../events/note-created/note-created.event";
 import { NoteContent } from "../../value-objects/note-content/note-content.vo";
 import { NoteId } from "../../value-objects/note-id/note-id.vo";

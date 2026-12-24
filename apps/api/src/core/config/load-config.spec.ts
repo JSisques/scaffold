@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { loadConfig } from "./load-config";
 
 const URL_VALUE = "postgres://user:secret@localhost:5432/db";
@@ -25,7 +26,7 @@ describe("loadConfig", () => {
   });
 
   it.each([undefined, "", "   "])(
-    "names the missing variable when DATABASE_URL is %p",
+    "names the missing variable when DATABASE_URL is %j",
     (value) => {
       expect(() => loadConfig({ DATABASE_URL: value })).toThrow(
         "Missing DATABASE_URL",
@@ -34,7 +35,7 @@ describe("loadConfig", () => {
   );
 
   it.each(["not a url", "mysql://user:secret@localhost/db"])(
-    "rejects %p without echoing it",
+    "rejects %j without echoing it",
     (value) => {
       expect(() => loadConfig({ DATABASE_URL: value })).toThrow(
         /^Invalid DATABASE_URL: expected a postgres:\/\/ or postgresql:\/\/ URL$/,

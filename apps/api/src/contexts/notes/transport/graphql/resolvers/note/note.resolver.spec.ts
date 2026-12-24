@@ -1,16 +1,17 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { Criteria } from "@jsisques/ddd-kit/domain";
 import { NoteResolver } from "./note.resolver";
 
 describe("NoteResolver", () => {
-  const dispatch = jest.fn().mockResolvedValue({ id: "1" });
-  const ask = jest.fn().mockResolvedValue("page");
+  const dispatch = vi.fn().mockResolvedValue({ id: "1" });
+  const ask = vi.fn().mockResolvedValue("page");
   const resolver = new NoteResolver(
     { dispatch } as unknown as ICommandBus,
     { ask } as unknown as IQueryBus,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("dispatches the input", async () => {
     await expect(

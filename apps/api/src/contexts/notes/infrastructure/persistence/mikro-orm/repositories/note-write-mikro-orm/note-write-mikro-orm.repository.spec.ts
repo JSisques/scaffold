@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vitest";
 import type { IEventBus } from "@jsisques/ddd-kit/application";
 import type { MikroOrmUnitOfWork } from "@jsisques/nestjs-kit/mikro-orm";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -18,7 +19,7 @@ const row = {
 
 // Saving and its version races are proven by test/notes-persistence.
 describe("NoteWriteMikroOrmRepository", () => {
-  const findOne = jest.fn();
+  const findOne = vi.fn();
   const fork = {
     findOne,
     getMetadata: () => ({ get: () => ({ primaryKeys: ["id"] }) }),

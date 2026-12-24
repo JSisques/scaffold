@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { resolvePort } from "./port";
 
 describe("resolvePort", () => {
@@ -8,12 +9,12 @@ describe("resolvePort", () => {
     ["4000", 4000],
     ["1", 1],
     ["65535", 65535],
-  ])("resolves %p to %p", (value, expected) => {
+  ])("resolves %j to %j", (value, expected) => {
     expect(resolvePort(value)).toBe(expected);
   });
 
   it.each(["abc", "0", "70000", "3.5", "-1", "80a"])(
-    "rejects %p with a clear error",
+    "rejects %j with a clear error",
     (value) => {
       expect(() => resolvePort(value)).toThrow(`Invalid PORT: "${value}"`);
     },

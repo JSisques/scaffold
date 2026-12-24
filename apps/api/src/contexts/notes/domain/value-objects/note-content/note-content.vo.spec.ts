@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { InvalidStringException } from "@jsisques/ddd-kit/domain";
 import { NoteContent } from "./note-content.vo";
 

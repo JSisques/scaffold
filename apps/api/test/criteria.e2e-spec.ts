@@ -1,5 +1,6 @@
 // Checks that PostgreSQL answers, through the kit's read repository, what
 // `applyCriteria` of ddd-kit answers in memory.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Criteria, type IFilter, type ISort } from "@jsisques/ddd-kit/domain";
 import { applyCriteria } from "@jsisques/ddd-kit/infrastructure";
 import { MikroOrmReadRepository } from "@jsisques/nestjs-kit/mikro-orm";

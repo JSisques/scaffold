@@ -1,17 +1,18 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { McpToolRegistry } from "@jsisques/ddd-kit/mcp";
 import { InvalidRequestException } from "@jsisques/ddd-kit/transport";
 import { FindNotesTool } from "./find-notes.tool";
 
 describe("FindNotesTool", () => {
-  const ask = jest.fn().mockResolvedValue({ items: [] });
+  const ask = vi.fn().mockResolvedValue({ items: [] });
   const registry = new McpToolRegistry(
     {} as ICommandBus,
     { ask } as unknown as IQueryBus,
   );
   registry.register(new FindNotesTool());
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("asks with the criteria of its arguments", async () => {
     await expect(

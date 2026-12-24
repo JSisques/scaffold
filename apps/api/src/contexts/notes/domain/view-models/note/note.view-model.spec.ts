@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { NoteViewModel } from "./note.view-model";
 
 describe("NoteViewModel", () => {

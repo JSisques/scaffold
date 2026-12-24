@@ -1,4 +1,5 @@
 // Needs the migrations applied. Uses the real MCP SDK client.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   currentExecutionContext,
   type ILogger,
@@ -75,7 +76,7 @@ describe("Notes over MCP (e2e)", () => {
   });
 
   it("runs a tool inside the request context, hiding and logging its error", async () => {
-    const log = jest
+    const log = vi
       .spyOn(app.get<ILogger>(LOGGER), "log")
       .mockImplementation(() => undefined);
     let correlationId: string | undefined;
@@ -83,7 +84,7 @@ describe("Notes over MCP (e2e)", () => {
       NOTE_READ_REPOSITORY,
       { strict: false },
     );
-    jest.spyOn(repository, "findByCriteria").mockImplementation(async () => {
+    vi.spyOn(repository, "findByCriteria").mockImplementation(async () => {
       correlationId = currentExecutionContext()?.correlationId;
       throw new Error("password=secret");
     });
@@ -101,7 +102,7 @@ describe("Notes over MCP (e2e)", () => {
       "MCP tool failed",
       expect.objectContaining({ tool: "find-notes" }),
     );
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("answers 403 to an Origin that is not allowed", async () => {

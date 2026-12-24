@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { Criteria } from "@jsisques/ddd-kit/domain";
 import { CreateNoteCommand } from "../../../../application/commands/create-note/create-note.command";
@@ -5,14 +6,14 @@ import { FindNotesQuery } from "../../../../application/queries/find-notes/find-
 import { NoteController } from "./note.controller";
 
 describe("NoteController", () => {
-  const dispatch = jest.fn().mockResolvedValue({ id: "1" });
-  const ask = jest.fn().mockResolvedValue("page");
+  const dispatch = vi.fn().mockResolvedValue({ id: "1" });
+  const ask = vi.fn().mockResolvedValue("page");
   const controller = new NoteController(
     { dispatch } as unknown as ICommandBus,
     { ask } as unknown as IQueryBus,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("dispatches the validated body", async () => {
     await expect(

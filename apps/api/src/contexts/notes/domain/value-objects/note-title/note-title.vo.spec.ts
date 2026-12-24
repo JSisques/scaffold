@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { InvalidStringException } from "@jsisques/ddd-kit/domain";
 import { NoteTitle } from "./note-title.vo";
 
@@ -6,7 +7,7 @@ describe("NoteTitle", () => {
     expect(new NoteTitle({ value }).value).toBe(value);
   });
 
-  it.each(["", "a".repeat(121)])("rejects %p", (value) => {
+  it.each(["", "a".repeat(121)])("rejects %j", (value) => {
     expect(() => new NoteTitle({ value })).toThrow(InvalidStringException);
   });
 });

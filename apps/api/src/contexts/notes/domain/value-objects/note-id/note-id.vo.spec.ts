@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { InvalidUuidException } from "@jsisques/ddd-kit/domain";
 import { NoteId } from "./note-id.vo";
 
