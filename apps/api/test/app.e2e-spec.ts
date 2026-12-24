@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, type Server, type Socket } from "node:net";
 import { MikroORM } from "@mikro-orm/core";
 import type { ILogger } from "@jsisques/ddd-kit/application";
@@ -74,11 +75,11 @@ describe("App without a database (e2e)", () => {
   afterAll(async () => {
     await app.close();
     process.env["DATABASE_URL"] = url;
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("is alive but not ready", async () => {
-    const log = jest
+    const log = vi
       .spyOn(app.get<ILogger>(LOGGER), "log")
       .mockImplementation(() => undefined);
 

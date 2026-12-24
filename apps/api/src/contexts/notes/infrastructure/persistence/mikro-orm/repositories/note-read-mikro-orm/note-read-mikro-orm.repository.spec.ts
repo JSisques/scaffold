@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from "vitest";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { NoteViewModel } from "../../../../../domain/view-models/note/note.view-model";
 import { NoteEntity } from "../../entities/note/note.entity";
@@ -14,7 +15,7 @@ const row = {
 };
 
 describe("NoteReadMikroOrmRepository", () => {
-  const findOne = jest.fn();
+  const findOne = vi.fn();
   const fork = {
     findOne,
     getMetadata: () => ({ get: () => ({ primaryKeys: ["id"] }) }),

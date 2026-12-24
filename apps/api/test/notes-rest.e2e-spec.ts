@@ -1,5 +1,6 @@
 // Needs the migrations applied. Every run tags its titles, so it reads only
 // its own notes and deletes nothing.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
@@ -104,16 +105,16 @@ describe("Notes over REST (e2e)", () => {
   });
 
   it("hides and logs an internal error", async () => {
-    const log = jest
+    const log = vi
       .spyOn(app.get<ILogger>(LOGGER), "log")
       .mockImplementation(() => undefined);
     const repository = app.get<NoteReadMikroOrmRepository>(
       NOTE_READ_REPOSITORY,
       { strict: false },
     );
-    jest
-      .spyOn(repository, "findByCriteria")
-      .mockRejectedValueOnce(new Error("password=secret"));
+    vi.spyOn(repository, "findByCriteria").mockRejectedValueOnce(
+      new Error("password=secret"),
+    );
 
     const response = await http().get("/notes").expect(500);
 
@@ -124,7 +125,7 @@ describe("Notes over REST (e2e)", () => {
       expect.any(String),
       expect.objectContaining({ code: "INTERNAL_ERROR", status: 500 }),
     );
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("echoes the correlation id", async () => {

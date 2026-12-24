@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { NoteMapper } from "./note.mapper";
 
 const model = {

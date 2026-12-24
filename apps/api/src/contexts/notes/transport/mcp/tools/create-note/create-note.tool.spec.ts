@@ -1,17 +1,18 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { McpToolRegistry } from "@jsisques/ddd-kit/mcp";
 import { InvalidRequestException } from "@jsisques/ddd-kit/transport";
 import { CreateNoteTool } from "./create-note.tool";
 
 describe("CreateNoteTool", () => {
-  const dispatch = jest.fn().mockResolvedValue({ id: "1" });
+  const dispatch = vi.fn().mockResolvedValue({ id: "1" });
   const registry = new McpToolRegistry(
     { dispatch } as unknown as ICommandBus,
     {} as IQueryBus,
   );
   registry.register(new CreateNoteTool());
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it("advertises the JSON schema of its arguments", () => {
     expect(registry.list()).toEqual([

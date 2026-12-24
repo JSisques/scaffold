@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { GraphqlModule } from "@jsisques/nestjs-kit/graphql";
 import { Test } from "@nestjs/testing";
 import { RootResolver } from "./root.resolver";

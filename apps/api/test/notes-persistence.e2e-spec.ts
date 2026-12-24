@@ -1,4 +1,5 @@
 // Needs the migrations applied: the database decides who wins a race.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { VersionConflictException } from "@jsisques/ddd-kit/domain";
 import type { INestApplication } from "@nestjs/common";
 import { Note } from "../src/contexts/notes/domain/aggregates/note/note.aggregate";

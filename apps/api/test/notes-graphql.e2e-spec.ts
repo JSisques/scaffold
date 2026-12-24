@@ -1,5 +1,14 @@
 // Needs the migrations applied.
 import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
   currentExecutionContext,
   type ILogger,
 } from "@jsisques/ddd-kit/application";
@@ -35,7 +44,7 @@ describe("Notes over GraphQL (e2e)", () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("creates a note and reads it back", async () => {
@@ -76,7 +85,7 @@ describe("Notes over GraphQL (e2e)", () => {
   });
 
   it("hides and logs an internal error, inside the request context", async () => {
-    const log = jest
+    const log = vi
       .spyOn(app.get<ILogger>(LOGGER), "log")
       .mockImplementation(() => undefined);
     let correlationId: string | undefined;
@@ -84,7 +93,7 @@ describe("Notes over GraphQL (e2e)", () => {
       NOTE_READ_REPOSITORY,
       { strict: false },
     );
-    jest.spyOn(repository, "findByCriteria").mockImplementation(async () => {
+    vi.spyOn(repository, "findByCriteria").mockImplementation(async () => {
       correlationId = currentExecutionContext()?.correlationId;
       throw new Error("password=secret");
     });
