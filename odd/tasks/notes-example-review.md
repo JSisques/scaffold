@@ -20,7 +20,7 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - [ ] T2 (S4): take the eslint-config version that closes JSisques/eslint-config#66, then remove `store(note)` from `CreateNoteHandler`. The user implements the rules there; waits for that release.
 - [x] T3a (S6, S7): `domain/value-objects`: `NoteId.generate()`, maximum lengths as domain constants, `db:migration:check` in CI. Route: inline.
 - [ ] T3b (S6): value objects of a single value take the value and lose their props interface. Waits for the release that closes the second eslint-config issue (L8).
-- [ ] T3c (S5): `domain/events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
+- [x] T3c (S5): `domain/events`, `view-models`, `repositories` and `exceptions`. Route: inline.
 - [x] T4a (S8): value objects in `CreateNoteCommand`; the MCP schema of `find-notes` takes the operators, directions and fields from the kit and `NOTE_FILTER_FIELDS`. Route: inline.
 - [ ] T4c: declare the filter fields by their type and remove `NOTE_FIELD_TYPES`. Waits for the release that closes JSisques/ddd-kit#462 and a nestjs-kit that supports it.
 - [ ] T4b (S5): the rest of `application`. Waits for the user's decisions.
@@ -45,3 +45,4 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - L14 (user, verbatim): "Vale puntualizacion no me gusta lo de note lo cambiaria por data y esto aggregateType lo sacaria del aggregate.class es decir NoteAggregate.class, recuerda, son reglas deterministas." Done: `data`, `aggregateType: NoteAggregate.name` and the class renamed to `NoteAggregate`. Rules: JSisques/eslint-config#74, tracked by #55.
 - L15 (user, verbatim): "y tambien necesito un ejemplo de evento de integración usando el kit". Shown in the conversation; adding it to the template waits for the user's decision.
 - L16 (user, verbatim): "Crea ambas issues si". The integration event example is out of this branch: JSisques/eslint-config#75 for the folder of the contracts, and #56 for the template, which also tracks it.
+- L17 (user, verbatim): "1. Ok. 2. Compruebalo antes de hacer nada. 3. view model es´ta ok". 1: `InvalidPageSizeException` removed, each transport passes `maxPageSize` and answers `INVALID_REQUEST`. 2: checked in the source of nestjs-kit (`whereId` accepts a value object or its primitive), then `INoteReadRepository` takes `NoteId`. 63 unit and 60 e2e tests.

@@ -8,6 +8,7 @@ import { parseCriteria, validateInput } from "@jsisques/ddd-kit/transport";
 import { McpTool } from "@jsisques/nestjs-kit/mcp";
 import { z } from "zod";
 import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { MAX_PAGE_SIZE } from "@/contexts/notes/application/constants/max-page-size/max-page-size.constants";
 import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
@@ -64,6 +65,7 @@ export class FindNotesTool implements IMcpTool<PaginatedResult<NoteViewModel>> {
     const { sorts, pagination } = parseCriteria(pageParams(args), {
       ...options,
       defaultPageSize: DEFAULT_PAGE_SIZE,
+      maxPageSize: MAX_PAGE_SIZE,
     });
     return new Criteria({ filters, sorts, pagination });
   }
