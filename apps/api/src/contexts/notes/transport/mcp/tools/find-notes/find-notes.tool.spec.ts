@@ -9,7 +9,7 @@ describe("FindNotesTool", () => {
     {} as ICommandBus,
     { ask } as unknown as IQueryBus,
   );
-  new FindNotesTool(registry).onModuleInit();
+  registry.register(new FindNotesTool());
 
   beforeEach(() => jest.clearAllMocks());
 

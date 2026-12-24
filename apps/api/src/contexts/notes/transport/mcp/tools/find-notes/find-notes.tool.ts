@@ -1,12 +1,17 @@
-import { Criteria, FilterFieldRegistry } from "@jsisques/ddd-kit/domain";
-import { McpToolRegistry } from "@jsisques/ddd-kit/mcp";
+import {
+  Criteria,
+  FilterFieldRegistry,
+  type PaginatedResult,
+} from "@jsisques/ddd-kit/domain";
+import type { IMcpTool } from "@jsisques/ddd-kit/mcp";
 import { parseCriteria, validateInput } from "@jsisques/ddd-kit/transport";
-import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { McpTool } from "@jsisques/nestjs-kit/mcp";
 import { z } from "zod";
 import { DEFAULT_PAGE_SIZE } from "../../../../application/constants/default-page-size/default-page-size.constants";
 import { NOTE_FIELD_TYPES } from "../../../../application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "../../../../application/constants/note-filter-fields/note-filter-fields.constants";
 import { FindNotesQuery } from "../../../../application/queries/find-notes/find-notes.query";
+import type { NoteViewModel } from "../../../../domain/view-models/note/note.view-model";
 import { findNotesSchema } from "../../schemas/find-notes/find-notes.schema";
 
 type FindNotesArguments = z.infer<typeof findNotesSchema>;
@@ -28,22 +33,17 @@ function pageParams({
   return params;
 }
 
-@Injectable()
-export class FindNotesTool implements OnModuleInit {
+@McpTool()
+export class FindNotesTool implements IMcpTool<PaginatedResult<NoteViewModel>> {
+  readonly name = "find-notes";
+  readonly description = "Finds notes, paginated (20 by default, 100 at most)";
+  readonly inputSchema = z.toJSONSchema(findNotesSchema) as { type: "object" };
+
   private readonly fields = new FilterFieldRegistry(NOTE_FILTER_FIELDS);
 
-  constructor(private readonly registry: McpToolRegistry) {}
-
-  onModuleInit(): void {
-    this.registry.register({
-      name: "find-notes",
-      description: "Finds notes, paginated (20 by default, 100 at most)",
-      inputSchema: z.toJSONSchema(findNotesSchema) as { type: "object" },
-      createMessage: async (input) => {
-        const args = await validateInput(findNotesSchema, input);
-        return new FindNotesQuery({ criteria: this.toCriteria(args) });
-      },
-    });
+  async createMessage(input: unknown): Promise<FindNotesQuery> {
+    const args = await validateInput(findNotesSchema, input);
+    return new FindNotesQuery({ criteria: this.toCriteria(args) });
   }
 
   /** Reads the arguments as the query parameters `parseCriteria` checks. */

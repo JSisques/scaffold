@@ -1,10 +1,11 @@
+import type { IQueryHandler } from "@jsisques/ddd-kit/application";
 import {
   type Criteria,
   FilterFieldRegistry,
   PaginatedResult,
 } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
-import { type IQueryHandler, QueryHandler } from "@nestjs/cqrs";
+import { QueryHandler } from "@jsisques/nestjs-kit/cqrs";
 import { InvalidPageSizeException } from "../../../domain/exceptions/invalid-page-size/invalid-page-size.exception";
 import {
   type INoteReadRepository,
@@ -18,10 +19,7 @@ import { FindNotesQuery } from "./find-notes.query";
 
 /** Enforces the allowed fields and the page size for every transport. */
 @QueryHandler(FindNotesQuery)
-export class FindNotesHandler implements IQueryHandler<
-  FindNotesQuery,
-  PaginatedResult<NoteViewModel>
-> {
+export class FindNotesHandler implements IQueryHandler<FindNotesQuery> {
   private readonly fields = new FilterFieldRegistry(NOTE_FILTER_FIELDS);
 
   constructor(

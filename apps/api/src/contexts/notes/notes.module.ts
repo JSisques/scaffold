@@ -1,4 +1,4 @@
-import { ErrorStatusRegistry } from "@jsisques/ddd-kit/transport";
+import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { CreateNoteHandler } from "./application/commands/create-note/create-note.handler";
@@ -17,7 +17,10 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
 
 // Each transport is its own group of lines, so it can be removed alone.
 @Module({
-  imports: [MikroOrmModule.forFeature([NoteEntity])],
+  imports: [
+    MikroOrmModule.forFeature([NoteEntity]),
+    HttpErrorsModule.forFeature({ [InvalidPageSizeException.CODE]: 400 }),
+  ],
   controllers: [
     // REST
     NoteController,
@@ -35,8 +38,4 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
     FindNotesTool,
   ],
 })
-export class NotesModule {
-  constructor(registry: ErrorStatusRegistry) {
-    registry.register(InvalidPageSizeException.CODE, 400);
-  }
-}
+export class NotesModule {}

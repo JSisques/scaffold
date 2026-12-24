@@ -9,7 +9,7 @@ describe("CreateNoteTool", () => {
     { dispatch } as unknown as ICommandBus,
     {} as IQueryBus,
   );
-  new CreateNoteTool(registry).onModuleInit();
+  registry.register(new CreateNoteTool());
 
   beforeEach(() => jest.clearAllMocks());
 

@@ -1,9 +1,14 @@
 // Needs the migrations applied. Uses the real MCP SDK client.
-import { currentExecutionContext } from "@jsisques/ddd-kit/application";
+import {
+  currentExecutionContext,
+  type ILogger,
+} from "@jsisques/ddd-kit/application";
+import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { McpToolRegistry } from "@jsisques/ddd-kit/mcp";
+import { NOTE_READ_REPOSITORY } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
+import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { startApp } from "./start-app";
 
 const run = `mcp-${Date.now()}`;
@@ -69,20 +74,49 @@ describe("Notes over MCP (e2e)", () => {
     });
   });
 
-  it("runs a tool inside the request context", async () => {
+  it("runs a tool inside the request context, hiding and logging its error", async () => {
+    const log = jest
+      .spyOn(app.get<ILogger>(LOGGER), "log")
+      .mockImplementation(() => undefined);
     let correlationId: string | undefined;
-    app.get(McpToolRegistry).register({
-      name: "context",
-      description: "reads the context",
-      createMessage: () => {
-        correlationId = currentExecutionContext()?.correlationId;
-        throw new Error("stop");
-      },
+    const repository = app.get<NoteReadMikroOrmRepository>(
+      NOTE_READ_REPOSITORY,
+      { strict: false },
+    );
+    jest.spyOn(repository, "findByCriteria").mockImplementation(async () => {
+      correlationId = currentExecutionContext()?.correlationId;
+      throw new Error("password=secret");
     });
 
-    await call("context", {});
+    const result = await call("find-notes", {});
 
     expect(correlationId).toBe(run);
+    expect(result).toMatchObject({
+      isError: true,
+      body: { code: "INTERNAL_ERROR", status: 500 },
+    });
+    expect(JSON.stringify(result)).not.toContain("secret");
+    expect(log).toHaveBeenCalledWith(
+      "error",
+      "MCP tool failed",
+      expect.objectContaining({ tool: "find-notes" }),
+    );
+    jest.restoreAllMocks();
+  });
+
+  it("answers 403 to an Origin that is not allowed", async () => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        origin: "https://attacker.example",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("create-note");
   });
 
   it("answers 405 to GET", async () => {

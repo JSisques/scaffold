@@ -1,3 +1,4 @@
+import { MikroOrmPersistenceModule } from "@jsisques/nestjs-kit/mikro-orm";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { PostgreSqlDriver } from "@mikro-orm/postgresql";
 import { Module } from "@nestjs/common";
@@ -30,6 +31,7 @@ import { mikroOrmOptions } from "./mikro-orm.options";
         },
       }),
     }),
+    MikroOrmPersistenceModule.forRoot(),
   ],
   providers: [DatabaseHealthIndicator],
   exports: [DatabaseHealthIndicator],

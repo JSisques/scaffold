@@ -1,10 +1,12 @@
-import { Criteria } from "@jsisques/ddd-kit/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { NoteViewModel } from "../../../../../domain/view-models/note/note.view-model";
+import { NoteEntity } from "../../entities/note/note.entity";
 import { NoteMapper } from "../../mappers/note/note.mapper";
 import { NoteReadMikroOrmRepository } from "./note-read-mikro-orm.repository";
 
+const id = "01890a5d-ac96-774b-bcce-b302099a8057";
 const row = {
-  id: "id",
+  id,
   title: "title",
   content: "",
   createdAt: new Date(0),
@@ -12,35 +14,27 @@ const row = {
 };
 
 describe("NoteReadMikroOrmRepository", () => {
-  const fork = { findAndCount: jest.fn(), findOne: jest.fn() };
-  const repository = new NoteReadMikroOrmRepository(
-    { fork: () => fork } as unknown as EntityManager,
-    new NoteMapper(),
-  );
+  const findOne = jest.fn();
+  const fork = {
+    findOne,
+    getMetadata: () => ({ get: () => ({ primaryKeys: ["id"] }) }),
+  };
+  const em = {
+    isInTransaction: () => false,
+    fork: () => fork,
+  } as unknown as EntityManager;
+  const repository = new NoteReadMikroOrmRepository(em, new NoteMapper());
 
-  it("sorts by id last so that pages are stable", async () => {
-    fork.findAndCount.mockResolvedValue([[row], 3]);
+  it("finds the view model of a stored note, or null", async () => {
+    findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...row, toPOJO: () => row });
 
-    const result = await repository.findByCriteria(
-      new Criteria({
-        sorts: [{ field: "title", direction: "desc" }],
-        pagination: { page: 2, pageSize: 1 },
-      }),
-    );
+    await expect(repository.findById(id)).resolves.toBeNull();
+    const found = await repository.findById(id);
 
-    expect(fork.findAndCount.mock.calls[0]![2]).toEqual({
-      orderBy: [{ title: "desc nulls last" }, { id: "asc nulls last" }],
-      limit: 1,
-      offset: 1,
-    });
-    expect(result).toMatchObject({ total: 3, page: 2, pageSize: 1 });
-    expect(result.items).toEqual([row]);
-  });
-
-  it("finds a view model, or null", async () => {
-    fork.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(row);
-
-    await expect(repository.findById("id")).resolves.toBeNull();
-    await expect(repository.findById("id")).resolves.toEqual(row);
+    expect(found).toBeInstanceOf(NoteViewModel);
+    expect(found).toEqual(row);
+    expect(findOne.mock.calls[0]!.slice(0, 2)).toEqual([NoteEntity, { id }]);
   });
 });

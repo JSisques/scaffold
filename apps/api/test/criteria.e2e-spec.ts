@@ -1,9 +1,9 @@
-// The unit spec checks the shape of the translation; this one checks that
-// PostgreSQL answers what the kit's `applyCriteria` answers in memory.
+// Checks that PostgreSQL answers, through the kit's read repository, what
+// `applyCriteria` of ddd-kit answers in memory.
 import { Criteria, type IFilter, type ISort } from "@jsisques/ddd-kit/domain";
 import { applyCriteria } from "@jsisques/ddd-kit/infrastructure";
+import { MikroOrmReadRepository } from "@jsisques/nestjs-kit/mikro-orm";
 import { defineEntity, MikroORM, p } from "@mikro-orm/postgresql";
-import { criteriaToMikroOrm } from "../src/core/database/criteria-to-mikro-orm";
 import { mikroOrmOptions } from "../src/core/database/mikro-orm.options";
 
 const Probe = defineEntity({
@@ -53,7 +53,7 @@ const filters: IFilter[] = [
 
 const byId: ISort = { field: "id", direction: "asc" };
 
-describe("criteriaToMikroOrm against PostgreSQL", () => {
+describe("MikroOrmReadRepository against PostgreSQL", () => {
   let orm: MikroORM;
 
   beforeAll(async () => {
@@ -72,16 +72,18 @@ describe("criteriaToMikroOrm against PostgreSQL", () => {
   });
 
   async function expectSameAsMemory(criteria: Criteria): Promise<void> {
-    const { where, options } = criteriaToMikroOrm(criteria);
-    const [found, total] = await orm.em
-      .fork()
-      .findAndCount(Probe, where as object, options as object);
+    const repository = new MikroOrmReadRepository<
+      number,
+      (typeof rows)[number],
+      (typeof rows)[number]
+    >({ em: orm.em, entity: Probe, toView: (row) => row });
+    const found = await repository.findByCriteria(criteria);
     const expected = applyCriteria(rows, criteria);
 
-    expect(found.map((row) => row.id)).toEqual(
+    expect(found.items.map((row) => row.id)).toEqual(
       expected.items.map((row) => row.id),
     );
-    expect(total).toBe(expected.total);
+    expect(found.total).toBe(expected.total);
   }
 
   it.each(filters)("filters %j", async (filter) => {
