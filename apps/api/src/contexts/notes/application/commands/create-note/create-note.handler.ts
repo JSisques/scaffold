@@ -1,7 +1,7 @@
-import type { IClock } from "@jsisques/ddd-kit/application";
+import type { ICommandHandler, IClock } from "@jsisques/ddd-kit/application";
 import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
-import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
+import { CommandHandler } from "@jsisques/nestjs-kit/cqrs";
 import { CLOCK } from "../../../../../core/clock/clock.constants";
 import { Note } from "../../../domain/aggregates/note/note.aggregate";
 import {

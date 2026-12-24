@@ -1,6 +1,10 @@
 // Needs the migrations applied.
-import { currentExecutionContext } from "@jsisques/ddd-kit/application";
-import { type INestApplication, Logger } from "@nestjs/common";
+import {
+  currentExecutionContext,
+  type ILogger,
+} from "@jsisques/ddd-kit/application";
+import { LOGGER } from "@jsisques/nestjs-kit/logging";
+import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { NOTE_READ_REPOSITORY } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
@@ -8,8 +12,8 @@ import { startApp } from "./start-app";
 
 const run = `graphql-${Date.now()}`;
 
-const NOTES = `query ($filters: [NoteFilterInput!]) {
-  notes(filters: $filters) { total pageSize items { title createdAt version } }
+const NOTES = `query ($criteria: CriteriaInput) {
+  notes(criteria: $criteria) { total pageSize items { title createdAt version } }
 }`;
 
 describe("Notes over GraphQL (e2e)", () => {
@@ -20,6 +24,7 @@ describe("Notes over GraphQL (e2e)", () => {
       .set("x-correlation-id", run)
       .send({ query, variables });
   const byTitle = { field: "title", operator: "eq", value: run };
+  const where = (filter: object) => ({ criteria: { filters: [filter] } });
 
   beforeAll(async () => {
     app = await startApp();
@@ -40,7 +45,7 @@ describe("Notes over GraphQL (e2e)", () => {
     );
     expect(created.body.data.createNote.id).toEqual(expect.any(String));
 
-    const found = await send(NOTES, { filters: [byTitle] });
+    const found = await send(NOTES, where(byTitle));
 
     expect(found.headers["x-correlation-id"]).toBe(run);
     expect(found.body.data.notes).toEqual({
@@ -52,10 +57,10 @@ describe("Notes over GraphQL (e2e)", () => {
 
   it.each([
     [{ field: "createdAt", operator: "gt", value: "x" }, "INVALID_REQUEST"],
-    [{ field: "content", operator: "eq", value: "x" }, "INVALID_FILTER_FIELD"],
-    [{ field: "title", operator: "like", value: "x" }, "INVALID_REQUEST"],
+    [{ field: "content", operator: "eq", value: "x" }, "INVALID_REQUEST"],
+    [{ field: "title", operator: "like", value: "x" }, "BAD_USER_INPUT"],
   ])("answers an error to the filter %j", async (filter, code) => {
-    const response = await send(NOTES, { filters: [filter] });
+    const response = await send(NOTES, where(filter));
 
     expect(response.body.errors[0].extensions).toMatchObject({
       code,
@@ -72,7 +77,7 @@ describe("Notes over GraphQL (e2e)", () => {
 
   it("hides and logs an internal error, inside the request context", async () => {
     const log = jest
-      .spyOn(Logger.prototype, "error")
+      .spyOn(app.get<ILogger>(LOGGER), "log")
       .mockImplementation(() => undefined);
     let correlationId: string | undefined;
     const repository = app.get<NoteReadMikroOrmRepository>(

@@ -1,7 +1,11 @@
 // Needs the migrations applied. Every run tags its titles, so it reads only
 // its own notes and deletes nothing.
+import type { ILogger } from "@jsisques/ddd-kit/application";
+import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
+import { NOTE_READ_REPOSITORY } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
+import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { startApp } from "./start-app";
 
 const run = `rest-${Date.now()}`;
@@ -62,11 +66,14 @@ describe("Notes over REST (e2e)", () => {
     ["filter[content][eq]=a", "INVALID_REQUEST"],
     ["filter[createdAt][gt]=yesterday", "INVALID_REQUEST"],
     ["sort=version", "INVALID_REQUEST"],
+    ["page=0", "INVALID_REQUEST"],
     ["pageSize=101", "INVALID_PAGE_SIZE"],
   ])("answers 400 to %s", async (query, code) => {
     const response = await http().get(`/notes?${query}`).expect(400);
 
-    expect(response.headers["content-type"]).toBe("application/problem+json");
+    expect(response.headers["content-type"]).toBe(
+      "application/problem+json; charset=utf-8",
+    );
     expect(response.body).toMatchObject({ status: 400, code });
   });
 
@@ -78,6 +85,46 @@ describe("Notes over REST (e2e)", () => {
     const response = await http().post("/notes").send(body).expect(400);
 
     expect(response.body).toMatchObject({ status: 400, code });
+  });
+
+  it.each([
+    ["{", 400],
+    [JSON.stringify({ title: "a".repeat(200_000) }), 413],
+  ])("answers a body it cannot read (%#) with %i", async (body, status) => {
+    const response = await http()
+      .post("/notes")
+      .set("content-type", "application/json")
+      .send(body)
+      .expect(status);
+
+    expect(response.headers["content-type"]).toBe(
+      "application/problem+json; charset=utf-8",
+    );
+    expect(response.body).toMatchObject({ status });
+  });
+
+  it("hides and logs an internal error", async () => {
+    const log = jest
+      .spyOn(app.get<ILogger>(LOGGER), "log")
+      .mockImplementation(() => undefined);
+    const repository = app.get<NoteReadMikroOrmRepository>(
+      NOTE_READ_REPOSITORY,
+      { strict: false },
+    );
+    jest
+      .spyOn(repository, "findByCriteria")
+      .mockRejectedValueOnce(new Error("password=secret"));
+
+    const response = await http().get("/notes").expect(500);
+
+    expect(response.body).toMatchObject({ code: "INTERNAL_ERROR" });
+    expect(response.text).not.toContain("secret");
+    expect(log).toHaveBeenCalledWith(
+      "error",
+      expect.any(String),
+      expect.objectContaining({ code: "INTERNAL_ERROR", status: 500 }),
+    );
+    jest.restoreAllMocks();
   });
 
   it("echoes the correlation id", async () => {

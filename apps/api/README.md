@@ -1,13 +1,19 @@
 # @repo/api
 
 A [NestJS](https://nestjs.com/) API app for the `scaffold` monorepo: a DDD/CQRS
-base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit), with
+base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit) and
+[`@jsisques/nestjs-kit`](https://github.com/JSisques/nestjs-kit), with
 PostgreSQL and [MikroORM](https://mikro-orm.io/), served over REST, GraphQL and
 MCP, and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 
 > **Authentication is pending: every endpoint is open** (REST, GraphQL and MCP).
 > Do not expose the app to an untrusted network.
+
+`ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
+NestJS: request context, JSON logs, buses, problem details, health checks,
+persistence, MCP and GraphQL. The app only configures those modules, in
+`src/app.module.ts`.
 
 ## Quick start
 
@@ -86,8 +92,7 @@ development dependencies, where the MikroORM CLI lives.
 
 HTTP errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 `application/problem+json`. Every response carries `x-correlation-id`: the
-client's one when it sends a valid one, except when the request body cannot be
-read (malformed or too large).
+client's one when it sends a valid one, else a new one.
 
 `GET /health/live` answers 200 while the process runs; `GET /health/ready`
 answers 503 when the database does not.
@@ -108,12 +113,13 @@ curl -g 'http://localhost:3000/notes?filter[title][contains]=Hel&sort=-createdAt
 
 ### GraphQL
 
-`POST /graphql`, with a code-first schema.
+`POST /graphql`, with a code-first schema. An operation whose complexity is over
+500 is refused.
 
 ```sh
 curl http://localhost:3000/graphql \
   -H 'content-type: application/json' \
-  -d '{"query":"{ notes(filters: [{ field: \"title\", operator: \"contains\", value: \"Hel\" }]) { total items { id title createdAt } } }"}'
+  -d '{"query":"{ notes(criteria: { filters: [{ field: \"title\", operator: contains, value: \"Hel\" }], sorts: [{ field: \"createdAt\", direction: desc }], pagination: { page: 1, pageSize: 10 } }) { total items { id title createdAt } } }"}'
 ```
 
 The mutation is `createNote(input: { title, content }) { id }`.
@@ -121,8 +127,10 @@ The mutation is `createNote(input: { title, content }) { id }`.
 ### MCP
 
 `POST /mcp`, stateless streamable HTTP, with the tools `create-note` and
-`find-notes`. Point an MCP client at `http://localhost:3000/mcp`, or call it by
-hand:
+`find-notes`. A request with an `Origin` header, which browsers send, is
+answered 403: to let a web page call it, list its origin in `allowedOrigins` of
+`McpModule.forRoot`. Point an MCP client at `http://localhost:3000/mcp`, or call
+it by hand:
 
 ```sh
 curl http://localhost:3000/mcp \
@@ -131,14 +139,20 @@ curl http://localhost:3000/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find-notes","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
 ```
 
+## Logs
+
+The app writes one JSON object per line to standard output, through
+[pino](https://getpino.io). Entries written while a request is handled carry its
+`correlationId`, and each command, query and batch of events is logged with its
+outcome and duration.
+
 ## Structure
 
 ```text
 src/
   main.ts, app.module.ts
-  core/         technical code: config, buses, clock, context, errors,
-                database, health, graphql, mcp
-  shared/       the problem-details filter
+  core/         what the kits do not cover: config, clock, database and the
+                root GraphQL query
   contexts/
     notes/      the example bounded context
       domain/          aggregate, value objects, event, view model, repository ports
@@ -152,6 +166,10 @@ The layers and file names are enforced by lint: `domain` depends on nothing,
 `application` on `domain`, and `infrastructure` and `transport` on both, never
 on each other. Transports only use the bus ports.
 
+Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
+and MCP tools with `@McpTool()`. A command runs in one database transaction, and
+its domain events are published after the commit.
+
 ## Add a context
 
 1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each
@@ -159,20 +177,21 @@ on each other. Transports only use the bus ports.
    which ones need a spec.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
-   resolvers and tools as providers. Register the HTTP status of its exception
-   codes in `ErrorStatusRegistry`.
+   resolvers and tools as providers. Declare the HTTP status of its exception
+   codes with `HttpErrorsModule.forFeature`. A write repository extends
+   `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
 3. Import the module in `app.module.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create` and apply it.
 
 ## Remove a transport
 
 - **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts` and
-  `test/notes-rest.e2e-spec.ts`. Health and the error filter stay.
+  `test/notes-rest.e2e-spec.ts`. Health and the problem details stay.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
-  lines of `notes.module.ts` and `app.module.ts`, and
+  lines of `notes.module.ts` and `app.module.ts` with their imports, and
   `test/notes-graphql.e2e-spec.ts`.
-- **MCP:** delete `transport/mcp/`, `src/core/mcp/`, the `MCP` lines of
-  `notes.module.ts` and `app.module.ts`, and `test/notes-mcp.e2e-spec.ts`.
+- **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts` and
+  `app.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
 
 Then remove the dependencies nothing else imports from `package.json`.
 

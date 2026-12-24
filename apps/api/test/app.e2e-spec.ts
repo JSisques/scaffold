@@ -1,6 +1,8 @@
 import { createServer, type Server, type Socket } from "node:net";
 import { MikroORM } from "@mikro-orm/core";
-import { type INestApplication, Logger } from "@nestjs/common";
+import type { ILogger } from "@jsisques/ddd-kit/application";
+import { LOGGER } from "@jsisques/nestjs-kit/logging";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
@@ -52,7 +54,9 @@ describe("App (e2e)", () => {
       .get("/missing")
       .expect(404);
 
-    expect(response.headers["content-type"]).toBe("application/problem+json");
+    expect(response.headers["content-type"]).toBe(
+      "application/problem+json; charset=utf-8",
+    );
     expect(response.body).toMatchObject({ status: 404, code: "NOT_FOUND" });
   });
 });
@@ -74,7 +78,9 @@ describe("App without a database (e2e)", () => {
   });
 
   it("is alive but not ready", async () => {
-    jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const log = jest
+      .spyOn(app.get<ILogger>(LOGGER), "log")
+      .mockImplementation(() => undefined);
 
     await request(app.getHttpServer()).get("/health/live").expect(200);
     const response = await request(app.getHttpServer())
@@ -85,6 +91,11 @@ describe("App without a database (e2e)", () => {
       status: "unhealthy",
       indicators: { database: { status: "unhealthy" } },
     });
+    expect(log).toHaveBeenCalledWith(
+      "warn",
+      expect.any(String),
+      expect.objectContaining({ indicator: "database" }),
+    );
   });
 });
 

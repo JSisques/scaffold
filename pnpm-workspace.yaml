@@ -1,15 +1,16 @@
 packages:
   - "apps/*"
   - "packages/*"
-# Nest 12.7.6 is newer than the release-age gate allows. Keep these exact
-# versions in sync with the pins in apps/api/package.json and bump together.
+# These releases are newer than the release-age gate allows. Keep these exact
+# versions in sync with the pins in the package.json files and bump together.
 minimumReleaseAgeExclude:
   - "@nestjs/common@12.7.6"
   - "@nestjs/core@12.7.6"
   - "@nestjs/platform-express@12.7.6"
   - "@nestjs/testing@12.7.6"
-  - "@jsisques/ddd-kit@0.2.0"
-  - "@jsisques/eslint-config@0.4.1"
+  - "@jsisques/ddd-kit@0.6.0"
+  - "@jsisques/nestjs-kit@0.2.0"
+  - "@jsisques/eslint-config@1.1.0"
   - "@nestjs/apollo@14.3.0"
   - "@nestjs/graphql@14.3.0"
 # Dependencies whose install scripts are approved: @parcel/watcher (pulled
