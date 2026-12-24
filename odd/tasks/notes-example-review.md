@@ -17,15 +17,15 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 ## Tasks
 
 - [x] T1 (S1, S2, S3): `domain/aggregates`, `domain/builders`, `domain/primitives`, the event and their callers. Route: inline.
-- [ ] T2 (S4): take the eslint-config version that closes JSisques/eslint-config#66, then remove `store(note)` from `CreateNoteHandler`. The user implements the rules there; waits for that release.
+- [x] T2 (S4): moved to #50, #52 and #55.
 - [x] T3a (S6, S7): `domain/value-objects`: `NoteId.generate()`, maximum lengths as domain constants, `db:migration:check` in CI. Route: inline.
-- [ ] T3b (S6): value objects of a single value take the value and lose their props interface. Waits for the release that closes the second eslint-config issue (L8).
+- [x] T3b (S6): moved to #51.
 - [x] T3c (S5): `domain/events`, `view-models`, `repositories` and `exceptions`. Route: inline.
 - [x] T4a (S8): value objects in `CreateNoteCommand`; the MCP schema of `find-notes` takes the operators, directions and fields from the kit and `NOTE_FILTER_FIELDS`. Route: inline.
-- [ ] T4c: declare the filter fields by their type and remove `NOTE_FIELD_TYPES`. Waits for the release that closes JSisques/ddd-kit#462 and a nestjs-kit that supports it.
-- [ ] T4b (S5): the rest of `application`. Waits for the user's decisions.
-- [ ] T5 (S5): `infrastructure`. Waits for the user's decisions.
-- [ ] T6 (S5): `transport` and `notes.module.ts`. Waits for the user's decisions.
+- [x] T4c (S5): the filter fields by their type, moved to #53 and #54.
+- [x] T4b (S5): the rest of `application`, defined in #57 and #62.
+- [x] T5 (S5): `infrastructure`, reviewed: no change.
+- [x] T6 (S5): `transport`, defined in #58, #59 and #61.
 
 ## Log
 
@@ -46,3 +46,5 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - L15 (user, verbatim): "y tambien necesito un ejemplo de evento de integración usando el kit". Shown in the conversation; adding it to the template waits for the user's decision.
 - L16 (user, verbatim): "Crea ambas issues si". The integration event example is out of this branch: JSisques/eslint-config#75 for the folder of the contracts, and #56 for the template, which also tracks it.
 - L17 (user, verbatim): "1. Ok. 2. Compruebalo antes de hacer nada. 3. view model es´ta ok". 1: `InvalidPageSizeException` removed, each transport passes `maxPageSize` and answers `INVALID_REQUEST`. 2: checked in the source of nestjs-kit (`whereId` accepts a value object or its primitive), then `INoteReadRepository` takes `NoteId`. 63 unit and 60 e2e tests.
+- L18 (user, verbatim): "3. Crea las issues y no modifiques codigo vamos solo a definir todo lo que queda". Then: "La 77 va en ddd kit. y si estoy de acuerdo con las 6 que dices". The rest of the review is defined in issues #57 to #62; `infrastructure` needs no change. T2, T3b, T4b, T4c, T5 and T6 continue there, not in this branch.
+- L19 (user, verbatim): "Crea la pr cuando pase el ci mergea y limpia".
