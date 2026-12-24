@@ -3,6 +3,10 @@ import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { CreateNoteHandler } from "./application/commands/create-note/create-note.handler";
 import { FindNotesHandler } from "./application/queries/find-notes/find-notes.handler";
+import {
+  NOTE_BUILDER_FACTORY,
+  NoteBuilderFactory,
+} from "./domain/builders/note/note-builder.factory";
 import { InvalidPageSizeException } from "./domain/exceptions/invalid-page-size/invalid-page-size.exception";
 import { NOTE_READ_REPOSITORY } from "./domain/repositories/note-read/note-read.repository";
 import { NOTE_WRITE_REPOSITORY } from "./domain/repositories/note-write/note-write.repository";
@@ -28,6 +32,7 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
   providers: [
     CreateNoteHandler,
     FindNotesHandler,
+    { provide: NOTE_BUILDER_FACTORY, useClass: NoteBuilderFactory },
     NoteMapper,
     { provide: NOTE_WRITE_REPOSITORY, useClass: NoteWriteMikroOrmRepository },
     { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },

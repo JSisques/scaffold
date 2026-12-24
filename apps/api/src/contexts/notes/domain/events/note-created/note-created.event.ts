@@ -1,26 +1,26 @@
 import { DomainEvent, generateEventMetadata } from "@jsisques/ddd-kit/domain";
+import type { INotePrimitives } from "@/contexts/notes/domain/primitives/note/note.primitives";
 
 export interface INoteCreatedEventProps {
-  aggregateId: string;
   aggregateVersion: number;
   occurredAt: Date;
-  title: string;
+  note: INotePrimitives;
 }
 
 export class NoteCreatedEvent extends DomainEvent {
   static readonly EVENT_NAME = "NOTE_CREATED";
 
-  readonly title: string;
+  readonly note: INotePrimitives;
 
   constructor(props: INoteCreatedEventProps) {
     super(
       generateEventMetadata({
-        aggregateId: props.aggregateId,
+        aggregateId: props.note.id,
         aggregateType: "Note",
         aggregateVersion: props.aggregateVersion,
         occurredAt: props.occurredAt,
       }),
     );
-    this.title = props.title;
+    this.note = props.note;
   }
 }

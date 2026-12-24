@@ -5,7 +5,7 @@ export interface INoteIdProps {
 }
 
 export class NoteId extends UuidValueObject {
-  declare protected readonly brand: "NoteId";
+  declare protected readonly brand: typeof NoteId;
 
   constructor(props: INoteIdProps) {
     super(props.value);

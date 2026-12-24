@@ -1,8 +1,11 @@
 // Needs the migrations applied: the database decides who wins a race.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { VersionConflictException } from "@jsisques/ddd-kit/domain";
+import {
+  DateValueObject,
+  VersionConflictException,
+} from "@jsisques/ddd-kit/domain";
 import type { INestApplication } from "@nestjs/common";
-import { Note } from "../src/contexts/notes/domain/aggregates/note/note.aggregate";
+import { NoteBuilder } from "../src/contexts/notes/domain/builders/note/note.builder";
 import {
   type INoteWriteRepository,
   NOTE_WRITE_REPOSITORY,
@@ -26,13 +29,16 @@ describe("Note persistence (e2e)", () => {
     await app.close();
   });
 
-  const create = (id: NoteId) =>
-    Note.create({
-      id,
-      title: new NoteTitle({ value: "race" }),
-      content: new NoteContent({ value: "" }),
-      createdAt: new Date(),
-    });
+  const create = (id: NoteId) => {
+    const note = new NoteBuilder()
+      .withId(id)
+      .withTitle(new NoteTitle({ value: "race" }))
+      .withContent(new NoteContent({ value: "" }))
+      .withCreatedAt(new DateValueObject(new Date()))
+      .build();
+    note.create();
+    return note;
+  };
 
   async function expectOneWinner(saves: Promise<void>[]): Promise<void> {
     const results = await Promise.allSettled(saves);

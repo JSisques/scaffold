@@ -1,7 +1,12 @@
+import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import type { IPersistenceMapper } from "@jsisques/ddd-kit/infrastructure";
 import type { InferEntity } from "@mikro-orm/core";
-import { Injectable } from "@nestjs/common";
-import { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import { Inject, Injectable } from "@nestjs/common";
+import type { Note } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import {
+  type INoteBuilderFactory,
+  NOTE_BUILDER_FACTORY,
+} from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
@@ -12,14 +17,20 @@ type NoteRecord = InferEntity<typeof NoteEntity>;
 
 @Injectable()
 export class NoteMapper implements IPersistenceMapper<Note, NoteRecord> {
+  constructor(
+    @Inject(NOTE_BUILDER_FACTORY)
+    private readonly builders: INoteBuilderFactory,
+  ) {}
+
   toDomain(record: NoteRecord): Note {
-    return new Note({
-      id: new NoteId({ value: record.id }),
-      title: new NoteTitle({ value: record.title }),
-      content: new NoteContent({ value: record.content }),
-      createdAt: record.createdAt,
-      version: record.version,
-    });
+    return this.builders
+      .create()
+      .withId(new NoteId({ value: record.id }))
+      .withTitle(new NoteTitle({ value: record.title }))
+      .withContent(new NoteContent({ value: record.content }))
+      .withCreatedAt(new DateValueObject(record.createdAt))
+      .withVersion(record.version)
+      .build();
   }
 
   toPersistence(note: Note): NoteRecord {
@@ -27,7 +38,7 @@ export class NoteMapper implements IPersistenceMapper<Note, NoteRecord> {
       id: note.id.value,
       title: note.title.value,
       content: note.content.value,
-      createdAt: note.createdAt,
+      createdAt: note.createdAt.value,
       version: note.version,
     };
   }

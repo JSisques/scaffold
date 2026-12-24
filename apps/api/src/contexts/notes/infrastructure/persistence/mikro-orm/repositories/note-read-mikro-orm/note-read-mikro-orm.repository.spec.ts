@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
 import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
@@ -24,7 +25,10 @@ describe("NoteReadMikroOrmRepository", () => {
     isInTransaction: () => false,
     fork: () => fork,
   } as unknown as EntityManager;
-  const repository = new NoteReadMikroOrmRepository(em, new NoteMapper());
+  const repository = new NoteReadMikroOrmRepository(
+    em,
+    new NoteMapper(new NoteBuilderFactory()),
+  );
 
   it("finds the view model of a stored note, or null", async () => {
     findOne

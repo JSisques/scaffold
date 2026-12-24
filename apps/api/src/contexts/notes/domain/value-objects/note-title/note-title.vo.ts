@@ -5,7 +5,7 @@ export interface INoteTitleProps {
 }
 
 export class NoteTitle extends StringValueObject {
-  declare protected readonly brand: "NoteTitle";
+  declare protected readonly brand: typeof NoteTitle;
 
   constructor(props: INoteTitleProps) {
     super(props.value, { minLength: 1, maxLength: 120 });

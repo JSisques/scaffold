@@ -155,7 +155,8 @@ src/
                 root GraphQL query
   contexts/
     notes/      the example bounded context
-      domain/          aggregate, value objects, event, view model, repository ports
+      domain/          aggregate and its builder, value objects, event,
+                       view model, repository ports
       application/     create-note command, find-notes query
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp
@@ -165,6 +166,10 @@ test/           end-to-end specs
 The layers and file names are enforced by lint: `domain` depends on nothing,
 `application` on `domain`, and `infrastructure` and `transport` on both, never
 on each other. Transports only use the bus ports.
+
+An aggregate is only built by its builder: handlers and mappers inject the
+builder factory. `create()` builds nothing, it only records the creation event,
+so a mapper does not call it.
 
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and

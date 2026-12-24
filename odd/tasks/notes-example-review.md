@@ -1,0 +1,29 @@
+# Feature: review of the `notes` example, folder by folder
+
+The user defines how each folder of `apps/api/src/contexts/notes` must look; the example and `@jsisques/eslint-config` then follow it.
+Branch: `refactor/notes-example`. The lint rules live in the repository `JSisques/eslint-config`.
+
+## Specs
+
+- S1 (user): "en el ddd-kit tenemos builders, habría que usarlo en vez del create static del agregado, el create me gusta como metodo, así acostumbro a hacerlo y solo genera el evento de creación". Chosen: builder + factory + instance `create()`, as in `house-radar`; the builder generates the id when it is missing.
+- S2 (user choice): `createdAt` is the `DateValueObject` of the kit, with no class of its own.
+- S3 (user choice): `NoteCreatedEvent` carries all the data of the note; the aggregate exposes `toPrimitives()`.
+- S4 (user choice): new rules in eslint-config: aggregates are built only in their builder; no static methods in aggregates; `brand` is required in value objects, as `typeof` the class (L3).
+- S5 (user): "Podemos revisar carpeta por carpeta el ejemplo para definir realmeente como lo quiero?"
+
+## Tasks
+
+- [x] T1 (S1, S2, S3): `domain/aggregates`, `domain/builders`, `domain/primitives`, the event and their callers. Route: inline.
+- [ ] T2 (S4): rules in eslint-config, then its new version here. Route: inline, in that repository, once the user allows writing there.
+- [ ] T3 (S5): `domain/value-objects`, `events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
+- [ ] T4 (S5): `application`. Waits for the user's decisions.
+- [ ] T5 (S5): `infrastructure`. Waits for the user's decisions.
+- [ ] T6 (S5): `transport` and `notes.module.ts`. Waits for the user's decisions.
+
+## Log
+
+- L1 (user, verbatim): "Estoy revisando el scaffold el contexto de pruebas que tenemos de notes y no me convence, y si lo has puesto así es porque el lint de eslint nuestro te ha dejado no?. Por ejemplo: en el ddd-kit tenemos builders, habría que usarlo en vez del create static del agregado, el create me gusta como metodo, así acostumbro a hacerlo y solo genera el evento de creación. Podemos revisar carpeta por carpeta el ejemplo para definir realmeente como lo quiero? Por ejemplo esto no se que es ni para que sirve declare protected readonly brand: "NoteId";"
+- L2 (user answers): pattern "Sí, tal cual"; createdAt "DateValueObject del kit"; event "Todos los datos de la nota"; lint: the three rules of S4.
+- L3 (user, verbatim): "Y no se puede hacer algo así mejor declare protected readonly brand: NoteId.class;?". `NoteId.class` is not TypeScript; `typeof NoteId` is, and a compile probe proved that it rejects a sibling value object.
+- L4 (finding): `file-composition` of eslint-config rejects a local `const` in a handler, so `CreateNoteHandler` has a private `store(note)`. T2 allows it, then `execute` reads build, `create()`, `save`.
+- L5 (evidence): T1: 63 unit and 59 e2e tests, root check exit 0, with Node 26.
