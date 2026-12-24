@@ -22,6 +22,7 @@ Branch: `refactor/notes-example`. The lint rules live in the repository `JSisque
 - [ ] T3b (S6): value objects of a single value take the value and lose their props interface. Waits for the release that closes the second eslint-config issue (L8).
 - [ ] T3c (S5): `domain/events`, `view-models`, `repositories`, `exceptions`. Waits for the user's decisions.
 - [x] T4a (S8): value objects in `CreateNoteCommand`; the MCP schema of `find-notes` takes the operators, directions and fields from the kit and `NOTE_FILTER_FIELDS`. Route: inline.
+- [ ] T4c: declare the filter fields by their type and remove `NOTE_FIELD_TYPES`. Waits for the release that closes JSisques/ddd-kit#462 and a nestjs-kit that supports it.
 - [ ] T4b (S5): the rest of `application`. Waits for the user's decisions.
 - [ ] T5 (S5): `infrastructure`. Waits for the user's decisions.
 - [ ] T6 (S5): `transport` and `notes.module.ts`. Waits for the user's decisions.
