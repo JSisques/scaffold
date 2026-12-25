@@ -59,8 +59,20 @@ describe("Notes over MCP (e2e)", () => {
       sorts: [{ field: "createdAt", direction: "desc" }],
     });
 
-    expect(found.body).toMatchObject({ total: 1, page: 1, pageSize: 20 });
-    expect(found.body.items[0]).toMatchObject({ id: created.body.id });
+    expect(found.body).toEqual({
+      items: [
+        {
+          id: created.body.id,
+          title: run,
+          content: "",
+          createdAt: expect.stringMatching(/^\d{4}-.*Z$/),
+          version: 1,
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    });
   });
 
   it.each([
