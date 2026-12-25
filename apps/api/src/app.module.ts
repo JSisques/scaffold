@@ -31,7 +31,7 @@ import { RootResolver } from "./core/graphql/root.resolver";
     HealthModule.forRoot(),
     ClockModule,
     // GraphQL
-    GraphqlModule.forRoot({ autoSchemaFile: true, maxComplexity: 500 }),
+    GraphqlModule.forRoot({ autoSchemaFile: true, maxComplexity: 100 }),
     // MCP
     McpModule.forRoot({
       server: { name: "api", version: "1.0.0" },

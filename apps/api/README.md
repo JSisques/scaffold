@@ -116,7 +116,8 @@ curl -g 'http://localhost:3000/notes?filter[title][contains]=Hel&sort=-createdAt
 ### GraphQL
 
 `POST /graphql`, with a code-first schema. An operation whose complexity is over
-500 is refused.
+100 is refused. Each field counts as 1, and an alias repeats the cost of its
+field. To change the limit, set `maxComplexity` of `GraphqlModule.forRoot`.
 
 ```sh
 curl http://localhost:3000/graphql \
