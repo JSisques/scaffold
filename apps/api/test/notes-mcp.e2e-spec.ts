@@ -78,6 +78,8 @@ describe("Notes over MCP (e2e)", () => {
   it.each([
     ["note-create", { title: 1 }, "INVALID_REQUEST"],
     ["note-create", { title: "", content: "" }, "INVALID_STRING"],
+    ["note-create", { title: "a\0b", content: "" }, "INVALID_STRING"],
+    ["note-create", { title: "a", content: "a\0b" }, "INVALID_STRING"],
     [
       "note-find-by-criteria",
       { pagination: { pageSize: 101 } },

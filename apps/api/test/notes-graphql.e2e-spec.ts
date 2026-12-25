@@ -76,6 +76,21 @@ describe("Notes over GraphQL (e2e)", () => {
   });
 
   it.each([
+    { title: "a\0b", content: "" },
+    { title: "a", content: "a\0b" },
+  ])("answers an error to the input %j", async (input) => {
+    const response = await send(
+      "mutation ($input: NoteCreateInput!) { createNote(input: $input) { id } }",
+      { input },
+    );
+
+    expect(response.body.errors[0].extensions).toMatchObject({
+      code: "INVALID_STRING",
+      status: 400,
+    });
+  });
+
+  it.each([
     [{ field: "createdAt", operator: "gt", value: "x" }, "INVALID_REQUEST"],
     [{ field: "content", operator: "eq", value: "x" }, "INVALID_REQUEST"],
     [{ field: "title", operator: "like", value: "x" }, "BAD_USER_INPUT"],
