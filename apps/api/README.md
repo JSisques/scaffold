@@ -177,10 +177,11 @@ A domain event carries plain values, always in `data`. Its `aggregateType` is th
 name of the aggregate class, so a bundler must not minify the class names. Lint
 enforces the shape of events.
 
-Each transport declares its own response DTOs, and its mapper writes them field
-by field. A new field in the view model reaches an API only when someone adds it
-there, and each API can answer something different: every field costs tokens to
-the model that reads MCP, for example.
+Each transport declares its own response DTOs. In REST and MCP a mapper writes
+them field by field; in GraphQL the `@Field` declarations do it. A new field in
+the view model reaches an API only when someone adds it there, and each API can
+answer something different: every field costs tokens to the model that reads MCP,
+for example.
 
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and
@@ -209,8 +210,9 @@ rejects `../`.
 
 ## Remove a transport
 
-- **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts` and
-  `test/notes-rest.e2e-spec.ts`. Health and the problem details stay.
+- **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
+  with their imports, and `test/notes-rest.e2e-spec.ts`. Health and the problem
+  details stay.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts` and `app.module.ts` with their imports, and
   `test/notes-graphql.e2e-spec.ts`.

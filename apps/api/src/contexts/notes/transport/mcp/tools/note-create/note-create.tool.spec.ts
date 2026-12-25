@@ -43,4 +43,12 @@ describe("NoteCreateTool", () => {
     ).rejects.toThrow(InvalidRequestException);
     expect(dispatch).not.toHaveBeenCalled();
   });
+
+  it("answers no field added to the result", async () => {
+    dispatch.mockResolvedValueOnce({ id: "1", secret: "s" });
+
+    await expect(
+      registry.dispatch("note-create", { title: "t", content: "c" }),
+    ).resolves.toBe('{"id":"1"}');
+  });
 });

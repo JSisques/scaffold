@@ -68,4 +68,13 @@ describe("NoteFindByCriteriaTool", () => {
     ).rejects.toThrow(InvalidRequestException);
     expect(ask).not.toHaveBeenCalled();
   });
+
+  it("answers no field added to the view model", async () => {
+    const extended = Object.assign(new NoteViewModel(note), { secret: "s" });
+    ask.mockResolvedValueOnce(new PaginatedResult([extended], 1, 1, 20));
+
+    await expect(
+      registry.dispatch("note-find-by-criteria", {}),
+    ).resolves.not.toContain("secret");
+  });
 });

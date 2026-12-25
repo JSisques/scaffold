@@ -62,4 +62,12 @@ describe("NoteController", () => {
     expect(query).toBeInstanceOf(NoteFindByCriteriaQuery);
     expect(query.criteria).toBe(criteria);
   });
+
+  it("answers no field added to the result", async () => {
+    dispatch.mockResolvedValueOnce({ id: "1", secret: "s" });
+
+    await expect(
+      controller.create({ title: "t", content: "c" }),
+    ).resolves.toEqual({ id: "1" });
+  });
 });
