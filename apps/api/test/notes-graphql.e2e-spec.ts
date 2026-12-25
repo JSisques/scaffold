@@ -22,7 +22,9 @@ import { startApp } from "./start-app";
 const run = `graphql-${Date.now()}`;
 
 const NOTES = `query ($criteria: CriteriaInput) {
-  notes(criteria: $criteria) { total pageSize items { title createdAt version } }
+  notes(criteria: $criteria) {
+    total page pageSize items { id title content createdAt version }
+  }
 }`;
 
 describe("Notes over GraphQL (e2e)", () => {
@@ -49,7 +51,7 @@ describe("Notes over GraphQL (e2e)", () => {
 
   it("creates a note and reads it back", async () => {
     const created = await send(
-      "mutation ($input: CreateNoteInput!) { createNote(input: $input) { id } }",
+      "mutation ($input: NoteCreateInput!) { createNote(input: $input) { id } }",
       { input: { title: run, content: "" } },
     );
     expect(created.body.data.createNote.id).toEqual(expect.any(String));
@@ -59,8 +61,17 @@ describe("Notes over GraphQL (e2e)", () => {
     expect(found.headers["x-correlation-id"]).toBe(run);
     expect(found.body.data.notes).toEqual({
       total: 1,
+      page: 1,
       pageSize: 20,
-      items: [{ title: run, createdAt: expect.any(String), version: 1 }],
+      items: [
+        {
+          id: created.body.data.createNote.id,
+          title: run,
+          content: "",
+          createdAt: expect.stringMatching(/^\d{4}-.*Z$/),
+          version: 1,
+        },
+      ],
     });
   });
 

@@ -38,14 +38,17 @@ describe("Notes over REST (e2e)", () => {
 
     const response = await find("").expect(200);
 
-    expect(response.body).toMatchObject({ total: 3, page: 1, pageSize: 20 });
-    expect(titles(response.body)).toEqual(["b", "a", "c"]);
-    expect(response.body.items[0]).toEqual({
-      id: expect.any(String),
-      title: `${run} b`,
-      content: "content",
-      createdAt: expect.stringMatching(/^\d{4}-.*Z$/),
-      version: 1,
+    expect(response.body).toEqual({
+      items: ["b", "a", "c"].map((title) => ({
+        id: expect.any(String),
+        title: `${run} ${title}`,
+        content: "content",
+        createdAt: expect.stringMatching(/^\d{4}-.*Z$/),
+        version: 1,
+      })),
+      total: 3,
+      page: 1,
+      pageSize: 20,
     });
   });
 

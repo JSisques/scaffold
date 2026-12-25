@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
   - "@nestjs/testing@12.7.6"
   - "@jsisques/ddd-kit@0.7.0"
   - "@jsisques/nestjs-kit@0.3.0"
-  - "@jsisques/eslint-config@2.0.0"
+  - "@jsisques/eslint-config@3.0.0"
   - "@nestjs/apollo@14.3.0"
   - "@nestjs/graphql@14.3.0"
 # Dependencies whose install scripts are reviewed. @apollo/protobufjs is listed

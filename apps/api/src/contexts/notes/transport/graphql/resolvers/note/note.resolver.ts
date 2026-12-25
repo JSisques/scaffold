@@ -4,17 +4,15 @@ import { COMMAND_BUS, QUERY_BUS } from "@jsisques/nestjs-kit/cqrs";
 import { CriteriaArg } from "@jsisques/nestjs-kit/graphql";
 import { Inject } from "@nestjs/common";
 import { Args, Mutation, Query, Resolver } from "@nestjs/graphql";
-import { CreateNoteCommand } from "@/contexts/notes/application/commands/create-note/create-note.command";
+import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
 import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
 import { MAX_PAGE_SIZE } from "@/contexts/notes/application/constants/max-page-size/max-page-size.constants";
 import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
-import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
+import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import { NoteCreateGraphqlRequestDto } from "@/contexts/notes/transport/graphql/dtos/note-create-graphql-request/note-create-graphql.request.dto";
-import {
-  NoteCreatedGraphqlResponseDto,
-  NotePageGraphqlResponseDto,
-} from "@/contexts/notes/transport/graphql/dtos/note-graphql-response/note-graphql.response.dto";
+import { NoteCreatedGraphqlResponseDto } from "@/contexts/notes/transport/graphql/dtos/note-created-graphql-response/note-created-graphql.response.dto";
+import { NotePageGraphqlResponseDto } from "@/contexts/notes/transport/graphql/dtos/note-page-graphql-response/note-page-graphql.response.dto";
 
 @Resolver()
 export class NoteResolver {
@@ -28,7 +26,7 @@ export class NoteResolver {
     @Args("input", { type: () => NoteCreateGraphqlRequestDto })
     input: NoteCreateGraphqlRequestDto,
   ) {
-    return this.commandBus.dispatch(new CreateNoteCommand(input));
+    return this.commandBus.dispatch(new NoteCreateCommand(input));
   }
 
   @Query(() => NotePageGraphqlResponseDto)
@@ -41,6 +39,6 @@ export class NoteResolver {
     })
     criteria: Criteria,
   ) {
-    return this.queryBus.ask(new FindNotesQuery({ criteria }));
+    return this.queryBus.ask(new NoteFindByCriteriaQuery({ criteria }));
   }
 }

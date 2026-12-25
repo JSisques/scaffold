@@ -128,8 +128,8 @@ The mutation is `createNote(input: { title, content }) { id }`.
 
 ### MCP
 
-`POST /mcp`, stateless streamable HTTP, with the tools `create-note` and
-`find-notes`. A request with an `Origin` header, which browsers send, is
+`POST /mcp`, stateless streamable HTTP, with the tools `note-create` and
+`note-find-by-criteria`. A request with an `Origin` header, which browsers send, is
 answered 403: to let a web page call it, list its origin in `allowedOrigins` of
 `McpModule.forRoot`. Point an MCP client at `http://localhost:3000/mcp`, or call
 it by hand:
@@ -138,7 +138,7 @@ it by hand:
 curl http://localhost:3000/mcp \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find-notes","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"note-find-by-criteria","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
 ```
 
 ## Logs
@@ -159,7 +159,7 @@ src/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
                        view model, repository ports
-      application/     create-note command, find-notes query
+      application/     note-create command, note-find-by-criteria query
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp
 test/           end-to-end specs
@@ -169,12 +169,19 @@ The layers and file names are enforced by lint: `domain` depends on nothing,
 `application` on `domain`, and `infrastructure` and `transport` on both, never
 on each other. Transports only use the bus ports.
 
-An aggregate is only built by its builder: handlers and mappers inject the
-builder factory. `create()` builds nothing, it only records the creation event,
-so a mapper does not call it.
+An aggregate is only built by its builder, and lint enforces it: handlers and
+mappers inject the builder factory. `create()` builds nothing, it only records
+the creation event, so a mapper does not call it.
 
 A domain event carries plain values, always in `data`. Its `aggregateType` is the
-name of the aggregate class, so a bundler must not minify the class names.
+name of the aggregate class, so a bundler must not minify the class names. Lint
+enforces the shape of events.
+
+Each transport declares its own response DTOs. In REST and MCP a mapper writes
+them field by field; in GraphQL the `@Field` declarations do it. A new field in
+the view model reaches an API only when someone adds it there, and each API can
+answer something different: every field costs tokens to the model that reads MCP,
+for example.
 
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and
@@ -188,7 +195,9 @@ rejects `../`.
 
 1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each
    artifact has its own folder, `<kind>/<name>/<name>.<suffix>.ts`; lint says
-   which ones need a spec.
+   which ones need a spec. Use cases start with the entity: `note-create`, not
+   `create-note`. The input of a command has plain values, its constructor
+   converts them to value objects, and the handler receives those.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
    resolvers and tools as providers. Declare the HTTP status of its exception
@@ -201,8 +210,9 @@ rejects `../`.
 
 ## Remove a transport
 
-- **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts` and
-  `test/notes-rest.e2e-spec.ts`. Health and the problem details stay.
+- **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
+  with their imports, and `test/notes-rest.e2e-spec.ts`. Health and the problem
+  details stay.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts` and `app.module.ts` with their imports, and
   `test/notes-graphql.e2e-spec.ts`.

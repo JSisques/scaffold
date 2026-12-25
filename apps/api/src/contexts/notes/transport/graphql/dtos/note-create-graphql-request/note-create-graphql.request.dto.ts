@@ -1,6 +1,6 @@
 import { Field, InputType } from "@nestjs/graphql";
 
-@InputType("CreateNoteInput")
+@InputType("NoteCreateInput")
 export class NoteCreateGraphqlRequestDto {
   @Field(() => String)
   title!: string;

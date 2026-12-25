@@ -1,7 +1,7 @@
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
-import { CreateNoteHandler } from "./application/commands/create-note/create-note.handler";
-import { FindNotesHandler } from "./application/queries/find-notes/find-notes.handler";
+import { NoteCreateHandler } from "./application/commands/note-create/note-create.handler";
+import { NoteFindByCriteriaHandler } from "./application/queries/note-find-by-criteria/note-find-by-criteria.handler";
 import {
   NOTE_BUILDER_FACTORY,
   NoteBuilderFactory,
@@ -13,9 +13,11 @@ import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/
 import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { NoteWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
 import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
-import { CreateNoteTool } from "./transport/mcp/tools/create-note/create-note.tool";
-import { FindNotesTool } from "./transport/mcp/tools/find-notes/find-notes.tool";
+import { NoteMcpMapper } from "./transport/mcp/mappers/note-mcp/note-mcp.mapper";
+import { NoteCreateTool } from "./transport/mcp/tools/note-create/note-create.tool";
+import { NoteFindByCriteriaTool } from "./transport/mcp/tools/note-find-by-criteria/note-find-by-criteria.tool";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
+import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.mapper";
 
 // Each transport is its own group of lines, so it can be removed alone.
 @Module({
@@ -25,17 +27,20 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
     NoteController,
   ],
   providers: [
-    CreateNoteHandler,
-    FindNotesHandler,
+    NoteCreateHandler,
+    NoteFindByCriteriaHandler,
     { provide: NOTE_BUILDER_FACTORY, useClass: NoteBuilderFactory },
     NoteMapper,
     { provide: NOTE_WRITE_REPOSITORY, useClass: NoteWriteMikroOrmRepository },
     { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },
+    // REST
+    NoteRestMapper,
     // GraphQL
     NoteResolver,
     // MCP
-    CreateNoteTool,
-    FindNotesTool,
+    NoteMcpMapper,
+    NoteCreateTool,
+    NoteFindByCriteriaTool,
   ],
 })
 export class NotesModule {}

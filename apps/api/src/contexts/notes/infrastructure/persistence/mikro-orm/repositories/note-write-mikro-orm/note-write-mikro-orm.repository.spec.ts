@@ -41,10 +41,8 @@ describe("NoteWriteMikroOrmRepository", () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ ...row, toPOJO: () => row });
 
-    await expect(repository.findById(new NoteId({ value: id }))).resolves.toBe(
-      null,
-    );
-    const found = await repository.findById(new NoteId({ value: id }));
+    await expect(repository.findById(new NoteId(id))).resolves.toBe(null);
+    const found = await repository.findById(new NoteId(id));
 
     expect(found).toBeInstanceOf(NoteAggregate);
     expect(found).toMatchObject({ version: 1 });
