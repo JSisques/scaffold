@@ -7,8 +7,8 @@ import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
 import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
-import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteTitleValueObject } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { NoteCreateCommand } from "./note-create.command";
 import { NoteCreateHandler } from "./note-create.handler";
 
@@ -49,8 +49,8 @@ describe("NoteCreateHandler", () => {
   it("turns the input into value objects, so an invalid one has no command", () => {
     const command = new NoteCreateCommand({ title: "t", content: "c" });
 
-    expect(command.title).toEqual(new NoteTitle("t"));
-    expect(command.content).toEqual(new NoteContent("c"));
+    expect(command.title).toEqual(new NoteTitleValueObject("t"));
+    expect(command.content).toEqual(new NoteContentValueObject("c"));
     expect(() => new NoteCreateCommand({ title: "", content: "" })).toThrow(
       InvalidStringException,
     );

@@ -1,21 +1,21 @@
 import { AggregateRoot, type DateValueObject } from "@jsisques/ddd-kit/domain";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import type { INotePrimitives } from "@/contexts/notes/domain/primitives/note/note.primitives";
-import type { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import type { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
-import type { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import type { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import type { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import type { NoteTitleValueObject } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 
 export interface INoteProps {
-  id: NoteId;
-  title: NoteTitle;
-  content: NoteContent;
+  id: NoteIdValueObject;
+  title: NoteTitleValueObject;
+  content: NoteContentValueObject;
   createdAt: DateValueObject;
   version?: number;
 }
 
-export class NoteAggregate extends AggregateRoot<NoteId> {
-  readonly title: NoteTitle;
-  readonly content: NoteContent;
+export class NoteAggregate extends AggregateRoot<NoteIdValueObject> {
+  readonly title: NoteTitleValueObject;
+  readonly content: NoteContentValueObject;
   readonly createdAt: DateValueObject;
 
   /** Only `NoteBuilder` calls it. */

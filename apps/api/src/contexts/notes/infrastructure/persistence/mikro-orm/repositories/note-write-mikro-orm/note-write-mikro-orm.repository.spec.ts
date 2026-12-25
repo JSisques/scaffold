@@ -4,7 +4,7 @@ import type { MikroOrmUnitOfWork } from "@jsisques/nestjs-kit/mikro-orm";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
-import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
 import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 import { NoteWriteMikroOrmRepository } from "./note-write-mikro-orm.repository";
@@ -41,8 +41,10 @@ describe("NoteWriteMikroOrmRepository", () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ ...row, toPOJO: () => row });
 
-    await expect(repository.findById(new NoteId(id))).resolves.toBe(null);
-    const found = await repository.findById(new NoteId(id));
+    await expect(repository.findById(new NoteIdValueObject(id))).resolves.toBe(
+      null,
+    );
+    const found = await repository.findById(new NoteIdValueObject(id));
 
     expect(found).toBeInstanceOf(NoteAggregate);
     expect(found).toMatchObject({ version: 1 });

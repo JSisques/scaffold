@@ -10,9 +10,9 @@ import {
   type INoteWriteRepository,
   NOTE_WRITE_REPOSITORY,
 } from "../src/contexts/notes/domain/repositories/note-write/note-write.repository";
-import { NoteContent } from "../src/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import { NoteId } from "../src/contexts/notes/domain/value-objects/note-id/note-id.vo";
-import { NoteTitle } from "../src/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import { NoteContentValueObject } from "../src/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteIdValueObject } from "../src/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitleValueObject } from "../src/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { startApp } from "./start-app";
 
 describe("Note persistence (e2e)", () => {
@@ -28,11 +28,11 @@ describe("Note persistence (e2e)", () => {
     await app.close();
   });
 
-  const create = (id: NoteId) => {
+  const create = (id: NoteIdValueObject) => {
     const note = new NoteBuilder()
       .withId(id)
-      .withTitle(new NoteTitle("race"))
-      .withContent(new NoteContent(""))
+      .withTitle(new NoteTitleValueObject("race"))
+      .withContent(new NoteContentValueObject(""))
       .withCreatedAt(new DateValueObject(new Date()))
       .build();
     note.create();
@@ -51,13 +51,13 @@ describe("Note persistence (e2e)", () => {
   }
 
   it("lets one of two inserts of the same id win", async () => {
-    const id = NoteId.generate();
+    const id = NoteIdValueObject.generate();
 
     await expectOneWinner([notes.save(create(id)), notes.save(create(id))]);
   });
 
   it("lets one of two concurrent updates win", async () => {
-    const id = NoteId.generate();
+    const id = NoteIdValueObject.generate();
     await notes.save(create(id));
     const first = (await notes.findById(id))!;
     const second = (await notes.findById(id))!;

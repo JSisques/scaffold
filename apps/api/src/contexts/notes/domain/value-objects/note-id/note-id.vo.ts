@@ -1,13 +1,13 @@
 import { generateUuidV7, UuidValueObject } from "@jsisques/ddd-kit/domain";
 
-export class NoteId extends UuidValueObject {
-  declare protected readonly brand: typeof NoteId;
+export class NoteIdValueObject extends UuidValueObject {
+  declare protected readonly brand: typeof NoteIdValueObject;
 
   constructor(value: string) {
     super(value);
   }
 
-  static generate(): NoteId {
-    return new NoteId(generateUuidV7());
+  static generate(): NoteIdValueObject {
+    return new NoteIdValueObject(generateUuidV7());
   }
 }

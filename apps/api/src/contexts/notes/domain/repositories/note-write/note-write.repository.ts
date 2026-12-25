@@ -1,7 +1,10 @@
 import type { IWriteRepository } from "@jsisques/ddd-kit/domain";
 import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
-import type { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import type { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 
 export const NOTE_WRITE_REPOSITORY = Symbol("NOTE_WRITE_REPOSITORY");
 
-export type INoteWriteRepository = IWriteRepository<NoteId, NoteAggregate>;
+export type INoteWriteRepository = IWriteRepository<
+  NoteIdValueObject,
+  NoteAggregate
+>;

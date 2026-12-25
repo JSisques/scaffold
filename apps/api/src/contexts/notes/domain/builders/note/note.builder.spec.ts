@@ -3,14 +3,14 @@ import {
   DateValueObject,
   FieldIsRequiredException,
 } from "@jsisques/ddd-kit/domain";
-import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
-import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitleValueObject } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { NoteBuilder } from "./note.builder";
 
-const id = new NoteId("01890a5d-ac96-774b-bcce-b302099a8057");
-const title = new NoteTitle("title");
-const content = new NoteContent("content");
+const id = new NoteIdValueObject("01890a5d-ac96-774b-bcce-b302099a8057");
+const title = new NoteTitleValueObject("title");
+const content = new NoteContentValueObject("content");
 const createdAt = new DateValueObject(new Date("2026-01-02T03:04:05.000Z"));
 
 describe("NoteBuilder", () => {
@@ -37,7 +37,7 @@ describe("NoteBuilder", () => {
     const note = build();
 
     expect(note.version).toBe(0);
-    expect(note.id).toBeInstanceOf(NoteId);
+    expect(note.id).toBeInstanceOf(NoteIdValueObject);
     expect(note.id.equals(build().id)).toBe(false);
   });
 
