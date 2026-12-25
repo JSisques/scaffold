@@ -28,9 +28,9 @@ export class NoteMapper implements IPersistenceMapper<
   toDomain(record: NoteRecord): NoteAggregate {
     return this.builders
       .create()
-      .withId(new NoteId({ value: record.id }))
-      .withTitle(new NoteTitle({ value: record.title }))
-      .withContent(new NoteContent({ value: record.content }))
+      .withId(new NoteId(record.id))
+      .withTitle(new NoteTitle(record.title))
+      .withContent(new NoteContent(record.content))
       .withCreatedAt(new DateValueObject(record.createdAt))
       .withVersion(record.version)
       .build();

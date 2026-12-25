@@ -10,7 +10,7 @@ export class CreateNoteCommand extends Command<ICreateNoteResult> {
 
   constructor(input: ICreateNoteInput) {
     super();
-    this.title = new NoteTitle({ value: input.title });
-    this.content = new NoteContent({ value: input.content });
+    this.title = new NoteTitle(input.title);
+    this.content = new NoteContent(input.content);
   }
 }

@@ -31,8 +31,8 @@ describe("Note persistence (e2e)", () => {
   const create = (id: NoteId) => {
     const note = new NoteBuilder()
       .withId(id)
-      .withTitle(new NoteTitle({ value: "race" }))
-      .withContent(new NoteContent({ value: "" }))
+      .withTitle(new NoteTitle("race"))
+      .withContent(new NoteContent(""))
       .withCreatedAt(new DateValueObject(new Date()))
       .build();
     note.create();

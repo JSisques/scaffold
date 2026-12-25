@@ -1,1 +1,0 @@
-export const NOTE_CONTENT_MAX_LENGTH = 10_000;

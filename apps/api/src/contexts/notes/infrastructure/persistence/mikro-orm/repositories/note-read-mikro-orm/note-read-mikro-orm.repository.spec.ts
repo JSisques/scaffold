@@ -36,10 +36,8 @@ describe("NoteReadMikroOrmRepository", () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ ...row, toPOJO: () => row });
 
-    await expect(
-      repository.findById(new NoteId({ value: id })),
-    ).resolves.toBeNull();
-    const found = await repository.findById(new NoteId({ value: id }));
+    await expect(repository.findById(new NoteId(id))).resolves.toBeNull();
+    const found = await repository.findById(new NoteId(id));
 
     expect(found).toBeInstanceOf(NoteViewModel);
     expect(found).toEqual(row);

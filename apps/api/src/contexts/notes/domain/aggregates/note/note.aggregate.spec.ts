@@ -15,9 +15,9 @@ const primitives = {
 
 const buildNote = () =>
   new NoteBuilder()
-    .withId(new NoteId({ value: primitives.id }))
-    .withTitle(new NoteTitle({ value: primitives.title }))
-    .withContent(new NoteContent({ value: primitives.content }))
+    .withId(new NoteId(primitives.id))
+    .withTitle(new NoteTitle(primitives.title))
+    .withContent(new NoteContent(primitives.content))
     .withCreatedAt(new DateValueObject(new Date(primitives.createdAt)))
     .build();
 

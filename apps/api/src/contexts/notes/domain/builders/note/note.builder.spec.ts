@@ -8,9 +8,9 @@ import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo
 import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { NoteBuilder } from "./note.builder";
 
-const id = new NoteId({ value: "01890a5d-ac96-774b-bcce-b302099a8057" });
-const title = new NoteTitle({ value: "title" });
-const content = new NoteContent({ value: "content" });
+const id = new NoteId("01890a5d-ac96-774b-bcce-b302099a8057");
+const title = new NoteTitle("title");
+const content = new NoteContent("content");
 const createdAt = new DateValueObject(new Date("2026-01-02T03:04:05.000Z"));
 
 describe("NoteBuilder", () => {

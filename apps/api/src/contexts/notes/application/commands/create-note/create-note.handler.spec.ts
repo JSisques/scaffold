@@ -49,8 +49,8 @@ describe("CreateNoteHandler", () => {
   it("turns the input into value objects, so an invalid one has no command", () => {
     const command = new CreateNoteCommand({ title: "t", content: "c" });
 
-    expect(command.title).toEqual(new NoteTitle({ value: "t" }));
-    expect(command.content).toEqual(new NoteContent({ value: "c" }));
+    expect(command.title).toEqual(new NoteTitle("t"));
+    expect(command.content).toEqual(new NoteContent("c"));
     expect(() => new CreateNoteCommand({ title: "", content: "" })).toThrow(
       InvalidStringException,
     );
