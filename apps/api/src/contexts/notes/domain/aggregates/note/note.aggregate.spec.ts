@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { NoteBuilder } from "@/contexts/notes/domain/builders/note/note.builder";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
-import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
-import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitleValueObject } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 
 const primitives = {
   id: "01890a5d-ac96-774b-bcce-b302099a8057",
@@ -15,9 +15,9 @@ const primitives = {
 
 const buildNote = () =>
   new NoteBuilder()
-    .withId(new NoteId(primitives.id))
-    .withTitle(new NoteTitle(primitives.title))
-    .withContent(new NoteContent(primitives.content))
+    .withId(new NoteIdValueObject(primitives.id))
+    .withTitle(new NoteTitleValueObject(primitives.title))
+    .withContent(new NoteContentValueObject(primitives.content))
     .withCreatedAt(new DateValueObject(new Date(primitives.createdAt)))
     .build();
 

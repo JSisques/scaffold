@@ -7,9 +7,9 @@ import {
   type INoteBuilderFactory,
   NOTE_BUILDER_FACTORY,
 } from "@/contexts/notes/domain/builders/note/note-builder.factory";
-import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
-import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
-import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
+import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
+import { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteTitleValueObject } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 import type { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
 
@@ -28,9 +28,9 @@ export class NoteMapper implements IPersistenceMapper<
   toDomain(record: NoteRecord): NoteAggregate {
     return this.builders
       .create()
-      .withId(new NoteId(record.id))
-      .withTitle(new NoteTitle(record.title))
-      .withContent(new NoteContent(record.content))
+      .withId(new NoteIdValueObject(record.id))
+      .withTitle(new NoteTitleValueObject(record.title))
+      .withContent(new NoteContentValueObject(record.content))
       .withCreatedAt(new DateValueObject(record.createdAt))
       .withVersion(record.version)
       .build();

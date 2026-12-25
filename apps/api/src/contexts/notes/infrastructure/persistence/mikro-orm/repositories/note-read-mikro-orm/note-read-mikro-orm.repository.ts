@@ -3,7 +3,7 @@ import type { InferEntity } from "@mikro-orm/core";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import type { INoteReadRepository } from "@/contexts/notes/domain/repositories/note-read/note-read.repository";
-import type { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import type { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
 import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
@@ -11,7 +11,7 @@ import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-or
 @Injectable()
 export class NoteReadMikroOrmRepository
   extends MikroOrmReadRepository<
-    NoteId,
+    NoteIdValueObject,
     InferEntity<typeof NoteEntity>,
     NoteViewModel
   >

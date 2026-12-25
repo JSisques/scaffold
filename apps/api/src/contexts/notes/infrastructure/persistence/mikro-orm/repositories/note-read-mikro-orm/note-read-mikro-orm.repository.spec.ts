@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
-import { NoteId } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
+import { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
 import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 import { NoteEntity } from "@/contexts/notes/infrastructure/persistence/mikro-orm/entities/note/note.entity";
 import { NoteMapper } from "@/contexts/notes/infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
@@ -36,8 +36,10 @@ describe("NoteReadMikroOrmRepository", () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ ...row, toPOJO: () => row });
 
-    await expect(repository.findById(new NoteId(id))).resolves.toBeNull();
-    const found = await repository.findById(new NoteId(id));
+    await expect(
+      repository.findById(new NoteIdValueObject(id)),
+    ).resolves.toBeNull();
+    const found = await repository.findById(new NoteIdValueObject(id));
 
     expect(found).toBeInstanceOf(NoteViewModel);
     expect(found).toEqual(row);
