@@ -21,9 +21,12 @@ Inline, but T4 by a worker (context limit). The lint is green only from T4 on, b
 - [x] T2 (S2, S3): value objects take their value and hold their limits.
 - [ ] T3 (S4): rename the use cases.
 - [x] T4 (S5): one response DTO per file, and mappers for REST and MCP.
-- [ ] T5 (S1, S5, S6, S7): README, and the checks by hand of #50, #52 and #55.
+- [x] T5 (S1, S5, S6, S7): README, and the checks by hand of #50, #52 and #55.
 
 ## Log
 
 - L1 (user, verbatim): "Haz esta issue http://github.com/JSisques/scaffold/issues/50"
 - L2 (evidence): with 3.0.0 and no other change, lint reports 19 errors: DDD-8 (#51), DDD-15 (#60), DDD-19 (#57), DDD-20 and NEST-3 (#61). The rules of #50, #52 and #55 report nothing.
+- L3 (decision): one pull request, over the usual size: the version and its rules cannot be split without a red CI, and #50 asks for it. Each task is a commit.
+- L4 (evidence): the MCP tool list, the GraphQL schema and the REST and MCP bodies of the built app are the same before and after, but for the names of S4.
+- L5 (evidence): lint fails, each checked by hand and reverted, with: `new NoteAggregate()` in the handler, a `static create`, a value object without `brand`, a `string` field in the command, a value object in its input, `aggregateType: "Note"`, the class `Note`, and `data` renamed.

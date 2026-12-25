@@ -169,12 +169,18 @@ The layers and file names are enforced by lint: `domain` depends on nothing,
 `application` on `domain`, and `infrastructure` and `transport` on both, never
 on each other. Transports only use the bus ports.
 
-An aggregate is only built by its builder: handlers and mappers inject the
-builder factory. `create()` builds nothing, it only records the creation event,
-so a mapper does not call it.
+An aggregate is only built by its builder, and lint enforces it: handlers and
+mappers inject the builder factory. `create()` builds nothing, it only records
+the creation event, so a mapper does not call it.
 
 A domain event carries plain values, always in `data`. Its `aggregateType` is the
-name of the aggregate class, so a bundler must not minify the class names.
+name of the aggregate class, so a bundler must not minify the class names. Lint
+enforces the shape of events.
+
+Each transport declares its own response DTOs, and its mapper writes them field
+by field. A new field in the view model reaches an API only when someone adds it
+there, and each API can answer something different: every field costs tokens to
+the model that reads MCP, for example.
 
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
 and MCP tools with `@McpTool()`. A command runs in one database transaction, and
@@ -188,7 +194,9 @@ rejects `../`.
 
 1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each
    artifact has its own folder, `<kind>/<name>/<name>.<suffix>.ts`; lint says
-   which ones need a spec.
+   which ones need a spec. Use cases start with the entity: `note-create`, not
+   `create-note`. The input of a command has plain values, its constructor
+   converts them to value objects, and the handler receives those.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
    resolvers and tools as providers. Declare the HTTP status of its exception
