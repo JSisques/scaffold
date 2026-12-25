@@ -49,7 +49,12 @@ export class FindNotesTool implements IMcpTool<PaginatedResult<NoteViewModel>> {
 
   /** Reads the arguments as the query parameters `parseCriteria` checks. */
   private toCriteria(args: FindNotesArguments): Criteria {
-    const options = { fields: this.fields, fieldTypes: NOTE_FIELD_TYPES };
+    const options = {
+      fields: this.fields,
+      fieldTypes: NOTE_FIELD_TYPES,
+      defaultPageSize: DEFAULT_PAGE_SIZE,
+      maxPageSize: MAX_PAGE_SIZE,
+    };
     // One at a time: a repeated parameter would merge two filters into one.
     const filters = (args.filters ?? []).flatMap(
       ({ field, operator, value }) =>
@@ -62,11 +67,7 @@ export class FindNotesTool implements IMcpTool<PaginatedResult<NoteViewModel>> {
           options,
         ).filters,
     );
-    const { sorts, pagination } = parseCriteria(pageParams(args), {
-      ...options,
-      defaultPageSize: DEFAULT_PAGE_SIZE,
-      maxPageSize: MAX_PAGE_SIZE,
-    });
+    const { sorts, pagination } = parseCriteria(pageParams(args), options);
     return new Criteria({ filters, sorts, pagination });
   }
 }

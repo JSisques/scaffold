@@ -194,6 +194,8 @@ rejects `../`.
    resolvers and tools as providers. Declare the HTTP status of its exception
    codes with `HttpErrorsModule.forFeature`. A write repository extends
    `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
+   Every list declares its `defaultPageSize` and `maxPageSize` in each transport;
+   without them it does not compile.
 3. Import the module in `app.module.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create` and apply it.
 
