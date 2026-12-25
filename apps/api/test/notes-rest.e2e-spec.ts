@@ -84,6 +84,8 @@ describe("Notes over REST (e2e)", () => {
   it.each([
     [{ title: "", content: "" }, "INVALID_STRING"],
     [{ title: "a".repeat(121), content: "" }, "INVALID_STRING"],
+    [{ title: "a\0b", content: "" }, "INVALID_STRING"],
+    [{ title: "a", content: "a\0b" }, "INVALID_STRING"],
     [{ title: "a" }, "INVALID_REQUEST"],
   ])("answers 400 to the body %j", async (body, code) => {
     const response = await http().post("/notes").send(body).expect(400);

@@ -7,7 +7,7 @@ describe("NoteTitleValueObject", () => {
     expect(new NoteTitleValueObject(value).value).toBe(value);
   });
 
-  it.each(["", "a".repeat(121)])("rejects %j", (value) => {
+  it.each(["", "a".repeat(121), "a\0b"])("rejects %j", (value) => {
     expect(() => new NoteTitleValueObject(value)).toThrow(
       InvalidStringException,
     );

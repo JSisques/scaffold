@@ -6,6 +6,11 @@ export class NoteTitleValueObject extends StringValueObject {
   declare protected readonly brand: typeof NoteTitleValueObject;
 
   constructor(value: string) {
-    super(value, { minLength: 1, maxLength: NoteTitleValueObject.MAX_LENGTH });
+    super(value, {
+      minLength: 1,
+      maxLength: NoteTitleValueObject.MAX_LENGTH,
+      // PostgreSQL does not store NUL characters.
+      pattern: /^[^\0]*$/,
+    });
   }
 }
