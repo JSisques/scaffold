@@ -13,9 +13,11 @@ import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/
 import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { NoteWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
 import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
+import { NoteMcpMapper } from "./transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { NoteCreateTool } from "./transport/mcp/tools/note-create/note-create.tool";
 import { NoteFindByCriteriaTool } from "./transport/mcp/tools/note-find-by-criteria/note-find-by-criteria.tool";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
+import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.mapper";
 
 // Each transport is its own group of lines, so it can be removed alone.
 @Module({
@@ -31,9 +33,12 @@ import { NoteController } from "./transport/rest/controllers/note/note.controlle
     NoteMapper,
     { provide: NOTE_WRITE_REPOSITORY, useClass: NoteWriteMikroOrmRepository },
     { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },
+    // REST
+    NoteRestMapper,
     // GraphQL
     NoteResolver,
     // MCP
+    NoteMcpMapper,
     NoteCreateTool,
     NoteFindByCriteriaTool,
   ],

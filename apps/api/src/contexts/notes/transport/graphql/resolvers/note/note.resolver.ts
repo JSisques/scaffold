@@ -11,10 +11,8 @@ import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-fi
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import { NoteCreateGraphqlRequestDto } from "@/contexts/notes/transport/graphql/dtos/note-create-graphql-request/note-create-graphql.request.dto";
-import {
-  NoteCreatedGraphqlResponseDto,
-  NotePageGraphqlResponseDto,
-} from "@/contexts/notes/transport/graphql/dtos/note-graphql-response/note-graphql.response.dto";
+import { NoteCreatedGraphqlResponseDto } from "@/contexts/notes/transport/graphql/dtos/note-created-graphql-response/note-created-graphql.response.dto";
+import { NotePageGraphqlResponseDto } from "@/contexts/notes/transport/graphql/dtos/note-page-graphql-response/note-page-graphql.response.dto";
 
 @Resolver()
 export class NoteResolver {

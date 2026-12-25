@@ -13,6 +13,7 @@ import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-fi
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
+import { NoteMcpMapper } from "@/contexts/notes/transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { noteFindByCriteriaSchema } from "@/contexts/notes/transport/mcp/schemas/note-find-by-criteria/note-find-by-criteria.schema";
 
 type NoteFindByCriteriaArguments = z.infer<typeof noteFindByCriteriaSchema>;
@@ -46,9 +47,15 @@ export class NoteFindByCriteriaTool implements IMcpTool<
 
   private readonly fields = new FilterFieldRegistry(NOTE_FILTER_FIELDS);
 
+  constructor(private readonly mapper: NoteMcpMapper) {}
+
   async createMessage(input: unknown): Promise<NoteFindByCriteriaQuery> {
     const args = await validateInput(noteFindByCriteriaSchema, input);
     return new NoteFindByCriteriaQuery({ criteria: this.toCriteria(args) });
+  }
+
+  serializeResult(result: PaginatedResult<NoteViewModel>): string {
+    return JSON.stringify(this.mapper.toPageResponse(result));
   }
 
   /** Reads the arguments as the query parameters `parseCriteria` checks. */

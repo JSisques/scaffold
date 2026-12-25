@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { McpToolRegistry } from "@jsisques/ddd-kit/mcp";
 import { InvalidRequestException } from "@jsisques/ddd-kit/transport";
+import { NoteMcpMapper } from "@/contexts/notes/transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { NoteCreateTool } from "./note-create.tool";
 
 describe("NoteCreateTool", () => {
@@ -10,7 +11,7 @@ describe("NoteCreateTool", () => {
     { dispatch } as unknown as ICommandBus,
     {} as IQueryBus,
   );
-  registry.register(new NoteCreateTool());
+  registry.register(new NoteCreateTool(new NoteMcpMapper()));
 
   beforeEach(() => vi.clearAllMocks());
 

@@ -17,24 +17,3 @@ export class NoteGraphqlResponseDto {
   @Field(() => Int)
   version!: number;
 }
-
-@ObjectType("NotePage")
-export class NotePageGraphqlResponseDto {
-  @Field(() => [NoteGraphqlResponseDto])
-  items!: NoteGraphqlResponseDto[];
-
-  @Field(() => Int)
-  total!: number;
-
-  @Field(() => Int)
-  page!: number;
-
-  @Field(() => Int)
-  pageSize!: number;
-}
-
-@ObjectType("CreatedNote")
-export class NoteCreatedGraphqlResponseDto {
-  @Field(() => String)
-  id!: string;
-}

@@ -15,12 +15,12 @@ Branch: `build/eslint-config-3`. The acceptance criteria of each issue are part 
 
 ## Tasks
 
-All inline. The lint is green only from T4 on, because the update comes first.
+Inline, but T4 by a worker (context limit). The lint is green only from T4 on, because the update comes first.
 
 - [x] T1 (S1): update the version and simplify the handler.
 - [x] T2 (S2, S3): value objects take their value and hold their limits.
 - [ ] T3 (S4): rename the use cases.
-- [ ] T4 (S5): one response DTO per file, and mappers for REST and MCP.
+- [x] T4 (S5): one response DTO per file, and mappers for REST and MCP.
 - [ ] T5 (S1, S5, S6, S7): README, and the checks by hand of #50, #52 and #55.
 
 ## Log

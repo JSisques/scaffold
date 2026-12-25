@@ -10,25 +10,31 @@ import { MAX_PAGE_SIZE } from "@/contexts/notes/application/constants/max-page-s
 import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
+import type { NoteCreatedRestResponseDto } from "@/contexts/notes/transport/rest/dtos/note-created-rest-response/note-created-rest.response.dto";
 import { noteCreateRestRequestSchema } from "@/contexts/notes/transport/rest/dtos/note-create-rest-request/note-create-rest.request.dto";
+import type { NotePageRestResponseDto } from "@/contexts/notes/transport/rest/dtos/note-page-rest-response/note-page-rest.response.dto";
+import { NoteRestMapper } from "@/contexts/notes/transport/rest/mappers/note-rest/note-rest.mapper";
 
 @Controller("notes")
 export class NoteController {
   constructor(
     @Inject(COMMAND_BUS) private readonly commandBus: ICommandBus,
     @Inject(QUERY_BUS) private readonly queryBus: IQueryBus,
+    private readonly mapper: NoteRestMapper,
   ) {}
 
   @Post()
-  create(
+  async create(
     @Body({ schema: noteCreateRestRequestSchema })
     body: z.infer<typeof noteCreateRestRequestSchema>,
-  ) {
-    return this.commandBus.dispatch(new NoteCreateCommand(body));
+  ): Promise<NoteCreatedRestResponseDto> {
+    return this.mapper.toCreatedResponse(
+      await this.commandBus.dispatch(new NoteCreateCommand(body)),
+    );
   }
 
   @Get()
-  find(
+  async find(
     @QueryCriteria({
       fields: new FilterFieldRegistry(NOTE_FILTER_FIELDS),
       fieldTypes: NOTE_FIELD_TYPES,
@@ -36,7 +42,9 @@ export class NoteController {
       maxPageSize: MAX_PAGE_SIZE,
     })
     criteria: Criteria,
-  ) {
-    return this.queryBus.ask(new NoteFindByCriteriaQuery({ criteria }));
+  ): Promise<NotePageRestResponseDto> {
+    return this.mapper.toPageResponse(
+      await this.queryBus.ask(new NoteFindByCriteriaQuery({ criteria })),
+    );
   }
 }
