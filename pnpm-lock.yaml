@@ -216,11 +216,11 @@ importers:
         specifier: 1.1.2
         version: 1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0)
       '@jsisques/ddd-kit':
-        specifier: 0.6.0
-        version: 0.6.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
+        specifier: 0.7.0
+        version: 0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
       '@jsisques/nestjs-kit':
-        specifier: 0.2.0
-        version: 0.2.0(@apollo/server@5.5.5(graphql@16.15.0))(@jsisques/ddd-kit@0.6.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@mikro-orm/core@7.2.16)(@mikro-orm/postgresql@7.2.16(@mikro-orm/core@7.2.16))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@nestjs/apollo@14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql-query-complexity@2.0.0(graphql@16.15.0))(graphql@16.15.0)(pino@10.4.0)
+        specifier: 0.3.0
+        version: 0.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@mikro-orm/core@7.2.16)(@mikro-orm/postgresql@7.2.16(@mikro-orm/core@7.2.16))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@nestjs/apollo@14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql-query-complexity@2.0.0(graphql@16.15.0))(graphql@16.15.0)(pino@10.4.0)
       '@mikro-orm/core':
         specifier: 7.2.16
         version: 7.2.16
@@ -907,8 +907,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jsisques/ddd-kit@0.6.0':
-    resolution: {integrity: sha512-aKbATzbTQd5A+Dp35PWsdTaV/UZuvVtNUte6x1lnxXcCUERZG5ZuU0yFUUB83/9rhOpl6ARDqvJmIdZNi04FJw==}
+  '@jsisques/ddd-kit@0.7.0':
+    resolution: {integrity: sha512-nBw8oLxitnPL7qPXZnJbhtMEciVoXvNLRDLy4X0G55le/SJWMI9x7yW6+MsYfhfztS5p/JDWVE9bqRF9J2UTaw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.32.3
@@ -942,12 +942,12 @@ packages:
       eslint-plugin-react-hooks:
         optional: true
 
-  '@jsisques/nestjs-kit@0.2.0':
-    resolution: {integrity: sha512-lAN0lxnHOdGDyO6FPag41tUD4bH+b5/4+NVYQ7TKtFX+q0SbobhPm0XEqrVoor7D4bzzoPStzi0SypbuBdt/aQ==}
+  '@jsisques/nestjs-kit@0.3.0':
+    resolution: {integrity: sha512-OHpaaOhCSxNYs7Zqt0aTRiQhiSjJ+khUmh3fdVVC0L9XkVet2BHS0KZhG2DKv+9+J+VgR1PxzQwHlLjFoBjSFw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@apollo/server': ^5.5.5
-      '@jsisques/ddd-kit': ^0.6.0
+      '@jsisques/ddd-kit': ^0.7.0
       '@mikro-orm/core': ^7.2.6
       '@mikro-orm/postgresql': ^7.2.6
       '@modelcontextprotocol/sdk': ^1.32.3
@@ -3993,7 +3993,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jsisques/ddd-kit@0.6.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)':
+  '@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)':
     dependencies:
       uuid: 14.0.3
     optionalDependencies:
@@ -4016,9 +4016,9 @@ snapshots:
       - supports-color
       - tsrs
 
-  '@jsisques/nestjs-kit@0.2.0(@apollo/server@5.5.5(graphql@16.15.0))(@jsisques/ddd-kit@0.6.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@mikro-orm/core@7.2.16)(@mikro-orm/postgresql@7.2.16(@mikro-orm/core@7.2.16))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@nestjs/apollo@14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql-query-complexity@2.0.0(graphql@16.15.0))(graphql@16.15.0)(pino@10.4.0)':
+  '@jsisques/nestjs-kit@0.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@mikro-orm/core@7.2.16)(@mikro-orm/postgresql@7.2.16(@mikro-orm/core@7.2.16))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@nestjs/apollo@14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql-query-complexity@2.0.0(graphql@16.15.0))(graphql@16.15.0)(pino@10.4.0)':
     dependencies:
-      '@jsisques/ddd-kit': 0.6.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
+      '@jsisques/ddd-kit': 0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)
     optionalDependencies:
