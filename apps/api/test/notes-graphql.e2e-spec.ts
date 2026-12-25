@@ -114,6 +114,33 @@ describe("Notes over GraphQL (e2e)", () => {
     });
   });
 
+  // Each alias has a complexity of 2: the root field and the one inside.
+  const aliases = (count: number) =>
+    `{ ${Array.from({ length: count }, (_, i) => `n${i}: notes { total }`).join(" ")} }`;
+
+  it("runs an operation of the maximum complexity", async () => {
+    const response = await send(aliases(50));
+
+    expect(response.body.errors).toBeUndefined();
+    expect(Object.keys(response.body.data)).toHaveLength(50);
+  });
+
+  it("rejects an operation over the maximum complexity before it runs", async () => {
+    const repository = app.get<NoteReadMikroOrmRepository>(
+      NOTE_READ_REPOSITORY,
+      { strict: false },
+    );
+    const find = vi.spyOn(repository, "findByCriteria");
+
+    const response = await send(aliases(51)).expect(400);
+
+    expect(response.body.errors[0].extensions).toMatchObject({
+      code: "QUERY_TOO_COMPLEX",
+      status: 400,
+    });
+    expect(find).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown field of the schema", async () => {
     const response = await send("{ notes { nope } }");
 
