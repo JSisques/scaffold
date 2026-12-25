@@ -2,21 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { McpToolRegistry } from "@jsisques/ddd-kit/mcp";
 import { InvalidRequestException } from "@jsisques/ddd-kit/transport";
-import { FindNotesTool } from "./find-notes.tool";
+import { NoteFindByCriteriaTool } from "./note-find-by-criteria.tool";
 
-describe("FindNotesTool", () => {
+describe("NoteFindByCriteriaTool", () => {
   const ask = vi.fn().mockResolvedValue({ items: [] });
   const registry = new McpToolRegistry(
     {} as ICommandBus,
     { ask } as unknown as IQueryBus,
   );
-  registry.register(new FindNotesTool());
+  registry.register(new NoteFindByCriteriaTool());
 
   beforeEach(() => vi.clearAllMocks());
 
   it("asks with the criteria of its arguments", async () => {
     await expect(
-      registry.dispatch("find-notes", {
+      registry.dispatch("note-find-by-criteria", {
         filters: [{ field: "createdAt", operator: "lt", value: "2026-01-02" }],
         pagination: { pageSize: 5 },
       }),
@@ -38,7 +38,7 @@ describe("FindNotesTool", () => {
       { field: "title", operator: "contains", value: "b" },
     ];
 
-    await registry.dispatch("find-notes", { filters });
+    await registry.dispatch("note-find-by-criteria", { filters });
 
     expect(ask.mock.calls[0]![0].criteria.filters).toEqual(filters);
   });
@@ -49,9 +49,9 @@ describe("FindNotesTool", () => {
     { filters: "title" },
     { filters: [{ field: "title", operator: "like", value: "a" }] },
   ])("asks nothing on %j", async (input) => {
-    await expect(registry.dispatch("find-notes", input)).rejects.toThrow(
-      InvalidRequestException,
-    );
+    await expect(
+      registry.dispatch("note-find-by-criteria", input),
+    ).rejects.toThrow(InvalidRequestException);
     expect(ask).not.toHaveBeenCalled();
   });
 });

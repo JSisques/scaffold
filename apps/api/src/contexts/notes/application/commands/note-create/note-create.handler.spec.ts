@@ -9,14 +9,14 @@ import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-b
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteContent } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteTitle } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
-import { CreateNoteCommand } from "./create-note.command";
-import { CreateNoteHandler } from "./create-note.handler";
+import { NoteCreateCommand } from "./note-create.command";
+import { NoteCreateHandler } from "./note-create.handler";
 
-describe("CreateNoteHandler", () => {
+describe("NoteCreateHandler", () => {
   const saved: NoteAggregate[] = [];
   const savedEvents: DomainEvent[] = [];
   const now = new Date("2026-01-02T03:04:05.000Z");
-  const handler = new CreateNoteHandler(
+  const handler = new NoteCreateHandler(
     {
       save: async (note: NoteAggregate) => {
         saved.push(note);
@@ -35,7 +35,7 @@ describe("CreateNoteHandler", () => {
 
   it("saves a new note dated by the clock and returns its id", async () => {
     const result = await handler.execute(
-      new CreateNoteCommand({ title: "title", content: "content" }),
+      new NoteCreateCommand({ title: "title", content: "content" }),
     );
 
     expect(saved).toHaveLength(1);
@@ -47,11 +47,11 @@ describe("CreateNoteHandler", () => {
   });
 
   it("turns the input into value objects, so an invalid one has no command", () => {
-    const command = new CreateNoteCommand({ title: "t", content: "c" });
+    const command = new NoteCreateCommand({ title: "t", content: "c" });
 
     expect(command.title).toEqual(new NoteTitle("t"));
     expect(command.content).toEqual(new NoteContent("c"));
-    expect(() => new CreateNoteCommand({ title: "", content: "" })).toThrow(
+    expect(() => new NoteCreateCommand({ title: "", content: "" })).toThrow(
       InvalidStringException,
     );
   });

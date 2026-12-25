@@ -128,8 +128,8 @@ The mutation is `createNote(input: { title, content }) { id }`.
 
 ### MCP
 
-`POST /mcp`, stateless streamable HTTP, with the tools `create-note` and
-`find-notes`. A request with an `Origin` header, which browsers send, is
+`POST /mcp`, stateless streamable HTTP, with the tools `note-create` and
+`note-find-by-criteria`. A request with an `Origin` header, which browsers send, is
 answered 403: to let a web page call it, list its origin in `allowedOrigins` of
 `McpModule.forRoot`. Point an MCP client at `http://localhost:3000/mcp`, or call
 it by hand:
@@ -138,7 +138,7 @@ it by hand:
 curl http://localhost:3000/mcp \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find-notes","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"note-find-by-criteria","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
 ```
 
 ## Logs
@@ -159,7 +159,7 @@ src/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
                        view model, repository ports
-      application/     create-note command, find-notes query
+      application/     note-create command, note-find-by-criteria query
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp
 test/           end-to-end specs

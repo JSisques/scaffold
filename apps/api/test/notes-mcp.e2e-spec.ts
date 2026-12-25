@@ -45,16 +45,16 @@ describe("Notes over MCP (e2e)", () => {
     const { tools } = await client.listTools();
 
     expect(tools.map((tool) => tool.name)).toEqual([
-      "create-note",
-      "find-notes",
+      "note-create",
+      "note-find-by-criteria",
     ]);
   });
 
   it("creates a note and finds it", async () => {
-    const created = await call("create-note", { title: run, content: "" });
+    const created = await call("note-create", { title: run, content: "" });
     expect(created.body).toEqual({ id: expect.any(String) });
 
-    const found = await call("find-notes", {
+    const found = await call("note-find-by-criteria", {
       filters: [{ field: "title", operator: "in", value: [run] }],
       sorts: [{ field: "createdAt", direction: "desc" }],
     });
@@ -76,10 +76,14 @@ describe("Notes over MCP (e2e)", () => {
   });
 
   it.each([
-    ["create-note", { title: 1 }, "INVALID_REQUEST"],
-    ["create-note", { title: "", content: "" }, "INVALID_STRING"],
-    ["find-notes", { pagination: { pageSize: 101 } }, "INVALID_REQUEST"],
-    ["find-notes", { pagination: { page: 0 } }, "INVALID_REQUEST"],
+    ["note-create", { title: 1 }, "INVALID_REQUEST"],
+    ["note-create", { title: "", content: "" }, "INVALID_STRING"],
+    [
+      "note-find-by-criteria",
+      { pagination: { pageSize: 101 } },
+      "INVALID_REQUEST",
+    ],
+    ["note-find-by-criteria", { pagination: { page: 0 } }, "INVALID_REQUEST"],
   ])("answers an error to %s %j", async (name, args, code) => {
     await expect(call(name, args)).resolves.toMatchObject({
       isError: true,
@@ -101,7 +105,7 @@ describe("Notes over MCP (e2e)", () => {
       throw new Error("password=secret");
     });
 
-    const result = await call("find-notes", {});
+    const result = await call("note-find-by-criteria", {});
 
     expect(correlationId).toBe(run);
     expect(result).toMatchObject({
@@ -112,7 +116,7 @@ describe("Notes over MCP (e2e)", () => {
     expect(log).toHaveBeenCalledWith(
       "error",
       "MCP tool failed",
-      expect.objectContaining({ tool: "find-notes" }),
+      expect.objectContaining({ tool: "note-find-by-criteria" }),
     );
     vi.restoreAllMocks();
   });
@@ -129,7 +133,7 @@ describe("Notes over MCP (e2e)", () => {
     });
 
     expect(response.status).toBe(403);
-    expect(await response.text()).not.toContain("create-note");
+    expect(await response.text()).not.toContain("note-create");
   });
 
   it("answers 405 to GET", async () => {

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { Criteria } from "@jsisques/ddd-kit/domain";
-import { CreateNoteCommand } from "@/contexts/notes/application/commands/create-note/create-note.command";
-import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
+import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import { NoteController } from "./note.controller";
 
 describe("NoteController", () => {
@@ -21,7 +21,7 @@ describe("NoteController", () => {
     ).resolves.toEqual({ id: "1" });
 
     const [command] = dispatch.mock.calls[0]!;
-    expect(command).toBeInstanceOf(CreateNoteCommand);
+    expect(command).toBeInstanceOf(NoteCreateCommand);
     expect(command).toMatchObject({
       title: { value: "t" },
       content: { value: "c" },
@@ -34,7 +34,7 @@ describe("NoteController", () => {
     await expect(controller.find(criteria)).resolves.toBe("page");
 
     const [query] = ask.mock.calls[0]!;
-    expect(query).toBeInstanceOf(FindNotesQuery);
+    expect(query).toBeInstanceOf(NoteFindByCriteriaQuery);
     expect(query.criteria).toBe(criteria);
   });
 });

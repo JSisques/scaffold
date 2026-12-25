@@ -11,16 +11,16 @@ import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/defaul
 import { MAX_PAGE_SIZE } from "@/contexts/notes/application/constants/max-page-size/max-page-size.constants";
 import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
-import { FindNotesQuery } from "@/contexts/notes/application/queries/find-notes/find-notes.query";
+import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
-import { findNotesSchema } from "@/contexts/notes/transport/mcp/schemas/find-notes/find-notes.schema";
+import { noteFindByCriteriaSchema } from "@/contexts/notes/transport/mcp/schemas/note-find-by-criteria/note-find-by-criteria.schema";
 
-type FindNotesArguments = z.infer<typeof findNotesSchema>;
+type NoteFindByCriteriaArguments = z.infer<typeof noteFindByCriteriaSchema>;
 
 function pageParams({
   sorts = [],
   pagination = {},
-}: FindNotesArguments): URLSearchParams {
+}: NoteFindByCriteriaArguments): URLSearchParams {
   const params = new URLSearchParams();
   if (sorts.length > 0) {
     const sort = sorts.map(
@@ -35,20 +35,24 @@ function pageParams({
 }
 
 @McpTool()
-export class FindNotesTool implements IMcpTool<PaginatedResult<NoteViewModel>> {
-  readonly name = "find-notes";
+export class NoteFindByCriteriaTool implements IMcpTool<
+  PaginatedResult<NoteViewModel>
+> {
+  readonly name = "note-find-by-criteria";
   readonly description = "Finds notes, paginated (20 by default, 100 at most)";
-  readonly inputSchema = z.toJSONSchema(findNotesSchema) as { type: "object" };
+  readonly inputSchema = z.toJSONSchema(noteFindByCriteriaSchema) as {
+    type: "object";
+  };
 
   private readonly fields = new FilterFieldRegistry(NOTE_FILTER_FIELDS);
 
-  async createMessage(input: unknown): Promise<FindNotesQuery> {
-    const args = await validateInput(findNotesSchema, input);
-    return new FindNotesQuery({ criteria: this.toCriteria(args) });
+  async createMessage(input: unknown): Promise<NoteFindByCriteriaQuery> {
+    const args = await validateInput(noteFindByCriteriaSchema, input);
+    return new NoteFindByCriteriaQuery({ criteria: this.toCriteria(args) });
   }
 
   /** Reads the arguments as the query parameters `parseCriteria` checks. */
-  private toCriteria(args: FindNotesArguments): Criteria {
+  private toCriteria(args: NoteFindByCriteriaArguments): Criteria {
     const options = {
       fields: this.fields,
       fieldTypes: NOTE_FIELD_TYPES,

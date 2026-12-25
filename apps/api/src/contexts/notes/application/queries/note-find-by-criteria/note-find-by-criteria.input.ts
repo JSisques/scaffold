@@ -1,5 +1,5 @@
 import type { Criteria } from "@jsisques/ddd-kit/domain";
 
-export interface IFindNotesInput {
+export interface INoteFindByCriteriaInput {
   criteria: Criteria;
 }

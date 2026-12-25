@@ -1,4 +1,4 @@
-export interface ICreateNoteInput {
+export interface INoteCreateInput {
   title: string;
   content: string;
 }

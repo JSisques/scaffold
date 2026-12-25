@@ -11,11 +11,11 @@ import {
   type INoteWriteRepository,
   NOTE_WRITE_REPOSITORY,
 } from "@/contexts/notes/domain/repositories/note-write/note-write.repository";
-import { CreateNoteCommand } from "./create-note.command";
-import type { ICreateNoteResult } from "./create-note.result";
+import { NoteCreateCommand } from "./note-create.command";
+import type { INoteCreateResult } from "./note-create.result";
 
-@CommandHandler(CreateNoteCommand)
-export class CreateNoteHandler implements ICommandHandler<CreateNoteCommand> {
+@CommandHandler(NoteCreateCommand)
+export class NoteCreateHandler implements ICommandHandler<NoteCreateCommand> {
   constructor(
     @Inject(NOTE_WRITE_REPOSITORY)
     private readonly notes: INoteWriteRepository,
@@ -27,7 +27,7 @@ export class CreateNoteHandler implements ICommandHandler<CreateNoteCommand> {
   async execute({
     title,
     content,
-  }: CreateNoteCommand): Promise<ICreateNoteResult> {
+  }: NoteCreateCommand): Promise<INoteCreateResult> {
     const note = this.builders
       .create()
       .withTitle(title)

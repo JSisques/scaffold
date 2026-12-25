@@ -2,7 +2,7 @@ import { FILTER_OPERATOR, SORT_DIRECTION } from "@jsisques/ddd-kit/domain";
 import { z } from "zod";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 
-export const findNotesSchema = z.strictObject({
+export const noteFindByCriteriaSchema = z.strictObject({
   filters: z
     .array(
       z.strictObject({

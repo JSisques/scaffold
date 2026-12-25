@@ -5,13 +5,13 @@ import {
   PaginatedResult,
 } from "@jsisques/ddd-kit/domain";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
-import { FindNotesHandler } from "./find-notes.handler";
-import { FindNotesQuery } from "./find-notes.query";
+import { NoteFindByCriteriaHandler } from "./note-find-by-criteria.handler";
+import { NoteFindByCriteriaQuery } from "./note-find-by-criteria.query";
 
-describe("FindNotesHandler", () => {
+describe("NoteFindByCriteriaHandler", () => {
   const asked: Criteria[] = [];
   const page = new PaginatedResult<NoteViewModel>([], 0, 1, 20);
-  const handler = new FindNotesHandler({
+  const handler = new NoteFindByCriteriaHandler({
     findById: async () => null,
     findByCriteria: async (criteria) => {
       asked.push(criteria);
@@ -19,7 +19,7 @@ describe("FindNotesHandler", () => {
     },
   });
   const find = (criteria: Criteria) =>
-    handler.execute(new FindNotesQuery({ criteria }));
+    handler.execute(new NoteFindByCriteriaQuery({ criteria }));
 
   beforeEach(() => {
     asked.length = 0;

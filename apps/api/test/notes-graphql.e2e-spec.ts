@@ -51,7 +51,7 @@ describe("Notes over GraphQL (e2e)", () => {
 
   it("creates a note and reads it back", async () => {
     const created = await send(
-      "mutation ($input: CreateNoteInput!) { createNote(input: $input) { id } }",
+      "mutation ($input: NoteCreateInput!) { createNote(input: $input) { id } }",
       { input: { title: run, content: "" } },
     );
     expect(created.body.data.createNote.id).toEqual(expect.any(String));

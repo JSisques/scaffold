@@ -13,11 +13,11 @@ import {
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
-import { FindNotesQuery } from "./find-notes.query";
+import { NoteFindByCriteriaQuery } from "./note-find-by-criteria.query";
 
 /** Enforces the allowed fields for every transport; each one limits the page size. */
-@QueryHandler(FindNotesQuery)
-export class FindNotesHandler implements IQueryHandler<FindNotesQuery> {
+@QueryHandler(NoteFindByCriteriaQuery)
+export class NoteFindByCriteriaHandler implements IQueryHandler<NoteFindByCriteriaQuery> {
   private readonly fields = new FilterFieldRegistry(NOTE_FILTER_FIELDS);
 
   constructor(
@@ -27,7 +27,7 @@ export class FindNotesHandler implements IQueryHandler<FindNotesQuery> {
 
   async execute({
     criteria,
-  }: FindNotesQuery): Promise<PaginatedResult<NoteViewModel>> {
+  }: NoteFindByCriteriaQuery): Promise<PaginatedResult<NoteViewModel>> {
     this.fields.assertAllowed(criteria);
     return this.notes.findByCriteria(this.paginated(criteria));
   }
