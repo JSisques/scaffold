@@ -164,10 +164,14 @@ curl -N http://localhost:3000/trpc/notes.created
 
 `notes.created` sends each note when it is created, with any transport, over
 server-sent events. **It only gets the notes created in its own replica**: with
-more than one, a client misses the notes created in the others.
+more than one, a client misses the notes created in the others. Neither does it
+send the ones created while a client was disconnected: load the list again after
+a reconnection.
 
 `TrpcModule.forRoot` in `app.module.ts` sets the limits: 10 calls in one batch
-(over it, none runs) and 5 open subscriptions for each client.
+(over it, none runs) and 5 open subscriptions for each IP address. Behind a
+proxy that the app does not trust, every client has the address of the proxy and
+shares those 5 ([#81](https://github.com/JSisques/scaffold/issues/81)).
 
 The web app takes the types from here, with nothing to generate. The build
 compiles `src/app-router.constants.ts`, and the package exports only the type of
@@ -262,7 +266,8 @@ rejects `../`.
 ## Remove a transport
 
 - **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
-  with their imports, and `test/notes-rest.e2e-spec.ts`. Health and the problem
+  with their imports, `test/notes-rest.e2e-spec.ts` and
+  `test/notes-trpc-rest.e2e-spec.ts`. Health and the problem
   details stay.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts` and `app.module.ts` with their imports, and
@@ -271,7 +276,7 @@ rejects `../`.
   `app.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
 - **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
   lines of `notes.module.ts` and `app.module.ts` with their imports,
-  `test/notes-trpc.e2e-spec.ts`, `execArgv` in `vitest.config.mts` and `exports`
+  the `test/notes-trpc*.e2e-spec.ts` files, `execArgv` in `vitest.config.mts` and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 
 Then remove the dependencies nothing else imports from `package.json`.
