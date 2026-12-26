@@ -104,6 +104,9 @@ describe("Security headers (e2e)", () => {
       expect(page.headers["content-security-policy"]).toContain(
         "script-src 'self' 'unsafe-inline' https://unpkg.com;",
       );
+      expect(page.headers["content-security-policy"]).not.toContain(
+        "upgrade-insecure-requests",
+      );
     });
 
     it("has no page and allows no other script in production", async () => {
