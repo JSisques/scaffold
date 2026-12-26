@@ -68,6 +68,28 @@ describe("Notes over tRPC (e2e)", () => {
     });
   });
 
+  // PostgreSQL rejects these values.
+  it.each([
+    [{ field: "title", operator: "eq", value: "\0" }, "NUL_NOT_ALLOWED"],
+    [{ field: "createdAt", operator: "lt", value: "0000-01-01" }, "NOT_A_DATE"],
+    [
+      { field: "createdAt", operator: "lt", value: "+010000-01-01" },
+      "NOT_A_DATE",
+    ],
+  ] as const)("names the wrong filter in %j", async (filter, code) => {
+    await expect(
+      client.notes.findByCriteria.query({ filters: [filter] }),
+    ).rejects.toMatchObject({
+      data: {
+        problem: {
+          code: "INVALID_REQUEST",
+          status: 400,
+          errors: [{ parameter: "filters[0].value", code }],
+        },
+      },
+    });
+  });
+
   it("hides and logs an internal error", async () => {
     const log = vi
       .spyOn(app.get<ILogger>(LOGGER), "log")
