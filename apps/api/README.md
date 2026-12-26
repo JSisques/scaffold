@@ -208,8 +208,14 @@ rejects `../`.
    `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
    Every list declares its `defaultPageSize` and `maxPageSize` in each transport;
    without them it does not compile.
+   The table comes from the name of the entity, which is the one of its file:
+   `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
+   `tableName`.
 3. Import the module in `app.module.ts`.
-4. Run `pnpm --filter @repo/api db:migration:create` and apply it.
+4. Run `pnpm --filter @repo/api db:migration:create`, read what it generates and
+   apply it. Renaming an entity renames its table, and the generated migration
+   drops the old one with its rows: rewrite it to rename the table and its
+   primary key.
 
 ## Remove a transport
 
@@ -229,7 +235,7 @@ Then remove the dependencies nothing else imports from `package.json`.
 1. Delete `src/contexts/notes/`, the `test/notes-*.e2e-spec.ts` files and
    `test/start-app.ts`.
 2. Remove the `NotesModule` lines from `app.module.ts`.
-3. Delete the files in `src/core/database/migrations/` (the migration and the
-   snapshot) and `dist/`. If the migration was already applied, drop the `notes`
-   table, or recreate the local database with
+3. Delete the files in `src/core/database/migrations/` (the migrations and the
+   snapshot) and `dist/`. If they were already applied, drop the `note` table, or
+   recreate the local database with
    `docker compose -f apps/api/docker-compose.yml down -v`.
