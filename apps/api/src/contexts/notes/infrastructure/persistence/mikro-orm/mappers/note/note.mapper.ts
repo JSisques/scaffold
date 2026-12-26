@@ -5,7 +5,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import {
   type INoteBuilderFactory,
-  NOTE_BUILDER_FACTORY,
+  NOTE_BUILDER_FACTORY_TOKEN,
 } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteIdValueObject } from "@/contexts/notes/domain/value-objects/note-id/note-id.vo";
@@ -21,7 +21,7 @@ export class NoteMapper implements IPersistenceMapper<
   NoteRecord
 > {
   constructor(
-    @Inject(NOTE_BUILDER_FACTORY)
+    @Inject(NOTE_BUILDER_FACTORY_TOKEN)
     private readonly builders: INoteBuilderFactory,
   ) {}
 

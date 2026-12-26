@@ -5,7 +5,7 @@ import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { NOTE_READ_REPOSITORY } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
+import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { startApp } from "./start-app";
 
@@ -114,7 +114,7 @@ describe("Notes over REST (e2e)", () => {
       .spyOn(app.get<ILogger>(LOGGER), "log")
       .mockImplementation(() => undefined);
     const repository = app.get<NoteReadMikroOrmRepository>(
-      NOTE_READ_REPOSITORY,
+      NOTE_READ_REPOSITORY_TOKEN,
       { strict: false },
     );
     vi.spyOn(repository, "findByCriteria").mockRejectedValueOnce(
