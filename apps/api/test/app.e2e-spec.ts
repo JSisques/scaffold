@@ -4,25 +4,15 @@ import { MikroORM } from "@mikro-orm/core";
 import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { AppModule } from "../src/app.module";
 import { mikroOrmOptions } from "../src/core/database/mikro-orm.options";
-
-async function start(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
-  const app = moduleRef.createNestApplication();
-  await app.init();
-  return app;
-}
+import { startApp } from "./start-app";
 
 describe("App (e2e)", () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    app = await start();
+    app = await startApp();
   });
 
   afterAll(async () => {
@@ -69,7 +59,7 @@ describe("App without a database (e2e)", () => {
   beforeAll(async () => {
     // Nothing listens on port 1.
     process.env["DATABASE_URL"] = "postgres://none:none@localhost:1/none";
-    app = await start();
+    app = await startApp();
   });
 
   afterAll(async () => {
@@ -113,7 +103,7 @@ describe("App with a database that never answers (e2e)", () => {
     await new Promise<void>((done) => silent.listen(0, done));
     const { port } = silent.address() as { port: number };
     process.env["DATABASE_URL"] = `postgres://a:b@localhost:${port}/c`;
-    app = await start();
+    app = await startApp();
   });
 
   afterAll(async () => {
@@ -139,7 +129,7 @@ describe("Statement timeout (e2e)", () => {
   };
 
   it("makes PostgreSQL cancel the long statements of the app", async () => {
-    const app = await start();
+    const app = await startApp();
 
     await expect(timeoutOf(app.get(MikroORM))).resolves.toBe("30s");
     await app.close();

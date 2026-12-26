@@ -104,6 +104,35 @@ Notes can be filtered and sorted by `title` (`eq`, `neq`, `in`, `contains`) and
 `createdAt` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`). Pages hold 20 notes by
 default and 100 at most.
 
+### Security headers and CORS
+
+Every response has the default headers of [helmet](https://helmetjs.github.io/),
+set in `src/core/http/configure-app.ts`. Outside production, the
+`Content-Security-Policy` of `/graphql` also allows the scripts of GraphiQL.
+
+Over https, `Strict-Transport-Security` makes browsers use only https for a year,
+on the domain **and its subdomains**. If one of them still needs http, pass
+`{ strictTransportSecurity: { includeSubDomains: false } }` to `helmet`.
+
+CORS is closed, so a page of another domain cannot read the answers. The web app
+does not need it: it calls the api through `/api`, on its own domain. To let
+another domain in, list its exact origin, never `*`, in two places:
+
+1. At the end of `configureApp`, for every transport:
+
+   ```ts
+   app.enableCors({ origin: ["https://app.example"] });
+   ```
+
+2. For MCP, which checks the origin on its own, also in `app.module.ts`:
+
+   ```ts
+   McpModule.forRoot({
+     // ...
+     allowedOrigins: ["https://app.example"],
+   }),
+   ```
+
 ### REST
 
 ```sh
@@ -128,13 +157,16 @@ curl http://localhost:3000/graphql \
 
 The mutation is `createNote(input: { title, content }) { id }`.
 
+Outside production, open `http://localhost:3000/graphql` in a browser to use
+GraphiQL. It loads its scripts from unpkg.
+
 ### MCP
 
 `POST /mcp`, stateless streamable HTTP, with the tools `note-create` and
 `note-find-by-criteria`. A request with an `Origin` header, which browsers send, is
-answered 403: to let a web page call it, list its origin in `allowedOrigins` of
-`McpModule.forRoot`. Point an MCP client at `http://localhost:3000/mcp`, or call
-it by hand:
+answered 403: to let a web page call it, see
+[Security headers and CORS](#security-headers-and-cors). Point an MCP client at
+`http://localhost:3000/mcp`, or call it by hand:
 
 ```sh
 curl http://localhost:3000/mcp \
@@ -197,8 +229,8 @@ outcome and duration.
 ```text
 src/
   main.ts, app.module.ts, app-router.constants.ts
-  core/         what the kits do not cover: config, clock, database, the
-                page sizes and the root GraphQL query
+  core/         what the kits do not cover: config, clock, database, the HTTP
+                setup, the page sizes and the root GraphQL query
   contexts/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
@@ -272,8 +304,8 @@ rejects `../`.
   `test/notes-trpc-rest.e2e-spec.ts`. Health and the problem
   details stay.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
-  lines of `notes.module.ts` and `app.module.ts` with their imports, and
-  `test/notes-graphql.e2e-spec.ts`.
+  lines of `notes.module.ts`, `app.module.ts` and `core/http/configure-app.ts`
+  with their imports, and `test/notes-graphql.e2e-spec.ts`.
 - **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts` and
   `app.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
 - **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
@@ -281,12 +313,12 @@ rejects `../`.
   the `test/notes-trpc*.e2e-spec.ts` files, `execArgv` in `vitest.config.mts` and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 
+In `test/security-headers.e2e-spec.ts`, delete the cases of that transport too.
 Then remove the dependencies nothing else imports from `package.json`.
 
 ## Remove the example
 
-1. Delete `src/contexts/notes/`, the `test/notes-*.e2e-spec.ts` files and
-   `test/start-app.ts`.
+1. Delete `src/contexts/notes/` and the `test/notes-*.e2e-spec.ts` files.
 2. Remove the `NotesModule` lines from `app.module.ts`, and `notes` with its
    import from `src/app-router.constants.ts`.
 3. Delete the files in `src/core/database/migrations/` (the migrations and the
