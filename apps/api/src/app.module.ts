@@ -33,7 +33,13 @@ import { RootResolver } from "./core/graphql/root.resolver";
     HealthModule.forRoot(),
     ClockModule,
     // GraphQL
-    GraphqlModule.forRoot({ autoSchemaFile: true, maxComplexity: 100 }),
+    GraphqlModule.forRoot({
+      autoSchemaFile: true,
+      maxComplexity: 100,
+      // Otherwise it closes the server before the subscriptions of tRPC end,
+      // and waits 10 seconds for them.
+      stopOnApplicationShutdown: true,
+    }),
     // MCP
     McpModule.forRoot({
       server: { name: "api", version: "1.0.0" },

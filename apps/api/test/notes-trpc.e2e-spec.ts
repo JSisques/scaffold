@@ -150,4 +150,22 @@ describe("Notes over tRPC (e2e)", () => {
     subscription.unsubscribe();
     await vi.waitFor(() => expect(events.listenerCount("created")).toBe(0));
   });
+
+  it("stops at once with a subscription open", async () => {
+    const other = await startApp();
+    const events = other.get(NoteRouter, { strict: false })["events"];
+    const address = `${await other.getUrl()}/trpc`.replace(
+      "[::1]",
+      "localhost",
+    );
+    const response = await fetch(`${address}/notes.created`);
+    await vi.waitFor(() => expect(events.listenerCount("created")).toBe(1));
+
+    // Apollo waits 10 seconds for the open responses when it stops first.
+    const start = Date.now();
+    await other.close();
+
+    expect(Date.now() - start).toBeLessThan(5_000);
+    await response.text();
+  }, 20_000);
 });
