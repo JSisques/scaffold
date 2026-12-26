@@ -1,0 +1,29 @@
+{
+  "noteCreate": {
+    "close": "Cerrar",
+    "fields": {
+      "content": "Contenido",
+      "title": "Título"
+    },
+    "maxLength": "Máximo {{max}} caracteres",
+    "open": "Nueva nota",
+    "submit": "Crear",
+    "titleRequired": "Escribe un título"
+  },
+  "noteList": {
+    "columns": {
+      "createdAt": "Creada",
+      "title": "Título"
+    },
+    "empty": "No hay notas",
+    "filter": "Filtrar por título",
+    "loading": "Cargando notas…",
+    "pages": {
+      "name": "Páginas de notas",
+      "next": "Siguiente",
+      "previous": "Anterior",
+      "status": "Página {{page}} de {{total}}"
+    },
+    "title": "Notas"
+  }
+}

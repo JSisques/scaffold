@@ -1,0 +1,15 @@
+{
+  "app": {
+    "name": "Scaffold"
+  },
+  "errorMessage": {
+    "retry": "Try again"
+  },
+  "languageSelect": {
+    "label": "Language"
+  },
+  "themeToggle": {
+    "dark": "Dark theme",
+    "light": "Light theme"
+  }
+}

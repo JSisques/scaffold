@@ -11,9 +11,14 @@ minimumReleaseAgeExclude:
   - "@jsisques/ddd-kit@0.7.0"
   - "@jsisques/nestjs-kit@0.3.0"
   - "@jsisques/eslint-config@3.1.0"
+  - "@jsisques/eslint-config@3.2.0"
   - "@nestjs/apollo@14.3.0"
   - "@nestjs/graphql@14.3.0"
+  - "@jsisques/react-kit@0.2.0"
+  - "@jsisques/ui-kit@0.1.0"
 # Dependencies whose install scripts are reviewed. @apollo/protobufjs is listed
-# as false: its postinstall is not needed.
+# as false: its postinstall is not needed. Neither is the one of esbuild, which
+# only checks the binary that its optional dependency installs.
 allowBuilds:
   "@apollo/protobufjs": false
+  esbuild: false

@@ -6,13 +6,13 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 
 ### Packages
 
-- `@repo/ui`: a stub React component library
-- `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `react-internal`, and `nest` for DDD NestJS apps)
+- `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `nest` for DDD NestJS apps and `react` for React apps organised by contexts)
 - `@repo/typescript-config`: shared `tsconfig.json`s
 
 ### Apps
 
 - `@repo/api`: a [NestJS](https://nestjs.com/) DDD/CQRS API app with PostgreSQL, served over REST, GraphQL and MCP (no authentication yet); see [its README](apps/api/README.md)
+- `@repo/web`: a [React](https://react.dev/) single page application with Tailwind CSS 4, with an example screen for the notes of the API (no sign in yet); see [its README](apps/web/README.md)
 
 ### Infrastructure
 
@@ -48,7 +48,7 @@ pnpm test          # unit tests
 Run a task for a single package with a [Turbo filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
 
 ```sh
-turbo build --filter=@repo/ui
+turbo build --filter=@repo/web
 ```
 
 ## Releases

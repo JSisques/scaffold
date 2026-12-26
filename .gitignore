@@ -39,3 +39,6 @@ yarn-error.log*
 
 # Written by eslint-plugin-project-structure
 projectStructure.cache.json
+
+# Storybook
+storybook-static
