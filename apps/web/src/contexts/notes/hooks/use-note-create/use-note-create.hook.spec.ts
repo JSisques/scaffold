@@ -1,17 +1,17 @@
-import type { IHttpClient } from "@jsisques/react-kit/http";
 import { act, renderHook } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { fakeNoteClients } from "@/core/testing/fake-note-clients";
 import { TestProviders } from "@/core/testing/test-providers";
 import { useNoteCreate } from "./use-note-create.hook";
 
 describe("useNoteCreate", () => {
   it("sends the note and invalidates the lists of notes", async () => {
-    const post = vi.fn().mockResolvedValue({ id: "1" });
-    const http = { post } as unknown as IHttpClient;
+    const create = vi.fn().mockResolvedValue({ id: "1" });
+    const dependencies = fakeNoteClients({ create });
     const wrapper = ({ children }: { children: ReactNode }) =>
-      createElement(TestProviders, { dependencies: { http }, children });
+      createElement(TestProviders, { dependencies, children });
     const { result } = renderHook(
       () => ({ create: useNoteCreate(), client: useQueryClient() }),
       { wrapper },
@@ -22,9 +22,7 @@ describe("useNoteCreate", () => {
       result.current.create.mutateAsync({ title: "Hello", content: "" }),
     );
 
-    expect(post).toHaveBeenCalledWith("/notes", {
-      body: { title: "Hello", content: "" },
-    });
+    expect(create).toHaveBeenCalledWith({ title: "Hello", content: "" });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["notes"] });
   });
 });

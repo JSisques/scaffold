@@ -19,11 +19,11 @@ const listOptions: IListOptions = {
 };
 
 export function useNoteList() {
-  const { http } = useDependencies();
+  const dependencies = useDependencies();
   const list = useListState(useListUrl(), listOptions);
   const query = usePaginatedQuery({
     queryKey: createQueryKeys(NOTE_QUERY_RESOURCE).list(list.criteria),
-    queryFn: ({ signal }) => findNotes(http, list.criteria, signal),
+    queryFn: ({ signal }) => findNotes(dependencies, list.criteria, signal),
   });
 
   return { list, query };

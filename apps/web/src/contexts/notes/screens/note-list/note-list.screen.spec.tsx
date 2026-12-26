@@ -1,8 +1,8 @@
 import { ProblemDetailsError } from "@jsisques/ddd-kit/presentation";
-import type { IHttpClient } from "@jsisques/react-kit/http";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { fakeNoteClients } from "@/core/testing/fake-note-clients";
 import { TestProviders } from "@/core/testing/test-providers";
 import { NoteListScreen } from "./note-list.screen";
 
@@ -21,10 +21,9 @@ const page = (items: (typeof note)[], total = items.length, number = 1) => ({
   pageSize: 20,
 });
 
-function renderScreen(get: (url: string) => Promise<unknown>) {
-  const http = { get } as unknown as IHttpClient;
+function renderScreen(find: (query: string) => Promise<unknown>) {
   render(
-    <TestProviders dependencies={{ http }}>
+    <TestProviders dependencies={fakeNoteClients({ find })}>
       <NoteListScreen />
     </TestProviders>,
   );
@@ -45,7 +44,7 @@ describe("NoteListScreen", () => {
   });
 
   it("shows an error, and the notes after a retry", async () => {
-    const get = vi
+    const find = vi
       .fn()
       .mockRejectedValueOnce(
         new ProblemDetailsError({
@@ -57,7 +56,7 @@ describe("NoteListScreen", () => {
         }),
       )
       .mockResolvedValue(page([note]));
-    renderScreen(get);
+    renderScreen(find);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Try again" }),
@@ -68,19 +67,19 @@ describe("NoteListScreen", () => {
   });
 
   it("asks for the filter, sort and page that the user chooses", async () => {
-    const get = vi.fn(async (url: string) =>
-      page([note], 41, Number(/[?&]page=(\d+)/.exec(url)![1])),
+    const find = vi.fn(async (query: string) =>
+      page([note], 41, Number(new URLSearchParams(query).get("page"))),
     );
-    renderScreen(get);
+    renderScreen(find);
     const user = userEvent.setup();
-    const asked = () => get.mock.lastCall![0];
+    const asked = () => find.mock.lastCall![0];
 
     await user.click(await screen.findByRole("button", { name: "Next" }));
-    await waitFor(() => expect(asked()).toBe("/notes?page=2&pageSize=20"));
+    await waitFor(() => expect(asked()).toBe("page=2&pageSize=20"));
 
     await user.click(screen.getByRole("button", { name: "Created" }));
     await waitFor(() =>
-      expect(asked()).toBe("/notes?sort=createdAt&page=1&pageSize=20"),
+      expect(asked()).toBe("sort=createdAt&page=1&pageSize=20"),
     );
 
     await user.type(
@@ -89,7 +88,7 @@ describe("NoteListScreen", () => {
     );
     await waitFor(() =>
       expect(asked()).toBe(
-        "/notes?filter[title][contains]=Hel&sort=createdAt&page=1&pageSize=20",
+        "filter[title][contains]=Hel&sort=createdAt&page=1&pageSize=20",
       ),
     );
   });

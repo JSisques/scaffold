@@ -1,6 +1,6 @@
 import { Criteria } from "@jsisques/ddd-kit/domain";
 import type { IHttpClient } from "@jsisques/react-kit/http";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createNote, findNotes } from "./note.rest";
 
 describe("findNotes", () => {
@@ -11,7 +11,7 @@ describe("findNotes", () => {
     const { signal } = new AbortController();
 
     const page = await findNotes(
-      { get } as unknown as IHttpClient,
+      { http: { get } as unknown as IHttpClient },
       new Criteria({
         filters: [{ field: "title", operator: "contains", value: "a b" }],
         sorts: [{ field: "createdAt", direction: "desc" }],
@@ -32,14 +32,33 @@ describe("createNote", () => {
   it("posts the note", async () => {
     const post = vi.fn().mockResolvedValue({ id: "1" });
 
-    const result = await createNote({ post } as unknown as IHttpClient, {
-      title: "Hello",
-      content: "World",
-    });
+    const result = await createNote(
+      { http: { post } as unknown as IHttpClient },
+      { title: "Hello", content: "World" },
+    );
 
     expect(post).toHaveBeenCalledWith("/notes", {
       body: { title: "Hello", content: "World" },
     });
     expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("the default client", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("calls the api under /api", async () => {
+    const fetch = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json({ items: [], total: 0, page: 1, pageSize: 20 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    await findNotes(
+      {},
+      new Criteria({ pagination: { page: 1, pageSize: 20 } }),
+      new AbortController().signal,
+    );
+
+    expect(fetch.mock.calls[0]![0]).toBe("/api/notes?page=1&pageSize=20");
   });
 });

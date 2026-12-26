@@ -31,6 +31,10 @@ pnpm --filter @repo/web check-types  # TypeScript type-check
 pnpm --filter @repo/web test         # unit tests, no API
 ```
 
+`check-types` and `lint` read the compiled types of the API. From the root,
+`pnpm run check` builds them first. To run one of these two alone, build the API
+before: `pnpm --filter @repo/api build`.
+
 ## The `/api` proxy
 
 The browser calls `/api/...`, and Vite (`dev` and `preview`) sends it to
@@ -39,6 +43,57 @@ The browser calls `/api/...`, and Vite (`dev` and `preview`) sends it to
 **In production**, whatever serves the files of `dist/` has to do the same: send
 `/api/*` to the API without the prefix. It also has to answer `index.html` for
 any other path that is not a file.
+
+## REST or tRPC
+
+The app can call the API in two ways. Both have the same functions, types of the
+same shape and errors (`ProblemDetailsError`), so the screens do not know which
+one is in use:
+
+|                    | Functions                    | Client                             |
+| ------------------ | ---------------------------- | ---------------------------------- |
+| REST (the default) | `api/rest/note/note.rest.ts` | `core/dependencies/http-client.ts` |
+| tRPC               | `api/trpc/note/note.trpc.ts` | `core/dependencies/trpc-client.ts` |
+
+To use tRPC, change the import in the two hooks of `notes`, and nothing else:
+
+```diff
+-} from "@/contexts/notes/api/rest/note/note.rest";
++} from "@/contexts/notes/api/trpc/note/note.trpc";
+```
+
+The build only has the client that the hooks import.
+
+- **REST** is better when others call the API too, or when the web app must not
+  depend on the code of the API: another repository or another language. Its
+  types are written by hand, so a change in the API does not fail here.
+- **tRPC** is better when the web app and the API live in this repository and
+  change together. The types come from the router of the API (`AppRouter`), so a
+  field that changes there fails `check-types` here. It also sends several calls
+  in one request.
+
+The specs and the stories of `notes` fake both clients with
+`core/testing/fake-note-clients.ts`, so they pass with either one.
+
+### Remove tRPC
+
+1. If the hooks import `note.trpc`, change them back to `note.rest`.
+2. Delete `src/contexts/notes/api/trpc/` and
+   `src/core/dependencies/trpc-client.ts`.
+3. Remove `trpc` and its import from `src/core/dependencies/dependencies.ts`.
+4. In `src/core/testing/fake-note-clients.ts`, remove the `// tRPC` lines,
+   `ITrpcClient` and the imports that only they use.
+5. Remove `@repo/api`, `@trpc/client` and `@trpc/server` from `package.json`,
+   and run `pnpm install`.
+
+### Remove REST
+
+1. Change the hooks to `note.trpc`, as above.
+2. Delete `src/contexts/notes/api/rest/` and
+   `src/core/dependencies/http-client.ts`.
+3. Remove `http` and its import from `src/core/dependencies/dependencies.ts`.
+4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
+   the import of `IHttpClient`.
 
 ## Theme
 
@@ -84,7 +139,7 @@ src/
   shared/       components, hooks, the root layout, the theme store and texts
   contexts/
     notes/      the example bounded context
-      api/             calls to the REST API and their types
+      api/             calls to the API (REST and tRPC) and their types
       components/      note table and create dialog
       hooks/           the list and the creation
       screens/         note list
@@ -95,8 +150,9 @@ The folders and file names are enforced by lint: see the
 [frontend conventions](https://github.com/JSisques/eslint-config/blob/main/docs/contexts.md).
 Every component, screen and layout has a spec and a story.
 
-The hooks read `http` with `useDependencies` of `src/core/dependencies/` and
-call the functions of `api/`.
+The hooks give the dependencies of `useDependencies`
+(`src/core/dependencies/`) to the functions of `api/`. Each function uses the
+client of its module, unless a spec or a story gives another one.
 
 ## Add a context
 
@@ -107,7 +163,8 @@ call the functions of `api/`.
 
 ## Remove the example
 
-1. Delete `src/contexts/notes/` and `src/app.spec.tsx`.
+1. Delete `src/contexts/notes/`, `src/app.spec.tsx` and
+   `src/core/testing/fake-note-clients.ts`.
 2. Remove the route of `app.tsx` and the `notes` texts of `src/i18n.ts`, with
    their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
    `notes`.

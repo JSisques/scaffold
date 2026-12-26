@@ -1,5 +1,5 @@
-import type { IHttpClient } from "@jsisques/react-kit/http";
 import type { Meta } from "@storybook/react-vite";
+import { fakeNoteClients } from "@/core/testing/fake-note-clients";
 import { NoteListScreen } from "./note-list.screen";
 
 const note = {
@@ -11,12 +11,10 @@ const note = {
 };
 
 function dependencies(items: (typeof note)[]) {
-  const http = {
-    get: async () => ({ items, total: items.length, page: 1, pageSize: 20 }),
-    post: async () => ({ id: "2" }),
-  } as unknown as IHttpClient;
-
-  return { http };
+  return fakeNoteClients({
+    find: async () => ({ items, total: items.length, page: 1, pageSize: 20 }),
+    create: async () => ({ id: "2" }),
+  });
 }
 
 export default {

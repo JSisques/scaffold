@@ -1,5 +1,4 @@
 import { createRootErrorHandlers } from "@jsisques/react-kit/errors";
-import { createHttpClient } from "@jsisques/react-kit/http";
 import { createQueryClient } from "@jsisques/react-kit/query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,8 +8,7 @@ import "@/i18n";
 import "./styles.css";
 
 const logger = new ConsoleLogger();
-const http = createHttpClient({ baseUrl: "/api" });
-const dependencies = { logger, http };
+const dependencies = { logger };
 const queryClient = createQueryClient();
 
 createRoot(

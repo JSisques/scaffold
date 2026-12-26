@@ -1,11 +1,15 @@
 import type { ILogger } from "@jsisques/ddd-kit/application";
 import { createComposition } from "@jsisques/react-kit/composition";
 import type { IHttpClient } from "@jsisques/react-kit/http";
+import type { trpcClient } from "@/core/dependencies/trpc-client";
 
-/** What `main.tsx` gives to the hooks and the layouts. */
+/** What the hooks and the layouts get from `useDependencies`. */
 export interface IDependencies {
   readonly logger: ILogger;
-  readonly http: IHttpClient;
+  // Only the specs and the stories give a client, to replace the real one.
+  // Each module of `api/` has its own.
+  readonly http?: IHttpClient;
+  readonly trpc?: typeof trpcClient;
 }
 
 export const [DependenciesProvider, useDependencies] =

@@ -58,7 +58,7 @@ Sources: `git show origin/main:README.md` in `../kits/nestjs-kit` (section `/trp
 ## Tasks
 
 - [x] T1 (S1-S10): serve tRPC in the api. Route: worker (context backstop).
-- [ ] T2 (S11-S19): the tRPC client of the web app. Route: worker (context backstop).
+- [x] T2 (S11-S19): the tRPC client of the web app. Route: worker (context backstop).
 
 ## Log
 
@@ -69,3 +69,6 @@ Sources: `git show origin/main:README.md` in `../kits/nestjs-kit` (section `/trp
 - L5 (deviation, T1): the list of routers is `src/app-router.constants.ts`, because the lint rejects a constant in another file of `src/`. An error of criteria names its place in the object (`pagination.pageSize`), as MCP, and not in the query string, as REST.
 - L6 (review, T1): the native review approved the commit, with advice that is not blocking. The independent verifier found two defects. The e2e of tRPC used REST and GraphQL, so removing either broke it: the comparison with REST is now `test/notes-trpc-rest.e2e-spec.ts`. The README also says what a disconnected client misses, and that the limit of subscriptions is for each IP address. #37 now names tRPC.
 - L7 (T1): with a subscription open, the api took 10 seconds to stop. Apollo closed the HTTP server first, in `onModuleDestroy`, and waited; nestjs-kit ends the subscriptions later, in `beforeApplicationShutdown`. `stopOnApplicationShutdown` of `GraphqlModule` stops Apollo after them, and an e2e test covers it.
+- L8 (evidence, T2): in copies, the web app passes `check` and `test` with the hooks on tRPC, without tRPC and without REST. The build has only the client in use, and nothing of the api. Renaming a field of the DTO of the api breaks `check-types`.
+- L9 (evidence, T2): in Chromium, against the api with PostgreSQL, the same script gives the same result with each client: list, page 2, filter, a note created, an error on the form, an error on the title, and the api out of reach. Every call goes to `/api`.
+- L10 (follow-up): JSisques/nestjs-kit#98 asks the kit to set `stopOnApplicationShutdown` by default, and #107 removes it from here then.

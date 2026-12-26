@@ -3,7 +3,8 @@ import {
   criteriaToQueryString,
   type IPageData,
 } from "@jsisques/ddd-kit/presentation";
-import type { IHttpClient } from "@jsisques/react-kit/http";
+import type { IDependencies } from "@/core/dependencies/dependencies";
+import { httpClient } from "@/core/dependencies/http-client";
 
 /** Names the notes in the query keys of the hooks. */
 export const NOTE_QUERY_RESOURCE = "notes";
@@ -26,7 +27,7 @@ export interface INoteCreated {
 }
 
 export function findNotes(
-  http: IHttpClient,
+  { http = httpClient }: Pick<IDependencies, "http">,
   criteria: Criteria,
   signal: AbortSignal,
 ): Promise<IPageData<INote>> {
@@ -37,7 +38,7 @@ export function findNotes(
 }
 
 export function createNote(
-  http: IHttpClient,
+  { http = httpClient }: Pick<IDependencies, "http">,
   note: INewNote,
 ): Promise<INoteCreated> {
   return http.post<INoteCreated>("/notes", { body: note });
