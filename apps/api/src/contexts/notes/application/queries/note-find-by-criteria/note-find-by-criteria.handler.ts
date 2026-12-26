@@ -11,7 +11,7 @@ import {
   NOTE_READ_REPOSITORY_TOKEN,
 } from "@/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
-import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
+import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { NoteFindByCriteriaQuery } from "./note-find-by-criteria.query";
 
