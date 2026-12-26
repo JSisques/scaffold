@@ -3,7 +3,7 @@
   "namespaces": ["public"],
   "tables": [
     {
-      "name": "notes",
+      "name": "note",
       "schema": "public",
       "columns": {
         "content": {
@@ -97,7 +97,7 @@
           "columnNames": ["id"],
           "composite": false,
           "constraint": true,
-          "keyName": "notes_pkey",
+          "keyName": "note_pkey",
           "primary": true,
           "unique": true
         }
