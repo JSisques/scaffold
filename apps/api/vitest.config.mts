@@ -22,6 +22,8 @@ export default defineConfig({
           name: "e2e",
           include: ["test/**/*.e2e-spec.ts"],
           setupFiles: ["test/setup-env.ts"],
+          // The tRPC client subscribes with it, and Node.js has it behind a flag.
+          execArgv: ["--experimental-eventsource"],
         },
       },
     ],

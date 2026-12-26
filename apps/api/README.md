@@ -3,16 +3,17 @@
 A [NestJS](https://nestjs.com/) API app for the `scaffold` monorepo: a DDD/CQRS
 base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit) and
 [`@jsisques/nestjs-kit`](https://github.com/JSisques/nestjs-kit), with
-PostgreSQL and [MikroORM](https://mikro-orm.io/), served over REST, GraphQL and
-MCP, and linted by
+PostgreSQL and [MikroORM](https://mikro-orm.io/), served over REST, GraphQL,
+MCP and [tRPC](https://trpc.io/), and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 
-> **Authentication is pending: every endpoint is open** (REST, GraphQL and MCP).
+> **Authentication is pending: every endpoint is open** (REST, GraphQL, MCP and
+> tRPC).
 > Do not expose the app to an untrusted network.
 
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
 NestJS: request context, JSON logs, buses, problem details, health checks,
-persistence, MCP and GraphQL. The app only configures those modules, in
+persistence, MCP, GraphQL and tRPC. The app only configures those modules, in
 `src/app.module.ts`.
 
 ## Quick start
@@ -142,6 +143,44 @@ curl http://localhost:3000/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"note-find-by-criteria","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
 ```
 
+### tRPC
+
+`/trpc`, with the procedures `notes.create` (mutation), `notes.findByCriteria`
+(query) and `notes.created` (subscription). Errors have the `code` and `status`
+of REST in `data.problem`. The input of `findByCriteria` is an object, as in MCP,
+so each problem names its place in that object, and a field that it does not have
+is refused.
+
+```sh
+curl http://localhost:3000/trpc/notes.create \
+  -H 'content-type: application/json' \
+  -d '{"title":"Hello","content":"First note"}'
+
+curl -G http://localhost:3000/trpc/notes.findByCriteria \
+  --data-urlencode 'input={"filters":[{"field":"title","operator":"contains","value":"Hel"}],"sorts":[{"field":"createdAt","direction":"desc"}]}'
+
+curl -N http://localhost:3000/trpc/notes.created
+```
+
+`notes.created` sends each note when it is created, with any transport, over
+server-sent events. **It only gets the notes created in its own replica**: with
+more than one, a client misses the notes created in the others.
+
+`TrpcModule.forRoot` in `app.module.ts` sets the limits: 10 calls in one batch
+(over it, none runs) and 5 open subscriptions for each client.
+
+The web app takes the types from here, with nothing to generate. The build
+compiles `src/app-router.constants.ts`, and the package exports only the type of
+that file:
+
+```ts
+import type { AppRouter } from "@repo/api";
+```
+
+Build the api before you check the types of a client. A new router goes in
+`APP_ROUTER`, its key being its name in the client. Build each procedure with
+`trpc` of `@jsisques/nestjs-kit/trpc`.
+
 ## Logs
 
 The app writes one JSON object per line to standard output, through
@@ -153,7 +192,7 @@ outcome and duration.
 
 ```text
 src/
-  main.ts, app.module.ts
+  main.ts, app.module.ts, app-router.constants.ts
   core/         what the kits do not cover: config, clock, database and the
                 root GraphQL query
   contexts/
@@ -162,7 +201,7 @@ src/
                        view model, repository ports
       application/     note-create command, note-find-by-criteria query
       infrastructure/  MikroORM entity, mapper, write and read repositories
-      transport/       rest, graphql, mcp
+      transport/       rest, graphql, mcp, trpc
 test/           end-to-end specs
 ```
 
@@ -178,14 +217,15 @@ A domain event carries plain values, always in `data`. Its `aggregateType` is th
 name of the aggregate class, so a bundler must not minify the class names. Lint
 enforces the shape of events.
 
-Each transport declares its own response DTOs. In REST and MCP a mapper writes
+Each transport declares its own response DTOs. In REST, MCP and tRPC a mapper writes
 them field by field; in GraphQL the `@Field` declarations do it. A new field in
 the view model reaches an API only when someone adds it there, and each API can
 answer something different: every field costs tokens to the model that reads MCP,
 for example.
 
 Handlers are marked with `@CommandHandler`, `@QueryHandler` or `@EventHandler`,
-and MCP tools with `@McpTool()`. A command runs in one database transaction, and
+and MCP tools with `@McpTool()`. The tRPC router of a context is a provider with
+a `router`. A command runs in one database transaction, and
 its domain events are published after the commit.
 
 Inside `src/`, only `./` is relative: modules of other folders are imported with
@@ -204,7 +244,8 @@ rejects `../`.
    constructor converts them to value objects, and the handler receives those.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
-   resolvers and tools as providers. Declare the HTTP status of its exception
+   resolvers, tools and routers as providers, and list each tRPC router in
+   `src/app-router.constants.ts`. Declare the HTTP status of its exception
    codes with `HttpErrorsModule.forFeature`. A write repository extends
    `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
    Every list declares its `defaultPageSize` and `maxPageSize` in each transport;
@@ -228,6 +269,10 @@ rejects `../`.
   `test/notes-graphql.e2e-spec.ts`.
 - **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts` and
   `app.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
+- **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
+  lines of `notes.module.ts` and `app.module.ts` with their imports,
+  `test/notes-trpc.e2e-spec.ts`, `execArgv` in `vitest.config.mts` and `exports`
+  in `package.json`. A client that imports `AppRouter` stops compiling.
 
 Then remove the dependencies nothing else imports from `package.json`.
 
@@ -235,7 +280,8 @@ Then remove the dependencies nothing else imports from `package.json`.
 
 1. Delete `src/contexts/notes/`, the `test/notes-*.e2e-spec.ts` files and
    `test/start-app.ts`.
-2. Remove the `NotesModule` lines from `app.module.ts`.
+2. Remove the `NotesModule` lines from `app.module.ts`, and `notes` with its
+   import from `src/app-router.constants.ts`.
 3. Delete the files in `src/core/database/migrations/` (the migrations and the
    snapshot) and `dist/`. If they were already applied, drop the `note` table, or
    recreate the local database with
