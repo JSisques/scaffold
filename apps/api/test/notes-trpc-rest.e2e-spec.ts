@@ -1,0 +1,169 @@
+// Needs the migrations applied. Compares the answers of tRPC with those of REST,
+// so it goes away with either of them.
+import type { INestApplication } from "@nestjs/common";
+import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AppRouter } from "../src/app-router.constants";
+import { NoteRouter } from "../src/contexts/notes/transport/trpc/routers/note/note.router";
+import { startApp } from "./start-app";
+
+const run = `trpc-rest-${Date.now()}`;
+
+describe("Notes over tRPC, as over REST (e2e)", () => {
+  let app: INestApplication;
+  let url: string;
+  let client: ReturnType<typeof createTRPCClient<AppRouter>>;
+  const http = () => request(app.getHttpServer());
+
+  beforeAll(async () => {
+    app = await startApp();
+    url = `${await app.getUrl()}/trpc`.replace("[::1]", "localhost");
+    client = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url })] });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const problemOf = async (call: Promise<unknown>) => {
+    const error = await call.then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    expect(error).toBeInstanceOf(TRPCClientError);
+    return (error as TRPCClientError<AppRouter>).data!.problem;
+  };
+
+  it("creates notes and finds them as REST does", async () => {
+    for (const title of ["b", "a", "c"]) {
+      await expect(
+        client.notes.create.mutate({
+          title: `${run} ${title}`,
+          content: "content",
+        }),
+      ).resolves.toEqual({ id: expect.any(String) });
+    }
+
+    const found = await client.notes.findByCriteria.query({
+      filters: [
+        { field: "title", operator: "contains", value: run },
+        { field: "createdAt", operator: "gt", value: "2000-01-01" },
+      ],
+      sorts: [{ field: "title", direction: "asc" }],
+      pagination: { page: 2, pageSize: 2 },
+    });
+    const rest = await http()
+      .get(
+        `/notes?filter[title][contains]=${run}&filter[createdAt][gt]=2000-01-01&sort=title&page=2&pageSize=2`,
+      )
+      .expect(200);
+
+    expect(found).toEqual(rest.body);
+    expect(found).toMatchObject({
+      items: [{ title: `${run} c`, content: "content", version: 1 }],
+      total: 3,
+      page: 2,
+      pageSize: 2,
+    });
+  });
+
+  it("ignores a field that the note does not have, as REST does", async () => {
+    const input = { title: `${run} extra`, content: "", other: 1 };
+
+    await http().post("/notes").send(input).expect(201);
+    await expect(client.notes.create.mutate(input)).resolves.toEqual({
+      id: expect.any(String),
+    });
+  });
+
+  it.each([
+    [{ title: "", content: "" }, "INVALID_STRING"],
+    [{ title: "a".repeat(121), content: "" }, "INVALID_STRING"],
+    [{ title: "a\0b", content: "" }, "INVALID_STRING"],
+    [{ title: "a", content: "a\0b" }, "INVALID_STRING"],
+    [{ title: "a" }, "INVALID_REQUEST"],
+  ])("answers the problem of REST to the input %j", async (input, code) => {
+    const rest = await http().post("/notes").send(input).expect(400);
+    const problem = await problemOf(client.notes.create.mutate(input as never));
+
+    expect(problem).toMatchObject({ status: 400, code });
+    expect(problem).toEqual({
+      status: rest.body.status,
+      code: rest.body.code,
+      ...(rest.body.errors ? { errors: rest.body.errors } : {}),
+    });
+  });
+
+  // The input is an object and not a query string, so each problem names its
+  // place in it. The codes and statuses are the same.
+  it.each([
+    [
+      "filter[content][eq]=a",
+      { filters: [{ field: "content", operator: "eq", value: "a" }] },
+    ],
+    [
+      "filter[createdAt][gt]=yesterday",
+      {
+        filters: [{ field: "createdAt", operator: "gt", value: "yesterday" }],
+      },
+    ],
+    ["sort=version", { sorts: [{ field: "version", direction: "asc" }] }],
+    ["page=0", { pagination: { page: 0 } }],
+    ["pageSize=101", { pagination: { pageSize: 101 } }],
+  ] as const)("answers the code of REST to %s", async (query, input) => {
+    const rest = await http().get(`/notes?${query}`).expect(400);
+    const problem = await problemOf(
+      client.notes.findByCriteria.query(input as never),
+    );
+
+    expect(problem).toMatchObject({
+      status: 400,
+      code: rest.body.code,
+    });
+    expect(problem.errors).toHaveLength(rest.body.errors.length);
+  });
+
+  it.each([
+    ["{", 400],
+    [JSON.stringify({ title: "a".repeat(200_000) }), 413],
+  ])(
+    "answers a body it cannot read (%#) with %i, as REST",
+    async (body, status) => {
+      const send = (path: string) =>
+        http()
+          .post(path)
+          .set("content-type", "application/json")
+          .send(body)
+          .expect(status);
+
+      const rest = await send("/notes");
+      const trpc = await send("/trpc/notes.create");
+
+      expect(trpc.headers["content-type"]).toBe(rest.headers["content-type"]);
+      expect(trpc.body).toMatchObject({ status, code: rest.body.code });
+    },
+  );
+
+  it("sends to its subscribers a note created over REST", async () => {
+    const events = app.get(NoteRouter, { strict: false })["events"];
+    const title = `${run}-created`;
+    const leave = new AbortController();
+    const response = await fetch(`${url}/notes.created`, {
+      signal: leave.signal,
+    });
+    await vi.waitFor(() => expect(events.listenerCount("created")).toBe(1));
+
+    await http().post("/notes").send({ title, content: "" }).expect(201);
+
+    let received = "";
+    for await (const chunk of response.body!.pipeThrough(
+      new TextDecoderStream(),
+    )) {
+      received += chunk;
+      if (received.includes(title)) break;
+    }
+    expect(received).toContain(title);
+    leave.abort();
+  });
+});

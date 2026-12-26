@@ -18,6 +18,8 @@ import { NoteCreateTool } from "./transport/mcp/tools/note-create/note-create.to
 import { NoteFindByCriteriaTool } from "./transport/mcp/tools/note-find-by-criteria/note-find-by-criteria.tool";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
 import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.mapper";
+import { NoteTrpcMapper } from "./transport/trpc/mappers/note-trpc/note-trpc.mapper";
+import { NoteRouter } from "./transport/trpc/routers/note/note.router";
 
 // Each transport is its own group of lines, so it can be removed alone.
 @Module({
@@ -47,6 +49,9 @@ import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.map
     NoteMcpMapper,
     NoteCreateTool,
     NoteFindByCriteriaTool,
+    // tRPC
+    NoteTrpcMapper,
+    NoteRouter,
   ],
 })
 export class NotesModule {}

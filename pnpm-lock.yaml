@@ -217,10 +217,10 @@ importers:
         version: 1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0)
       '@jsisques/ddd-kit':
         specifier: 0.8.0
-        version: 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
+        version: 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       '@jsisques/nestjs-kit':
         specifier: 0.4.0
-        version: 0.4.0(@apollo/server@5.5.5(graphql@16.15.0))(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@mikro-orm/core@7.2.16)(@mikro-orm/postgresql@7.2.16(@mikro-orm/core@7.2.16))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@nestjs/apollo@14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql-query-complexity@2.0.0(graphql@16.15.0))(graphql@16.15.0)(pino@10.4.0)
+        version: 0.4.0(743b23db825b834d28181c945c9c4537)
       '@mikro-orm/core':
         specifier: 7.2.16
         version: 7.2.16
@@ -251,6 +251,9 @@ importers:
       '@nestjs/platform-express':
         specifier: 12.7.6
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(rxjs@7.8.2)
+      '@trpc/server':
+        specifier: 11.37.2
+        version: 11.37.2(typescript@7.1.2)
       graphql:
         specifier: 16.15.0
         version: 16.15.0
@@ -282,6 +285,9 @@ importers:
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
+      '@trpc/client':
+        specifier: 11.37.2
+        version: 11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -416,8 +422,8 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
       '@jsisques/eslint-config':
-        specifier: 3.2.0
-        version: 3.2.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+        specifier: 3.3.0
+        version: 3.3.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       '@next/eslint-plugin-next':
         specifier: 16.5.3
         version: 16.5.3(eslint@10.17.0(jiti@2.7.0))
@@ -1222,8 +1228,8 @@ packages:
       graphql:
         optional: true
 
-  '@jsisques/eslint-config@3.2.0':
-    resolution: {integrity: sha512-EjszPLTusCymQ/itJlRRa01o2u9gi0ihRIh8CDPJWT7sIb+dlmtPXBFYBzycZK5PvRqxWhilIMIvXflF7EaqwQ==}
+  '@jsisques/eslint-config@3.3.0':
+    resolution: {integrity: sha512-CgXEndh5JfuNf7dupylpPCRaBbFTscwiwf8eH9h2in7xnaUkL68LzCYVAhi6fQxDsOtpZF4mGVck8nneb1sS7A==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@next/eslint-plugin-next': ^16.4.6
@@ -2131,6 +2137,33 @@ packages:
 
   '@tokenizer/token@1.0.0':
     resolution: {integrity: sha512-Tjk9lFJpKHumVDx+AnOG4JZcdIiD2gbuJxDxaaS+5RJc3uM7vlxrH8UxTMehO1wg6JARkcohRqaECQ3vyw39gw==}
+
+  '@trpc/client@11.37.2':
+    resolution: {integrity: sha512-OjypqhC9UFWAKAkZ0uLHNlnNti7bsClL0rJJb6YAz6igwLY1hWFhCxA81Cf/YIpLjy7L1MlpuwtW164UDxhrnA==}
+    peerDependencies:
+      '@trpc/server': 11.37.2
+      typescript: '>=5.7.2'
+
+  '@trpc/server@11.37.2':
+    resolution: {integrity: sha512-JiDQhI5lFWBf2x0uBEVFrKCLaaBGMSCBgM92SCOWH11SHcfw57Uh8GUpV9veYQ7r7y17lrIxOachtxE3kPZt5A==}
+    peerDependencies:
+      '@types/aws-lambda': '*'
+      '@types/express': '*'
+      '@types/ws': '*'
+      fastify: '*'
+      next: '*'
+      typescript: '>=5.7.2'
+    peerDependenciesMeta:
+      '@types/aws-lambda':
+        optional: true
+      '@types/express':
+        optional: true
+      '@types/ws':
+        optional: true
+      fastify:
+        optional: true
+      next:
+        optional: true
 
   '@turbo/darwin-64@2.11.17':
     resolution: {integrity: sha512-MpAFeWLH3DSXtT/N47Ix8LceqMuFXiPc9PBkRSu7vcx+0rUcQwzWP0SOfhxeceKxcoyT15H4LTxKb8JCwtrE8Q==}
@@ -5581,14 +5614,15 @@ snapshots:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
       graphql: 16.15.0
 
-  '@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)':
+  '@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)':
     dependencies:
       uuid: 14.0.3
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
+      '@trpc/server': 11.37.2(typescript@7.1.2)
       graphql: 16.15.0
 
-  '@jsisques/eslint-config@3.2.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)':
+  '@jsisques/eslint-config@3.3.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)':
     dependencies:
       '@eslint/compat': 2.1.1(eslint@10.17.0(jiti@2.7.0))
       '@typescript-eslint/utils': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
@@ -5606,9 +5640,9 @@ snapshots:
       - supports-color
       - tsrs
 
-  '@jsisques/nestjs-kit@0.4.0(@apollo/server@5.5.5(graphql@16.15.0))(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@mikro-orm/core@7.2.16)(@mikro-orm/postgresql@7.2.16(@mikro-orm/core@7.2.16))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@nestjs/apollo@14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql-query-complexity@2.0.0(graphql@16.15.0))(graphql@16.15.0)(pino@10.4.0)':
+  '@jsisques/nestjs-kit@0.4.0(743b23db825b834d28181c945c9c4537)':
     dependencies:
-      '@jsisques/ddd-kit': 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
+      '@jsisques/ddd-kit': 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)
     optionalDependencies:
@@ -5618,6 +5652,7 @@ snapshots:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
       '@nestjs/apollo': 14.3.0(@apollo/server@5.5.5(graphql@16.15.0))(@as-integrations/express5@1.1.2(@apollo/server@5.5.5(graphql@16.15.0))(express@5.3.0))(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/graphql@14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2))(graphql@16.15.0)
       '@nestjs/graphql': 14.3.0(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@7.1.2)
+      '@trpc/server': 11.37.2(typescript@7.1.2)
       graphql: 16.15.0
       graphql-query-complexity: 2.0.0(graphql@16.15.0)
       pino: 10.4.0
@@ -6196,6 +6231,15 @@ snapshots:
       - supports-color
 
   '@tokenizer/token@1.0.0': {}
+
+  '@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2)':
+    dependencies:
+      '@trpc/server': 11.37.2(typescript@7.1.2)
+      typescript: 7.1.2
+
+  '@trpc/server@11.37.2(typescript@7.1.2)':
+    dependencies:
+      typescript: 7.1.2
 
   '@turbo/darwin-64@2.11.17':
     optional: true

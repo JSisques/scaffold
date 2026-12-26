@@ -9,7 +9,9 @@ import {
   ENTITY_MANAGER_MIDDLEWARE,
   UNIT_OF_WORK_MIDDLEWARE,
 } from "@jsisques/nestjs-kit/mikro-orm";
+import { TrpcModule } from "@jsisques/nestjs-kit/trpc";
 import { Module } from "@nestjs/common";
+import { APP_ROUTER } from "./app-router.constants";
 import { NotesModule } from "./contexts/notes/notes.module";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
@@ -31,11 +33,25 @@ import { RootResolver } from "./core/graphql/root.resolver";
     HealthModule.forRoot(),
     ClockModule,
     // GraphQL
-    GraphqlModule.forRoot({ autoSchemaFile: true, maxComplexity: 100 }),
+    GraphqlModule.forRoot({
+      autoSchemaFile: true,
+      maxComplexity: 100,
+      // Otherwise it closes the server before the subscriptions of tRPC end,
+      // and waits 10 seconds for them.
+      stopOnApplicationShutdown: true,
+    }),
     // MCP
     McpModule.forRoot({
       server: { name: "api", version: "1.0.0" },
       // Anyone may call the tools until authentication exists (#37).
+      allowAnonymous: true,
+    }),
+    // tRPC
+    TrpcModule.forRoot({
+      routers: APP_ROUTER,
+      maxBatchSize: 10,
+      maxSubscriptions: 5,
+      // Anyone may call the procedures until authentication exists (#37).
       allowAnonymous: true,
     }),
     // Example context
