@@ -103,6 +103,24 @@ describe("Notes over GraphQL (e2e)", () => {
     });
   });
 
+  // PostgreSQL rejects these values.
+  it.each([
+    [{ field: "title", operator: "eq", value: "\0" }, "NUL_NOT_ALLOWED"],
+    [{ field: "createdAt", operator: "lt", value: "0000-01-01" }, "NOT_A_DATE"],
+    [
+      { field: "createdAt", operator: "lt", value: "+010000-01-01" },
+      "NOT_A_DATE",
+    ],
+  ])("names the wrong filter in %j", async (filter, code) => {
+    const response = await send(NOTES, where(filter));
+
+    expect(response.body.errors[0].extensions).toMatchObject({
+      code: "INVALID_REQUEST",
+      status: 400,
+      errors: [{ parameter: "filters[0].value", code }],
+    });
+  });
+
   it("rejects a page over the maximum size", async () => {
     const response = await send(NOTES, {
       criteria: { pagination: { page: 1, pageSize: 101 } },
