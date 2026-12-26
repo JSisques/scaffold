@@ -197,8 +197,8 @@ outcome and duration.
 ```text
 src/
   main.ts, app.module.ts, app-router.constants.ts
-  core/         what the kits do not cover: config, clock, database and the
-                root GraphQL query
+  core/         what the kits do not cover: config, clock, database, the
+                page sizes and the root GraphQL query
   contexts/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
@@ -253,7 +253,9 @@ rejects `../`.
    codes with `HttpErrorsModule.forFeature`. A write repository extends
    `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
    Every list declares its `defaultPageSize` and `maxPageSize` in each transport;
-   without them it does not compile.
+   without them it does not compile. Use `DEFAULT_PAGE_SIZE` and
+   `MAX_PAGE_SIZE` of `src/core/pagination/`; a context that needs other limits
+   declares its own in its `application/constants/`.
    The table comes from the name of the entity, which is the one of its file:
    `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
    `tableName`.
