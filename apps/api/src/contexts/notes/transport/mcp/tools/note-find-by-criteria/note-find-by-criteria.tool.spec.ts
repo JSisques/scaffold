@@ -69,6 +69,21 @@ describe("NoteFindByCriteriaTool", () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  it("names the wrong argument as the client sent it", async () => {
+    await expect(
+      registry.dispatch("note-find-by-criteria", {
+        filters: [{ field: "createdAt", operator: "lt", value: "yesterday" }],
+        pagination: { pageSize: 101 },
+      }),
+    ).rejects.toMatchObject({
+      issues: [
+        { parameter: "filters[0].value" },
+        { parameter: "pagination.pageSize" },
+      ],
+    });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
   it("answers no field added to the view model", async () => {
     const extended = Object.assign(new NoteViewModel(note), { secret: "s" });
     ask.mockResolvedValueOnce(new PaginatedResult([extended], 1, 1, 20));
