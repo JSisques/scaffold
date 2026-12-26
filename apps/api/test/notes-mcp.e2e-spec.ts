@@ -93,6 +93,27 @@ describe("Notes over MCP (e2e)", () => {
     });
   });
 
+  // PostgreSQL rejects these values.
+  it.each([
+    [{ field: "title", operator: "eq", value: "\0" }, "NUL_NOT_ALLOWED"],
+    [{ field: "createdAt", operator: "lt", value: "0000-01-01" }, "NOT_A_DATE"],
+    [
+      { field: "createdAt", operator: "lt", value: "+010000-01-01" },
+      "NOT_A_DATE",
+    ],
+  ])("names the wrong filter in %j", async (filter, code) => {
+    await expect(
+      call("note-find-by-criteria", { filters: [filter] }),
+    ).resolves.toMatchObject({
+      isError: true,
+      body: {
+        code: "INVALID_REQUEST",
+        status: 400,
+        errors: [{ parameter: "filters[0].value", code }],
+      },
+    });
+  });
+
   it("runs a tool inside the request context, hiding and logging its error", async () => {
     const log = vi
       .spyOn(app.get<ILogger>(LOGGER), "log")

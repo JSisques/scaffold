@@ -81,6 +81,22 @@ describe("Notes over REST (e2e)", () => {
     expect(response.body).toMatchObject({ status: 400, code });
   });
 
+  // PostgreSQL rejects these values.
+  it.each([
+    ["filter[title][eq]", "%00", "NUL_NOT_ALLOWED"],
+    ["filter[createdAt][lt]", "0000-01-01", "NOT_A_DATE"],
+    ["filter[createdAt][lt]", "%2B010000-01-01", "NOT_A_DATE"],
+  ])("names the wrong filter in %s=%s", async (parameter, value, code) => {
+    const response = await http()
+      .get(`/notes?${parameter}=${value}`)
+      .expect(400);
+
+    expect(response.body).toMatchObject({
+      code: "INVALID_REQUEST",
+      errors: [{ parameter, code }],
+    });
+  });
+
   it.each([
     [{ title: "", content: "" }, "INVALID_STRING"],
     [{ title: "a".repeat(121), content: "" }, "INVALID_STRING"],
