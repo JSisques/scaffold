@@ -15,7 +15,7 @@ import {
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
-import { NOTE_READ_REPOSITORY } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
+import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { startApp } from "./start-app";
 
@@ -127,7 +127,7 @@ describe("Notes over GraphQL (e2e)", () => {
 
   it("rejects an operation over the maximum complexity before it runs", async () => {
     const repository = app.get<NoteReadMikroOrmRepository>(
-      NOTE_READ_REPOSITORY,
+      NOTE_READ_REPOSITORY_TOKEN,
       { strict: false },
     );
     const find = vi.spyOn(repository, "findByCriteria");
@@ -154,7 +154,7 @@ describe("Notes over GraphQL (e2e)", () => {
       .mockImplementation(() => undefined);
     let correlationId: string | undefined;
     const repository = app.get<NoteReadMikroOrmRepository>(
-      NOTE_READ_REPOSITORY,
+      NOTE_READ_REPOSITORY_TOKEN,
       { strict: false },
     );
     vi.spyOn(repository, "findByCriteria").mockImplementation(async () => {

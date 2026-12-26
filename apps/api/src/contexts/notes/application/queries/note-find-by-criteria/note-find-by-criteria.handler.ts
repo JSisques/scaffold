@@ -8,7 +8,7 @@ import { Inject } from "@nestjs/common";
 import { QueryHandler } from "@jsisques/nestjs-kit/cqrs";
 import {
   type INoteReadRepository,
-  NOTE_READ_REPOSITORY,
+  NOTE_READ_REPOSITORY_TOKEN,
 } from "@/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 import { DEFAULT_PAGE_SIZE } from "@/contexts/notes/application/constants/default-page-size/default-page-size.constants";
@@ -21,7 +21,7 @@ export class NoteFindByCriteriaHandler implements IQueryHandler<NoteFindByCriter
   private readonly fields = new FilterFieldRegistry(NOTE_FILTER_FIELDS);
 
   constructor(
-    @Inject(NOTE_READ_REPOSITORY)
+    @Inject(NOTE_READ_REPOSITORY_TOKEN)
     private readonly notes: INoteReadRepository,
   ) {}
 

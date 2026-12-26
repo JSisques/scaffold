@@ -2,14 +2,14 @@ import type { ICommandHandler, IClock } from "@jsisques/ddd-kit/application";
 import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
 import { CommandHandler } from "@jsisques/nestjs-kit/cqrs";
-import { CLOCK } from "@/core/clock/clock.constants";
+import { CLOCK_TOKEN } from "@/core/clock/clock-token.constants";
 import {
   type INoteBuilderFactory,
-  NOTE_BUILDER_FACTORY,
+  NOTE_BUILDER_FACTORY_TOKEN,
 } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import {
   type INoteWriteRepository,
-  NOTE_WRITE_REPOSITORY,
+  NOTE_WRITE_REPOSITORY_TOKEN,
 } from "@/contexts/notes/domain/repositories/note-write/note-write.repository";
 import { NoteCreateCommand } from "./note-create.command";
 import type { INoteCreateResult } from "./note-create.result";
@@ -17,11 +17,11 @@ import type { INoteCreateResult } from "./note-create.result";
 @CommandHandler(NoteCreateCommand)
 export class NoteCreateHandler implements ICommandHandler<NoteCreateCommand> {
   constructor(
-    @Inject(NOTE_WRITE_REPOSITORY)
+    @Inject(NOTE_WRITE_REPOSITORY_TOKEN)
     private readonly notes: INoteWriteRepository,
-    @Inject(NOTE_BUILDER_FACTORY)
+    @Inject(NOTE_BUILDER_FACTORY_TOKEN)
     private readonly builders: INoteBuilderFactory,
-    @Inject(CLOCK) private readonly clock: IClock,
+    @Inject(CLOCK_TOKEN) private readonly clock: IClock,
   ) {}
 
   async execute({

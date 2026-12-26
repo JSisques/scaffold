@@ -8,7 +8,7 @@ import type { INestApplication } from "@nestjs/common";
 import { NoteBuilder } from "../src/contexts/notes/domain/builders/note/note.builder";
 import {
   type INoteWriteRepository,
-  NOTE_WRITE_REPOSITORY,
+  NOTE_WRITE_REPOSITORY_TOKEN,
 } from "../src/contexts/notes/domain/repositories/note-write/note-write.repository";
 import { NoteContentValueObject } from "../src/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteIdValueObject } from "../src/contexts/notes/domain/value-objects/note-id/note-id.vo";
@@ -21,7 +21,7 @@ describe("Note persistence (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
-    notes = app.get(NOTE_WRITE_REPOSITORY, { strict: false });
+    notes = app.get(NOTE_WRITE_REPOSITORY_TOKEN, { strict: false });
   });
 
   afterAll(async () => {

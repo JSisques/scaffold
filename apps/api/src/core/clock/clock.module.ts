@@ -1,10 +1,10 @@
 import { SystemClock } from "@jsisques/ddd-kit/infrastructure";
 import { Global, Module } from "@nestjs/common";
-import { CLOCK } from "./clock.constants";
+import { CLOCK_TOKEN } from "./clock-token.constants";
 
 @Global()
 @Module({
-  providers: [{ provide: CLOCK, useClass: SystemClock }],
-  exports: [CLOCK],
+  providers: [{ provide: CLOCK_TOKEN, useClass: SystemClock }],
+  exports: [CLOCK_TOKEN],
 })
 export class ClockModule {}

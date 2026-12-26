@@ -198,9 +198,10 @@ rejects `../`.
    artifact has its own folder, `<kind>/<name>/<name>.<suffix>.ts`; lint says
    which ones need a spec. Use cases start with the entity: `note-create`, not
    `create-note`. The class of a value object ends in `ValueObject`:
-   `NoteTitleValueObject`, in `note-title.vo.ts`. The input of a command has
-   plain values, its constructor converts them to value objects, and the handler
-   receives those.
+   `NoteTitleValueObject`, in `note-title.vo.ts`. The other names come from the
+   file too, and tokens end in `_TOKEN`: `NOTE_READ_REPOSITORY_TOKEN`, in
+   `note-read.repository.ts`. The input of a command has plain values, its
+   constructor converts them to value objects, and the handler receives those.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
    resolvers and tools as providers. Declare the HTTP status of its exception

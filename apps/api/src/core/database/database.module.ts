@@ -2,7 +2,7 @@ import { MikroOrmPersistenceModule } from "@jsisques/nestjs-kit/mikro-orm";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { PostgreSqlDriver } from "@mikro-orm/postgresql";
 import { Module } from "@nestjs/common";
-import { APP_CONFIG } from "@/core/config/app-config.constants";
+import { APP_CONFIG_TOKEN } from "@/core/config/app-config-token.constants";
 import type { IAppConfig } from "@/core/config/load-config";
 import { DatabaseHealthIndicator } from "./database.health-indicator";
 import { mikroOrmOptions } from "./mikro-orm.options";
@@ -16,7 +16,7 @@ import { mikroOrmOptions } from "./mikro-orm.options";
   imports: [
     MikroOrmModule.forRootAsync({
       driver: PostgreSqlDriver,
-      inject: [APP_CONFIG],
+      inject: [APP_CONFIG_TOKEN],
       useFactory: (config: IAppConfig) => ({
         ...mikroOrmOptions(config.databaseUrl),
         autoLoadEntities: true,

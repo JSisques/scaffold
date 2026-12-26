@@ -3,11 +3,11 @@ import { Module } from "@nestjs/common";
 import { NoteCreateHandler } from "./application/commands/note-create/note-create.handler";
 import { NoteFindByCriteriaHandler } from "./application/queries/note-find-by-criteria/note-find-by-criteria.handler";
 import {
-  NOTE_BUILDER_FACTORY,
+  NOTE_BUILDER_FACTORY_TOKEN,
   NoteBuilderFactory,
 } from "./domain/builders/note/note-builder.factory";
-import { NOTE_READ_REPOSITORY } from "./domain/repositories/note-read/note-read.repository";
-import { NOTE_WRITE_REPOSITORY } from "./domain/repositories/note-write/note-write.repository";
+import { NOTE_READ_REPOSITORY_TOKEN } from "./domain/repositories/note-read/note-read.repository";
+import { NOTE_WRITE_REPOSITORY_TOKEN } from "./domain/repositories/note-write/note-write.repository";
 import { NoteEntity } from "./infrastructure/persistence/mikro-orm/entities/note/note.entity";
 import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
@@ -29,10 +29,16 @@ import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.map
   providers: [
     NoteCreateHandler,
     NoteFindByCriteriaHandler,
-    { provide: NOTE_BUILDER_FACTORY, useClass: NoteBuilderFactory },
+    { provide: NOTE_BUILDER_FACTORY_TOKEN, useClass: NoteBuilderFactory },
     NoteMapper,
-    { provide: NOTE_WRITE_REPOSITORY, useClass: NoteWriteMikroOrmRepository },
-    { provide: NOTE_READ_REPOSITORY, useClass: NoteReadMikroOrmRepository },
+    {
+      provide: NOTE_WRITE_REPOSITORY_TOKEN,
+      useClass: NoteWriteMikroOrmRepository,
+    },
+    {
+      provide: NOTE_READ_REPOSITORY_TOKEN,
+      useClass: NoteReadMikroOrmRepository,
+    },
     // REST
     NoteRestMapper,
     // GraphQL
