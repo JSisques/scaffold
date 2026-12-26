@@ -316,17 +316,20 @@ importers:
   apps/web:
     dependencies:
       '@jsisques/ddd-kit':
-        specifier: 0.7.0
-        version: 0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
+        specifier: 0.8.0
+        version: 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       '@jsisques/react-kit':
-        specifier: 0.2.0
-        version: 0.2.0(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: 0.3.0
+        version: 0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@jsisques/ui-kit':
         specifier: 0.1.0
-        version: 0.1.0(@jsisques/react-kit@0.2.0(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        version: 0.1.0(@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@tanstack/react-query':
         specifier: 5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      '@trpc/client':
+        specifier: 11.37.2
+        version: 11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2)
       i18next:
         specifier: 27.2.16
         version: 27.2.16(typescript@7.1.2)
@@ -352,6 +355,9 @@ importers:
         specifier: 5.1.1
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
+      '@repo/api':
+        specifier: workspace:*
+        version: link:../api
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
@@ -373,6 +379,9 @@ importers:
       '@testing-library/user-event':
         specifier: 14.6.15
         version: 14.6.15(@testing-library/dom@10.4.2)
+      '@trpc/server':
+        specifier: 11.37.2
+        version: 11.37.2(typescript@7.1.2)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -1201,18 +1210,6 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jsisques/ddd-kit@0.7.0':
-    resolution: {integrity: sha512-nBw8oLxitnPL7qPXZnJbhtMEciVoXvNLRDLy4X0G55le/SJWMI9x7yW6+MsYfhfztS5p/JDWVE9bqRF9J2UTaw==}
-    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-    peerDependencies:
-      '@modelcontextprotocol/sdk': ^1.32.3
-      graphql: ^16.9.0 || ^17.0.0
-    peerDependenciesMeta:
-      '@modelcontextprotocol/sdk':
-        optional: true
-      graphql:
-        optional: true
-
   '@jsisques/ddd-kit@0.8.0':
     resolution: {integrity: sha512-9E243NYNd1ElUiBWxXPkUUkOkG0EhkEsI7+YvCHrTNXwpolFMaoqU9CTH7rhqQmQnVs+Dg8x5sDC+c0LWPW65w==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
@@ -1323,13 +1320,15 @@ packages:
       typeorm:
         optional: true
 
-  '@jsisques/react-kit@0.2.0':
-    resolution: {integrity: sha512-F96chum8Uwq+ZfpEJJfO/SH43hMiVJCleNh52Ln85jzs0n+Q7u7K/QTa6sAVZPiKy66SWt/7CPyZb7GDNhgofg==}
+  '@jsisques/react-kit@0.3.0':
+    resolution: {integrity: sha512-FY0AsDT5MVgnr1M1EOTG7wX6y8YSlkdMqYm/UGBdcp/CrC3nFbOqn2Zqs9VnwAUNYeUcKO27p3jqWy6L1KP2eA==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@apollo/client': ^4.0.0
-      '@jsisques/ddd-kit': ^0.5.0 || ^0.6.0 || ^0.7.0
+      '@jsisques/ddd-kit': ^0.5.0 || ^0.6.0 || ^0.7.0 || ^0.8.0
       '@tanstack/react-query': ^5.55.0
+      '@trpc/client': ^11.22.1
+      '@trpc/server': ^11.22.1
       axios: ^1.12.2
       i18next: ^27.0.1
       react: ^19.0.0
@@ -1340,6 +1339,10 @@ packages:
       '@apollo/client':
         optional: true
       '@tanstack/react-query':
+        optional: true
+      '@trpc/client':
+        optional: true
+      '@trpc/server':
         optional: true
       axios:
         optional: true
@@ -5607,13 +5610,6 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)':
-    dependencies:
-      uuid: 14.0.3
-    optionalDependencies:
-      '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
-      graphql: 16.15.0
-
   '@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)':
     dependencies:
       uuid: 14.0.3
@@ -5657,21 +5653,23 @@ snapshots:
       graphql-query-complexity: 2.0.0(graphql@16.15.0)
       pino: 10.4.0
 
-  '@jsisques/react-kit@0.2.0(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
-      '@jsisques/ddd-kit': 0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0)
+      '@jsisques/ddd-kit': 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       react: 19.3.1
     optionalDependencies:
       '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      '@trpc/client': 11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2)
+      '@trpc/server': 11.37.2(typescript@7.1.2)
       i18next: 27.2.16(typescript@7.1.2)
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
       rxjs: 7.8.2
       zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
-  '@jsisques/ui-kit@0.1.0(@jsisques/react-kit@0.2.0(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@jsisques/ui-kit@0.1.0(@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@jsisques/react-kit': 0.2.0(@jsisques/ddd-kit@0.7.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+      '@jsisques/react-kit': 0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       class-variance-authority: 0.7.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)

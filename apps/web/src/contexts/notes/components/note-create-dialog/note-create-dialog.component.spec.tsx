@@ -1,21 +1,20 @@
 import { ProblemDetailsError } from "@jsisques/ddd-kit/presentation";
-import type { IHttpClient } from "@jsisques/react-kit/http";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { fakeNoteClients } from "@/core/testing/fake-note-clients";
 import { TestProviders } from "@/core/testing/test-providers";
 import { NoteCreateDialog } from "./note-create-dialog.component";
 
-async function open(post = vi.fn().mockResolvedValue({ id: "1" })) {
-  const http = { post } as unknown as IHttpClient;
+async function open(create = vi.fn().mockResolvedValue({ id: "1" })) {
   const user = userEvent.setup();
   render(
-    <TestProviders dependencies={{ http }}>
+    <TestProviders dependencies={fakeNoteClients({ create })}>
       <NoteCreateDialog />
     </TestProviders>,
   );
   await user.click(screen.getByRole("button", { name: "New note" }));
-  return { user, post };
+  return { user, create };
 }
 
 const field = (name: string) => screen.getByRole("textbox", { name });
@@ -36,32 +35,30 @@ function problem(
 
 describe("NoteCreateDialog", () => {
   it("sends the note and closes", async () => {
-    const { user, post } = await open();
+    const { user, create } = await open();
 
     await user.type(field("Title"), "Hello");
     await user.type(field("Content"), "World");
     await user.click(submit());
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(post).toHaveBeenCalledWith("/notes", {
-      body: { title: "Hello", content: "World" },
-    });
+    expect(create).toHaveBeenCalledWith({ title: "Hello", content: "World" });
   });
 
   it("requires a title, not a content", async () => {
-    const { user, post } = await open();
+    const { user, create } = await open();
 
     await user.click(submit());
 
     expect(screen.getByRole("alert").textContent).toBe("Write a title");
-    expect(post).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it.each([
     ["Title", 120],
     ["Content", 10_000],
   ])("limits the length of %s to %i", async (name, max) => {
-    const { user, post } = await open();
+    const { user, create } = await open();
 
     await user.type(field("Title"), "a");
     await user.clear(field(name));
@@ -72,7 +69,7 @@ describe("NoteCreateDialog", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       `At most ${max} characters`,
     );
-    expect(post).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("shows the error of a field on that field", async () => {

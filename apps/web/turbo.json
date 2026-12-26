@@ -4,6 +4,12 @@
   "tasks": {
     "build": {
       "outputs": ["dist/**"]
+    },
+    "check-types": {
+      "dependsOn": ["^build", "^check-types"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "^lint"]
     }
   }
 }

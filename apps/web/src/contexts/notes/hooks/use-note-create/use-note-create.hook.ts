@@ -8,10 +8,10 @@ import {
 import { useDependencies } from "@/core/dependencies/dependencies";
 
 export function useNoteCreate() {
-  const { http } = useDependencies();
+  const dependencies = useDependencies();
 
   return useMutation({
-    mutationFn: (note: INewNote) => createNote(http, note),
+    mutationFn: (note: INewNote) => createNote(dependencies, note),
     meta: { invalidates: [createQueryKeys(NOTE_QUERY_RESOURCE).all] },
   });
 }
