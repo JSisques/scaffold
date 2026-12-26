@@ -1,4 +1,4 @@
-import "@/core/i18n/i18n";
+import "@/i18n";
 import { cleanup } from "@testing-library/react";
 import i18n from "i18next";
 import { afterEach, vi } from "vitest";

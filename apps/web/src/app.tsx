@@ -5,8 +5,8 @@ import {
   DependenciesProvider,
   type IDependencies,
 } from "@/core/dependencies/dependencies";
-import { NoteListScreen } from "@/contexts/notes/presentation/screens/note-list/note-list.screen";
-import { RootLayout } from "@/shared/presentation/layouts/root/root.layout";
+import { NoteListScreen } from "@/contexts/notes/screens/note-list/note-list.screen";
+import { RootLayout } from "@/shared/layouts/root/root.layout";
 
 export interface IAppProps {
   readonly dependencies: IDependencies;

@@ -3,11 +3,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "@/app";
-import { NoteCreateHandler } from "@/contexts/notes/application/commands/note-create/note-create.handler";
-import { NoteFindByCriteriaHandler } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.handler";
-import { NoteRestMapper } from "@/contexts/notes/infrastructure/api/rest/mappers/note-rest/note-rest.mapper";
-import { NoteReadRestRepository } from "@/contexts/notes/infrastructure/api/rest/repositories/note-read-rest/note-read-rest.repository";
-import { NoteWriteRestRepository } from "@/contexts/notes/infrastructure/api/rest/repositories/note-write-rest/note-write-rest.repository";
 import { createHttpClient } from "@jsisques/react-kit/http";
 
 describe("App", () => {
@@ -39,12 +34,7 @@ describe("App", () => {
       <App
         dependencies={{
           logger: { log() {} },
-          notes: {
-            findByCriteria: new NoteFindByCriteriaHandler(
-              new NoteReadRestRepository(http, new NoteRestMapper()),
-            ),
-            create: new NoteCreateHandler(new NoteWriteRestRepository(http)),
-          },
+          http,
         }}
         queryClient={createQueryClient()}
       />,

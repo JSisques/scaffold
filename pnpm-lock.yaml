@@ -416,8 +416,11 @@ importers:
         specifier: 10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
       '@jsisques/eslint-config':
-        specifier: 3.1.0
-        version: 3.1.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+        specifier: 3.2.0
+        version: 3.2.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+      '@jsisques/eslint-config-api':
+        specifier: npm:@jsisques/eslint-config@3.1.0
+        version: '@jsisques/eslint-config@3.1.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)'
       '@next/eslint-plugin-next':
         specifier: 16.5.3
         version: 16.5.3(eslint@10.17.0(jiti@2.7.0))
@@ -1209,6 +1212,29 @@ packages:
 
   '@jsisques/eslint-config@3.1.0':
     resolution: {integrity: sha512-H0GNGysJmz4SYjppFoaJFpVBehcTPPmf7dBo7ida4OagpqRmS3OX2Zb6oybo2me1c6KBr1TYymK43+oaQxBZEQ==}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+    peerDependencies:
+      '@next/eslint-plugin-next': ^16.4.6
+      eslint: ^10.0.0
+      eslint-plugin-astro: ^3.2.3
+      eslint-plugin-jsx-a11y: ^6.10.2
+      eslint-plugin-react: ^7.37.5
+      eslint-plugin-react-hooks: ^7.1.1
+      typescript: '>=4.8.4 <6.1.0'
+    peerDependenciesMeta:
+      '@next/eslint-plugin-next':
+        optional: true
+      eslint-plugin-astro:
+        optional: true
+      eslint-plugin-jsx-a11y:
+        optional: true
+      eslint-plugin-react:
+        optional: true
+      eslint-plugin-react-hooks:
+        optional: true
+
+  '@jsisques/eslint-config@3.2.0':
+    resolution: {integrity: sha512-EjszPLTusCymQ/itJlRRa01o2u9gi0ihRIh8CDPJWT7sIb+dlmtPXBFYBzycZK5PvRqxWhilIMIvXflF7EaqwQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@next/eslint-plugin-next': ^16.4.6
@@ -5549,6 +5575,24 @@ snapshots:
       graphql: 16.15.0
 
   '@jsisques/eslint-config@3.1.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)':
+    dependencies:
+      '@eslint/compat': 2.1.1(eslint@10.17.0(jiti@2.7.0))
+      '@typescript-eslint/utils': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+      eslint: 10.17.0(jiti@2.7.0)
+      eslint-plugin-project-structure: 3.14.7(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+      typescript: 6.0.3
+      typescript-eslint: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+    optionalDependencies:
+      '@next/eslint-plugin-next': 16.5.3(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-jsx-a11y: 6.10.2(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-react: 7.37.5(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-react-hooks: 7.1.1(eslint@10.17.0(jiti@2.7.0))
+    transitivePeerDependencies:
+      - '@typescript/native'
+      - supports-color
+      - tsrs
+
+  '@jsisques/eslint-config@3.2.0(@next/eslint-plugin-next@16.5.3(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-jsx-a11y@6.10.2(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)':
     dependencies:
       '@eslint/compat': 2.1.1(eslint@10.17.0(jiti@2.7.0))
       '@typescript-eslint/utils': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)

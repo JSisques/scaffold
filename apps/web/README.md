@@ -4,8 +4,9 @@ A [React](https://react.dev/) app for the `scaffold` monorepo: a
 [Vite](https://vite.dev/) single page application with
 [Tailwind CSS 4](https://tailwindcss.com/), on
 [`@jsisques/react-kit`](https://github.com/JSisques/react-kit) and
-[`@jsisques/ui-kit`](https://github.com/JSisques/ui-kit), in DDD layers and
-linted by [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
+[`@jsisques/ui-kit`](https://github.com/JSisques/ui-kit), organised by contexts
+and linted by
+[`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 
 > **There is no session yet: the app has no sign in** ([#37](https://github.com/JSisques/scaffold/issues/37)).
 
@@ -60,14 +61,17 @@ choice of the user.
 
 ## Languages and texts
 
-The texts are in `src/core/i18n/en.json` and `es.json`, and both need the same
-keys (a test checks it). The errors of the API are translated by their `code`,
-with the texts of react-kit. The language is the saved choice, then the one of
-the browser, and English when there is no text for it.
+The shared texts are in `src/shared/i18n/en.json` and `es.json`, and each
+context has its own in `src/contexts/<name>/i18n/`. `src/i18n.ts` joins them,
+with the ones of a context under its name (`notes.noteList.title`). Both
+languages need the same keys (a test checks it). The errors of the API are
+translated by their `code`, with the texts of react-kit. The language is the
+saved choice, then the one of the browser, and English when there is no text for
+it.
 
-To add a language, add its JSON file, add it to `resources` and `supportedLngs`
-in `src/core/i18n/i18n.ts`, and add an `<option>` to
-`src/shared/presentation/components/language-select/`.
+To add a language, add its JSON file in each `i18n/` folder, add it to
+`resources` and `supportedLngs` in `src/i18n.ts`, and add an `<option>` to
+`src/shared/components/language-select/`.
 
 ## Structure
 
@@ -75,38 +79,35 @@ in `src/core/i18n/i18n.ts`, and add an `<option>` to
 src/
   main.tsx      builds the dependencies and renders the app
   app.tsx       providers and routes
-  core/         dependencies, languages, logger and test providers
-  shared/       theme, language, error message and the root layout
+  i18n.ts       starts the languages and joins the texts
+  core/         dependencies, logger and test providers
+  shared/       components, hooks, the root layout, the theme store and texts
   contexts/
     notes/      the example bounded context
-      domain/          view model, value objects, repository interfaces
-      application/     note-create command, note-find-by-criteria query
-      infrastructure/  REST repositories, mapper and responses
-      presentation/    screen, components and hooks
-      notes.dependencies.ts
+      api/             calls to the REST API and their types
+      components/      note table and create dialog
+      hooks/           the list and the creation
+      screens/         note list
+      i18n/            its texts
 ```
 
-The layers and file names are enforced by lint. Every component, screen and
-layout has a spec and a story. Only hooks and stores use `application`.
+The folders and file names are enforced by lint: see the
+[frontend conventions](https://github.com/JSisques/eslint-config/blob/main/docs/contexts.md).
+Every component, screen and layout has a spec and a story.
 
-Handlers get their repository in the constructor. `main.tsx` builds them, and
-the hooks read them with `useDependencies` of `src/core/dependencies/`.
-
-The lint does not let the spec or the story of a screen, a layout or a store
-import it. So the specs use `vi.importActual` and the stories
-`import.meta.glob`.
+The hooks read `http` with `useDependencies` of `src/core/dependencies/` and
+call the functions of `api/`.
 
 ## Add a context
 
-1. Create `src/contexts/<name>/` with the folders above, following `notes`.
-2. Declare what its hooks need in `<name>.dependencies.ts`, as
-   `notes.dependencies.ts` does.
-3. Build it in `main.tsx`, and add the route of its screen in `app.tsx`.
-4. Add its texts to `en.json` and `es.json`.
+1. Create `src/contexts/<name>/` with the folders that it needs, following
+   `notes`.
+2. Add the route of its screen in `app.tsx`.
+3. Add its texts in its `i18n/` folder, and join them in `src/i18n.ts`.
 
 ## Remove the example
 
 1. Delete `src/contexts/notes/` and `src/app.spec.tsx`.
-2. Remove the `notes` lines of `main.tsx` and `app.tsx`, with their imports. The
-   HTTP client of `main.tsx` stays for your own repositories.
-3. Remove the `noteList` and `noteCreate` texts from `en.json` and `es.json`.
+2. Remove the route of `app.tsx` and the `notes` texts of `src/i18n.ts`, with
+   their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
+   `notes`.

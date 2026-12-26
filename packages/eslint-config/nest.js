@@ -1,5 +1,6 @@
 import js from "@eslint/js";
-import nestjs, { ddd } from "@jsisques/eslint-config/nestjs";
+// 3.1.0, until the api adopts the rules of 3.2.0 (#70 and #71).
+import nestjs, { ddd } from "@jsisques/eslint-config-api/nestjs";
 import eslintConfigPrettier from "eslint-config-prettier";
 import turboPlugin from "eslint-plugin-turbo";
 

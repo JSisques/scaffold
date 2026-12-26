@@ -1,12 +1,11 @@
 import js from "@eslint/js";
-import react, { ddd } from "@jsisques/eslint-config/react";
+import react, { contexts } from "@jsisques/eslint-config/react";
 import eslintConfigPrettier from "eslint-config-prettier";
 import turboPlugin from "eslint-plugin-turbo";
 import globals from "globals";
 
 /**
- * A shared ESLint configuration for React apps organised in DDD layers, that
- * call their own API with REST.
+ * A shared ESLint configuration for React apps organised by contexts.
  *
  * Like `nest.js`, it does not extend `base.js`: `@jsisques/eslint-config`
  * brings the TypeScript parser that its type-aware rules need.
@@ -18,7 +17,7 @@ export function config({ root }) {
   return [
     js.configs.recommended,
     ...react(),
-    ...ddd({ root, api: ["rest"] }),
+    ...contexts({ root }),
     eslintConfigPrettier,
     {
       languageOptions: {

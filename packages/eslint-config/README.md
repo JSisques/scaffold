@@ -7,4 +7,4 @@ TypeScript, NestJS and DDD rules of `@jsisques/eslint-config`.
 
 `react` is a function too, `config({ root: import.meta.dirname })`, for a React
 app that calls its API with REST. It applies the TypeScript, React,
-accessibility and DDD rules of `@jsisques/eslint-config`.
+accessibility and context rules of `@jsisques/eslint-config`.
