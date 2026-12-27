@@ -1,6 +1,7 @@
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { ActivityRecordHandler } from "./application/commands/activity-record/activity-record.handler";
+import { AssertActivityNotExistsService } from "./application/services/write/assert-activity-not-exists/assert-activity-not-exists.service";
 import {
   ACTIVITY_BUILDER_FACTORY_TOKEN,
   ActivityBuilderFactory,
@@ -11,21 +12,36 @@ import { ActivityMapper } from "./infrastructure/persistence/mikro-orm/mappers/a
 import { ActivityWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/activity-write-mikro-orm/activity-write-mikro-orm.repository";
 import { NoteCreatedConsumer } from "./transport/bullmq/consumers/note-created/note-created.consumer";
 
+const COMMAND_HANDLERS = [ActivityRecordHandler];
+
+const APPLICATION_SERVICES = [AssertActivityNotExistsService];
+
+const DOMAIN_BUILDERS = [
+  { provide: ACTIVITY_BUILDER_FACTORY_TOKEN, useClass: ActivityBuilderFactory },
+];
+
+const INFRASTRUCTURE_ENTITIES = [ActivityEntity];
+
+const INFRASTRUCTURE_MAPPERS = [ActivityMapper];
+
+const INFRASTRUCTURE_REPOSITORIES = [
+  {
+    provide: ACTIVITY_WRITE_REPOSITORY_TOKEN,
+    useClass: ActivityWriteMikroOrmRepository,
+  },
+];
+
+const BULLMQ_CONSUMERS = [NoteCreatedConsumer];
+
 @Module({
-  imports: [MikroOrmModule.forFeature([ActivityEntity])],
+  imports: [MikroOrmModule.forFeature(INFRASTRUCTURE_ENTITIES)],
   providers: [
-    ActivityRecordHandler,
-    {
-      provide: ACTIVITY_BUILDER_FACTORY_TOKEN,
-      useClass: ActivityBuilderFactory,
-    },
-    ActivityMapper,
-    {
-      provide: ACTIVITY_WRITE_REPOSITORY_TOKEN,
-      useClass: ActivityWriteMikroOrmRepository,
-    },
-    // BullMQ
-    NoteCreatedConsumer,
+    ...COMMAND_HANDLERS,
+    ...APPLICATION_SERVICES,
+    ...DOMAIN_BUILDERS,
+    ...INFRASTRUCTURE_MAPPERS,
+    ...INFRASTRUCTURE_REPOSITORIES,
+    ...BULLMQ_CONSUMERS,
   ],
 })
 export class ActivityModule {}

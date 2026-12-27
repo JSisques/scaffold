@@ -8,16 +8,17 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && node scripts/check-dist-aliases.mjs",
-    "dev": "node scripts/dev.mjs",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && check-dist-aliases",
+    "dev": "nest-dev",
     "start": "node dist/main.js",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
-    "test": "node --test scripts/ && vitest run --project unit",
+    "test": "vitest run --project unit",
     "test:e2e": "pnpm run build && vitest run --project e2e",
     "db:migrate": "pnpm run build && mikro-orm migration:up",
     "db:migration:check": "pnpm run build && mikro-orm migration:check",
-    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations"
+    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations",
+    "db:seed": "tsc -p tsconfig.seed.json && tsc-alias -p tsconfig.seed.json && node dist/seed/seed.js"
   },
   "dependencies": {
     "@apollo/server": "5.5.5",
@@ -42,6 +43,7 @@
     "@opentelemetry/sdk-metrics": "3.2.0",
     "@opentelemetry/sdk-node": "0.303.0",
     "@opentelemetry/sdk-trace": "3.2.0",
+    "@repo/contracts": "workspace:*",
     "@trpc/server": "11.37.2",
     "bullmq": "6.9.2",
     "graphql": "16.15.0",
@@ -57,6 +59,7 @@
     "@mikro-orm/cli": "7.2.16",
     "@nestjs/testing": "12.7.6",
     "@repo/eslint-config": "workspace:*",
+    "@repo/nest-scripts": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@trpc/client": "11.37.2",
     "@types/node": "26.6.12",

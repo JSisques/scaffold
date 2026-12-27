@@ -5,31 +5,54 @@ import {
   type Socket,
 } from "node:net";
 
-/** A way to the Redis of `target` that the test can cut and restore. */
-export async function redisProxy(target: string) {
-  const to = new URL(target);
+/**
+ * A way to Redis that the test can break: `down` closes every connection, and
+ * `silent` accepts them and never answers.
+ */
+export async function redisProxy(state: "up" | "down" | "silent") {
+  const target = new URL(process.env["REDIS_URL"]!);
   const sockets = new Set<Socket>();
+  const track = (socket: Socket) => {
+    sockets.add(socket.on("error", () => undefined));
+    socket.on("close", () => sockets.delete(socket));
+    return socket;
+  };
   const server = createServer((client) => {
-    const redis = createConnection(Number(to.port || 6379), to.hostname);
-    for (const socket of [client, redis]) {
-      sockets.add(socket.on("error", () => undefined));
-    }
+    track(client);
+    if (state === "down") return client.destroy();
+    if (state === "silent") return;
+    const redis = track(
+      createConnection(Number(target.port || 6379), target.hostname),
+    );
     client.pipe(redis).pipe(client);
+    client.on("close", () => redis.destroy());
+    redis.on("close", () => client.destroy());
   });
-  const listen = (port: number) =>
-    new Promise<void>((done) => server.listen(port, "127.0.0.1", done));
-  await listen(0);
-  const { port } = server.address() as AddressInfo;
-  const url = new URL(to);
-  url.hostname = "127.0.0.1";
-  url.port = `${port}`;
+  await new Promise<void>((done) => server.listen(0, done));
+  const url = new URL(target);
+  url.hostname = "localhost";
+  url.port = `${(server.address() as AddressInfo).port}`;
+  const drop = () => sockets.forEach((socket) => socket.destroy());
+
   return {
     url: url.href,
-    cut() {
-      server.close();
-      sockets.forEach((socket) => socket.destroy());
-      sockets.clear();
+    up() {
+      state = "up";
+      // The client connects again, now with an answer.
+      drop();
     },
-    restore: () => listen(port),
+    down() {
+      state = "down";
+      drop();
+    },
+    /** The open connections stay open, and nothing answers on them. */
+    silence() {
+      state = "silent";
+      sockets.forEach((socket) => socket.unpipe().pause());
+    },
+    close() {
+      server.close();
+      drop();
+    },
   };
 }

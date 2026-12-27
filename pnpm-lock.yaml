@@ -275,6 +275,9 @@ importers:
       '@opentelemetry/sdk-trace':
         specifier: 3.2.0
         version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@trpc/server':
         specifier: 11.37.2
         version: 11.37.2(typescript@7.1.2)
@@ -315,6 +318,9 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@repo/nest-scripts':
+        specifier: workspace:*
+        version: link:../../packages/nest-scripts
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -449,6 +455,107 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  apps/worker:
+    dependencies:
+      '@jsisques/ddd-kit':
+        specifier: 0.8.0
+        version: 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
+      '@jsisques/nestjs-kit':
+        specifier: 0.4.0
+        version: 0.4.0(88afa4272d0800d405192013780dcbc9)
+      '@mikro-orm/core':
+        specifier: 7.2.16
+        version: 7.2.16
+      '@mikro-orm/migrations':
+        specifier: 7.2.16
+        version: 7.2.16(@mikro-orm/core@7.2.16)
+      '@mikro-orm/nestjs':
+        specifier: 7.1.0
+        version: 7.1.0(@mikro-orm/core@7.2.16)(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(reflect-metadata@0.2.2)
+      '@mikro-orm/postgresql':
+        specifier: 7.2.16
+        version: 7.2.16(@mikro-orm/core@7.2.16)
+      '@nestjs/common':
+        specifier: 12.7.6
+        version: 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: 12.7.6
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/platform-express':
+        specifier: 12.7.6
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(rxjs@7.8.2)
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      bullmq:
+        specifier: 6.9.2
+        version: 6.9.2(ioredis@6.2.0)(pg@8.23.1)
+      ioredis:
+        specifier: 6.2.0
+        version: 6.2.0
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+    devDependencies:
+      '@mikro-orm/cli':
+        specifier: 7.2.16
+        version: 7.2.16
+      '@nestjs/testing':
+        specifier: 12.7.6
+        version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@repo/nest-scripts':
+        specifier: workspace:*
+        version: link:../../packages/nest-scripts
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)
+      globals:
+        specifier: 17.12.0
+        version: 17.12.0
+      tsc-alias:
+        specifier: 1.9.12
+        version: 1.9.12
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/eslint-config:
     devDependencies:
       '@babel/core':
@@ -496,6 +603,18 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/nest-scripts:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)
+      globals:
+        specifier: 17.12.0
+        version: 17.12.0
 
   packages/typescript-config: {}
 

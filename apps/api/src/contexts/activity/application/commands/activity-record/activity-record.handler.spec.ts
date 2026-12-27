@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InvalidUuidException } from "@jsisques/ddd-kit/domain";
 import type { ActivityAggregate } from "@/contexts/activity/domain/aggregates/activity/activity.aggregate";
+import { AssertActivityNotExistsService } from "@/contexts/activity/application/services/write/assert-activity-not-exists/assert-activity-not-exists.service";
 import { ActivityBuilderFactory } from "@/contexts/activity/domain/builders/activity/activity-builder.factory";
+import { ActivityAlreadyExistsException } from "@/contexts/activity/domain/exceptions/activity-already-exists/activity-already-exists.exception";
+import type { IActivityWriteRepository } from "@/contexts/activity/domain/repositories/activity-write/activity-write.repository";
 import { ActivityRecordCommand } from "./activity-record.command";
 import { ActivityRecordHandler } from "./activity-record.handler";
 
@@ -13,14 +16,16 @@ const input = {
 
 describe("ActivityRecordHandler", () => {
   const saved: ActivityAggregate[] = [];
-  const handler = new ActivityRecordHandler(
-    {
-      save: async (activity: ActivityAggregate) => {
-        saved.push(activity);
-      },
-      findById: async (wanted) =>
-        saved.find((activity) => activity.id.equals(wanted)) ?? null,
+  const repository: IActivityWriteRepository = {
+    save: async (activity) => {
+      saved.push(activity);
     },
+    findById: async (wanted) =>
+      saved.find((activity) => activity.id.equals(wanted)) ?? null,
+  };
+  const handler = new ActivityRecordHandler(
+    new AssertActivityNotExistsService(repository),
+    repository,
     new ActivityBuilderFactory(),
   );
 
@@ -40,12 +45,12 @@ describe("ActivityRecordHandler", () => {
     });
   });
 
-  it("saves nothing when it already has the activity", async () => {
+  it("rejects an activity that exists, without saving", async () => {
     await handler.execute(new ActivityRecordCommand(input));
 
     await expect(
       handler.execute(new ActivityRecordCommand(input)),
-    ).resolves.toEqual({ id: input.id });
+    ).rejects.toThrow(ActivityAlreadyExistsException);
     expect(saved).toHaveLength(1);
   });
 

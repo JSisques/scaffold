@@ -23,8 +23,9 @@ export default [
             "PORT",
             "DATABASE_URL",
             "RATE_LIMIT",
-            "REDIS_URL",
             "TRUST_PROXY",
+            // Jobs and messaging
+            "REDIS_URL",
           ],
         },
       ],

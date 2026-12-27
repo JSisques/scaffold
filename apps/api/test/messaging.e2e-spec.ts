@@ -45,10 +45,11 @@ describe("Messaging (e2e)", () => {
     await database.migrator.up();
 
     const redisUrl = new URL(process.env["REDIS_URL"]!);
-    redisUrl.pathname = "/15";
+    redisUrl.pathname = "/14";
     queue = new Queue("api", { connection: { url: redisUrl.href } });
     await queue.obliterate({ force: true });
-    proxy = await redisProxy(redisUrl.href);
+    process.env["REDIS_URL"] = redisUrl.href;
+    proxy = await redisProxy("up");
 
     // The app reads them when it is imported and when it starts.
     process.env["DATABASE_URL"] = databaseUrl.href;
@@ -59,7 +60,7 @@ describe("Messaging (e2e)", () => {
 
   afterAll(async () => {
     await app?.close();
-    proxy?.cut();
+    proxy?.close();
     await queue?.obliterate({ force: true });
     await queue?.close();
     await database?.close();
@@ -196,7 +197,7 @@ describe("Messaging (e2e)", () => {
   });
 
   it("S3: with Redis down a note is created, and its event arrives later", async () => {
-    proxy.cut();
+    proxy.down();
 
     const noteId = await createNote("S3");
 
@@ -206,7 +207,7 @@ describe("Messaging (e2e)", () => {
     expect(await outboxRows()).toHaveLength(1);
     expect(await activitiesOf(noteId)).toEqual([]);
 
-    await proxy.restore();
+    proxy.up();
 
     await vi.waitFor(async () => {
       expect(await activitiesOf(noteId)).toHaveLength(1);
@@ -217,14 +218,14 @@ describe("Messaging (e2e)", () => {
 
   it("S3: the app starts and closes with Redis down", async () => {
     await app.close();
-    proxy.cut();
+    proxy.down();
     app = await startApp();
 
     const noteId = await createNote("S3 start");
     await app.close();
     expect(await outboxRows()).toHaveLength(1);
 
-    await proxy.restore();
+    proxy.up();
     app = await startApp();
 
     // The claim of the closed app was released, so there is no lease to wait.

@@ -33,7 +33,7 @@ pnpm --filter @repo/web test         # unit tests, no API
 
 `check-types` and `lint` read the compiled types of the API. From the root,
 `pnpm run check` builds them first. To run one of these two alone, build the API
-before: `pnpm --filter @repo/api build`.
+before: `pnpm --filter "@repo/api..." build`.
 
 ## The `/api` proxy
 

@@ -9,6 +9,7 @@ import {
 } from "@jsisques/nestjs-kit/messaging";
 import { Inject } from "@nestjs/common";
 import { ActivityRecordCommand } from "@/contexts/activity/application/commands/activity-record/activity-record.command";
+import { ActivityAlreadyExistsException } from "@/contexts/activity/domain/exceptions/activity-already-exists/activity-already-exists.exception";
 // The only thing that this context knows of `notes`.
 import {
   noteCreatedContract,
@@ -20,12 +21,17 @@ export class NoteCreatedConsumer implements IIntegrationEventHandler<NoteCreated
   constructor(@Inject(COMMAND_BUS) private readonly commands: ICommandBus) {}
 
   async handle(event: IntegrationEvent<NoteCreatedPayload>): Promise<void> {
-    await this.commands.dispatch(
-      new ActivityRecordCommand({
-        id: event.eventId,
-        subjectId: event.payload.noteId,
-        occurredAt: event.occurredAt,
-      }),
-    );
+    try {
+      await this.commands.dispatch(
+        new ActivityRecordCommand({
+          id: event.eventId,
+          subjectId: event.payload.noteId,
+          occurredAt: event.occurredAt,
+        }),
+      );
+    } catch (error) {
+      // The event was delivered again and its activity is there: it is done.
+      if (!(error instanceof ActivityAlreadyExistsException)) throw error;
+    }
   }
 }

@@ -21,8 +21,9 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    # It writes each message to disk before it accepts it, because the API then
-    # deletes its copy. Without memory it fails instead of deleting them.
+    # It writes each job and message to disk before it accepts it: the API then
+    # deletes its copy of the message. Without memory it fails instead of
+    # deleting them.
     command:
       [
         "redis-server",
@@ -60,7 +61,6 @@ services:
     restart: unless-stopped
     environment:
       <<: *api-environment
-      REDIS_URL: redis://redis:6379
       # Empty uses the default of the API.
       RATE_LIMIT: ${RATE_LIMIT:-}
       # Empty turns the metrics off.
@@ -69,6 +69,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
+      # Jobs and messaging. No `depends_on`: the API starts and runs without Redis.
+      REDIS_URL: redis://redis:6379
     # Loopback only: the API has no authentication yet.
     ports:
       - "127.0.0.1:3000:3000"
@@ -78,9 +80,6 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-      # Not healthy: the API works with Redis down.
-      redis:
-        condition: service_started
     healthcheck:
       test:
         [
@@ -108,6 +107,46 @@ services:
         ipv4_address: 10.213.90.2
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  worker-migrate:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+      target: migrate
+    environment: &worker-environment
+      DATABASE_URL: postgres://scaffold:${POSTGRES_PASSWORD}@postgres:5432/scaffold
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+      target: worker
+    restart: unless-stopped
+    environment: *worker-environment
+    # The time that a running job has to finish. After it, Docker kills the
+    # process and the job runs again.
+    stop_grace_period: 1m
+    depends_on:
+      worker-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO",
+          "/dev/null",
+          "http://127.0.0.1:3001/health/ready",
+        ]
       interval: 10s
       timeout: 3s
       retries: 6

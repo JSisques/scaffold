@@ -17,6 +17,8 @@ import { TrpcModule } from "@jsisques/nestjs-kit/trpc";
 import { Module } from "@nestjs/common";
 import { APP_ROUTER } from "./app-router.constants";
 import { ActivityModule } from "./contexts/activity/activity.module";
+// Jobs
+import { NoteReportsModule } from "./contexts/note-reports/note-reports.module";
 import { NotesModule } from "./contexts/notes/notes.module";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
@@ -92,6 +94,8 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
     NotesModule,
     // Example context that listens to `notes`
     ActivityModule,
+    // Jobs
+    NoteReportsModule,
   ],
   providers: [
     ...(TracingSdk.instance ? [TracingShutdown] : []),

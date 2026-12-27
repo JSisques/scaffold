@@ -5,5 +5,8 @@ process.env["DATABASE_URL"] ||=
 delete process.env["OTEL_EXPORTER_OTLP_ENDPOINT"];
 // The tests that need metrics set their own token.
 delete process.env["METRICS_TOKEN"];
-// And against its Redis.
-process.env["REDIS_URL"] ||= "redis://localhost:6379";
+// Jobs and messaging: always database 15 of Redis, so that the tests do not take the jobs of
+// `pnpm dev`.
+const redisUrl = new URL(process.env["REDIS_URL"] || "redis://localhost:6379");
+redisUrl.pathname = "/15";
+process.env["REDIS_URL"] = redisUrl.href;
