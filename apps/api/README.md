@@ -456,7 +456,9 @@ remove the dependencies nothing else imports from `package.json`.
 1. Delete `src/contexts/notes/` and the `test/notes-*.e2e-spec.ts` files.
 2. Remove the `NotesModule` lines from `app.module.ts`, and `notes` with its
    import from `src/app-router.constants.ts`.
-3. Delete the files in `src/core/database/migrations/` (the migrations and the
-   snapshot) and `dist/`. If they were already applied, drop the `note` table, or
+3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and
+   leave `"tables": []` in the snapshot. Do not delete the snapshot: without it,
+   MikroORM compares with the database, and the next migration would drop the
+   tables of the worker. If they were already applied, drop the `note` table, or
    recreate the local database with
    `docker compose -f apps/api/docker-compose.yml down -v`.

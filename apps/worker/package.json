@@ -1,0 +1,51 @@
+{
+  "name": "@repo/worker",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && node scripts/check-dist-aliases.mjs",
+    "dev": "node scripts/dev.mjs",
+    "start": "node dist/main.js",
+    "lint": "eslint . --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "test": "node --test scripts/ && vitest run --project unit",
+    "test:e2e": "pnpm run build && vitest run --project e2e",
+    "db:migrate": "pnpm run build && mikro-orm migration:up",
+    "db:migration:check": "pnpm run build && mikro-orm migration:check",
+    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations"
+  },
+  "dependencies": {
+    "@jsisques/ddd-kit": "0.8.0",
+    "@jsisques/nestjs-kit": "0.4.0",
+    "@mikro-orm/core": "7.2.16",
+    "@mikro-orm/migrations": "7.2.16",
+    "@mikro-orm/nestjs": "7.1.0",
+    "@mikro-orm/postgresql": "7.2.16",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/platform-express": "12.7.6",
+    "bullmq": "6.9.2",
+    "ioredis": "6.2.0",
+    "pino": "10.4.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@mikro-orm/cli": "7.2.16",
+    "@nestjs/testing": "12.7.6",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "globals": "17.12.0",
+    "tsc-alias": "1.9.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "mikro-orm": {
+    "preferTs": false,
+    "configPaths": [
+      "./dist/core/database/mikro-orm.config.js"
+    ]
+  }
+}

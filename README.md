@@ -12,6 +12,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 ### Apps
 
 - `@repo/api`: a [NestJS](https://nestjs.com/) DDD/CQRS API app with PostgreSQL, served over REST, GraphQL, MCP and tRPC (no authentication yet); see [its README](apps/api/README.md)
+- `@repo/worker`: a [NestJS](https://nestjs.com/) app for scheduled tasks and background jobs, with [BullMQ](https://docs.bullmq.io/) on Redis and the same DDD/CQRS base as the API; see [its README](apps/worker/README.md)
 - `@repo/web`: a [React](https://react.dev/) single page application with Tailwind CSS 4, with an example screen for the notes of the API, over REST or tRPC (no sign in yet); see [its README](apps/web/README.md)
 
 ### Infrastructure
@@ -38,7 +39,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 ```sh
 pnpm install
 
-pnpm dev           # run dev tasks
+pnpm dev           # run dev tasks; the API and the worker need their services, see their READMEs
 pnpm build         # build all packages/apps
 pnpm lint          # lint
 pnpm check-types   # type-check

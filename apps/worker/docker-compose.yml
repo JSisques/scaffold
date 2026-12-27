@@ -1,0 +1,16 @@
+# Local Redis for development and `test:e2e`. PostgreSQL is the one of the api:
+# apps/api/docker-compose.yml.
+name: scaffold-worker
+services:
+  redis:
+    image: redis:8-alpine
+    # Without memory it must fail, not delete jobs.
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports:
+      # Only this machine: it has no password.
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

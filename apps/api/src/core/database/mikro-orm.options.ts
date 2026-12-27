@@ -15,6 +15,10 @@ export function mikroOrmOptions(clientUrl: string) {
     migrations: {
       path: "dist/core/database/migrations",
       pathTs: "src/core/database/migrations",
+      // After `migration:up` MikroORM would rewrite the snapshot from the whole
+      // database, tables of the other apps included, and the next migration
+      // would drop them.
+      snapshotOnMigrate: false,
     },
   });
 }
