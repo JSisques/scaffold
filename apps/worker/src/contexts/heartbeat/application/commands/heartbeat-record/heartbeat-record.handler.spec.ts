@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { InvalidUuidException } from "@jsisques/ddd-kit/domain";
 import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
 import type { HeartbeatAggregate } from "@/contexts/heartbeat/domain/aggregates/heartbeat/heartbeat.aggregate";
+import { AssertHeartbeatNotExistsService } from "@/contexts/heartbeat/application/services/write/assert-heartbeat-not-exists/assert-heartbeat-not-exists.service";
 import { HeartbeatBuilderFactory } from "@/contexts/heartbeat/domain/builders/heartbeat/heartbeat-builder.factory";
+import { HeartbeatAlreadyExistsException } from "@/contexts/heartbeat/domain/exceptions/heartbeat-already-exists/heartbeat-already-exists.exception";
+import type { IHeartbeatWriteRepository } from "@/contexts/heartbeat/domain/repositories/heartbeat-write/heartbeat-write.repository";
 import { HeartbeatRecordCommand } from "./heartbeat-record.command";
 import { HeartbeatRecordHandler } from "./heartbeat-record.handler";
 
@@ -11,14 +14,16 @@ const id = "2ed6657d-e927-568b-95e1-2665a8aea6a2";
 describe("HeartbeatRecordHandler", () => {
   const saved: HeartbeatAggregate[] = [];
   const now = new Date("2026-01-02T03:04:05.000Z");
-  const handler = new HeartbeatRecordHandler(
-    {
-      save: async (heartbeat: HeartbeatAggregate) => {
-        saved.push(heartbeat);
-      },
-      findById: async (wanted) =>
-        saved.find((heartbeat) => heartbeat.id.equals(wanted)) ?? null,
+  const repository: IHeartbeatWriteRepository = {
+    save: async (heartbeat) => {
+      saved.push(heartbeat);
     },
+    findById: async (wanted) =>
+      saved.find((heartbeat) => heartbeat.id.equals(wanted)) ?? null,
+  };
+  const handler = new HeartbeatRecordHandler(
+    new AssertHeartbeatNotExistsService(repository),
+    repository,
     new HeartbeatBuilderFactory(),
     new FixedClock(now),
   );
@@ -36,12 +41,12 @@ describe("HeartbeatRecordHandler", () => {
     expect(saved[0]!.recordedAt.value).toEqual(now);
   });
 
-  it("saves nothing when the run already has its row", async () => {
+  it("rejects a run that already has its row, and saves nothing", async () => {
     await handler.execute(new HeartbeatRecordCommand({ id }));
 
     await expect(
       handler.execute(new HeartbeatRecordCommand({ id })),
-    ).resolves.toEqual({ id });
+    ).rejects.toThrow(HeartbeatAlreadyExistsException);
     expect(saved).toHaveLength(1);
   });
 
