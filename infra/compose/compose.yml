@@ -18,6 +18,27 @@ services:
       timeout: 3s
       retries: 12
 
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # It writes the jobs to disk, and without memory it fails instead of
+    # deleting them.
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   migrate:
     build:
       context: ../..
@@ -85,6 +106,46 @@ services:
       timeout: 3s
       retries: 6
 
+  worker-migrate:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+      target: migrate
+    environment: &worker-environment
+      DATABASE_URL: postgres://scaffold:${POSTGRES_PASSWORD}@postgres:5432/scaffold
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: apps/worker/Dockerfile
+      target: worker
+    restart: unless-stopped
+    environment: *worker-environment
+    # The time that a running job has to finish. After it, Docker kills the
+    # process and the job runs again.
+    stop_grace_period: 1m
+    depends_on:
+      worker-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO",
+          "/dev/null",
+          "http://127.0.0.1:3001/health/ready",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
 networks:
   # Between `web` and the API, with a fixed range so that `web` has a fixed
   # address. The others come from `ip_range`, which leaves that one free.
@@ -98,3 +159,4 @@ networks:
 
 volumes:
   postgres-data:
+  redis-data:

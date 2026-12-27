@@ -17,18 +17,20 @@ get wrong.
 
 ## Where a change goes
 
-| Path                         | What it is                                                         |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `apps/api`                   | NestJS API, DDD and CQRS ([README](apps/api/README.md))            |
-| `apps/web`                   | React single page application ([README](apps/web/README.md))       |
-| `packages/eslint-config`     | The lint rules that the apps extend                                |
-| `packages/typescript-config` | The `tsconfig.json` files that the apps extend                     |
-| `infra`                      | Deployment, one folder for each target ([README](infra/README.md)) |
+| Path                         | What it is                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `apps/api`                   | NestJS API, DDD and CQRS ([README](apps/api/README.md))                          |
+| `apps/web`                   | React single page application ([README](apps/web/README.md))                     |
+| `apps/worker`                | NestJS worker, scheduled tasks and jobs ([README](apps/worker/README.md))        |
+| `packages/eslint-config`     | The lint rules that the apps extend                                              |
+| `packages/nest-scripts`      | The `dev` command of the NestJS apps ([README](packages/nest-scripts/README.md)) |
+| `packages/typescript-config` | The `tsconfig.json` files that the apps extend                                   |
+| `infra`                      | Deployment, one folder for each target ([README](infra/README.md))               |
 
 The apps are split by business context, in `src/contexts/<name>/`. `src/core/` is
 the technical setup of the app, and never has business rules.
 
-In the API, each layer of a context has one job:
+In the API and the worker, each layer of a context has one job:
 
 | Layer             | A change goes here when it is                     | It may import           |
 | ----------------- | ------------------------------------------------- | ----------------------- |
@@ -76,6 +78,9 @@ pnpm --filter @repo/api db:migrate
 pnpm --filter @repo/api test:e2e
 ```
 
+The ones of the worker also need Redis: see
+[its commands](apps/worker/README.md#commands).
+
 A change is done when `check` and `test` pass, and the end-to-end tests too when
 they apply. CI runs the three.
 
@@ -85,6 +90,8 @@ they apply. CI runs the three.
   [the web app](apps/web/README.md#add-a-context).
 - **Change an entity:** [create its migration](apps/api/README.md#migrations) in
   the same change.
+- **Add a scheduled task or a job:** in
+  [the worker](apps/worker/README.md#add-a-scheduled-task).
 - **Remove a transport:** [the files and lines of each one](apps/api/README.md#remove-a-transport).
 - **Add an environment variable to the API:** read it in `src/core/config/`, and
   add it to `passThroughEnv` in `apps/api/turbo.json`, or `pnpm dev` does not
@@ -96,6 +103,8 @@ they apply. CI runs the three.
 - **Fix what the lint reports, do not silence it.** No `eslint-disable`, no rule
   turned off or lowered to a warning, and no `@ts-ignore`. If a rule seems wrong
   for the case, stop and ask.
+- **The API and the worker share a database**, and each one owns its tables and its
+  migrations. Neither writes the tables of the other.
 - **Never edit or delete a migration that was already applied**, and count the
   ones in `main` as applied. Fix it with a new one. Do not edit the schema
   snapshot by hand.

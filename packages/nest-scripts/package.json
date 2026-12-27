@@ -1,0 +1,19 @@
+{
+  "name": "@repo/nest-scripts",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "nest-dev": "./src/dev.mjs",
+    "check-dist-aliases": "./src/check-dist-aliases.mjs"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "test": "node --test src/"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "eslint": "10.17.0",
+    "globals": "17.12.0"
+  }
+}
