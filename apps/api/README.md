@@ -34,10 +34,11 @@ pnpm --filter @repo/api start
 The app reads them from the process environment and fails at startup when one is
 missing or invalid.
 
-| Variable       | Required | Meaning                              |
-| -------------- | -------- | ------------------------------------ |
-| `DATABASE_URL` | yes      | `postgres://` or `postgresql://` URL |
-| `PORT`         | no       | Listening port, `3000` by default    |
+| Variable       | Required | Meaning                                                                        |
+| -------------- | -------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL` | yes      | `postgres://` or `postgresql://` URL                                           |
+| `PORT`         | no       | Listening port, `3000` by default                                              |
+| `RATE_LIMIT`   | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default |
 
 The compose file starts a local PostgreSQL with throwaway credentials, reachable
 only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
@@ -103,6 +104,52 @@ answers 503 when the database does not.
 Notes can be filtered and sorted by `title` (`eq`, `neq`, `in`, `contains`) and
 `createdAt` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`). Pages hold 20 notes by
 default and 100 at most.
+
+### Rate limit
+
+Each client can send 100 requests per minute, or what `RATE_LIMIT` says. It has
+one count for REST, GraphQL, MCP and tRPC together. Over the limit, every
+transport answers 429 with problem details, and `Retry-After` has the seconds to
+wait. The minute starts with the first request of the client. `/health` has no
+limit.
+
+A client is an IP address, so the people who share one, as in an office, also
+share its limit.
+
+#### Behind a proxy
+
+The app trusts no proxy, so it ignores `X-Forwarded-For`: otherwise a client
+could make one up in each request and avoid the limit. But behind a proxy every
+client then has the address of the proxy, and **all of them share one limit**.
+If you have one, trust its address in `main.ts`:
+
+```ts
+import type { NestExpressApplication } from "@nestjs/platform-express";
+
+const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  bufferLogs: true,
+});
+app.set("trust proxy", "10.0.0.5");
+```
+
+List only the addresses of your proxies, or their network, such as `10.0.0.0/8`.
+Never use `true`: it believes what the client writes.
+
+#### With several replicas
+
+The counts live in the memory of each replica, so the app needs no Redis. With
+three replicas, a client can send up to three times the limit. To share the
+counts, run `pnpm --filter @repo/api add ioredis` and pass the connection in
+`app.module.ts`:
+
+```ts
+RateLimitModule.forRoot({
+  // ...
+  redis: { host: "redis", port: 6379, keyPrefix: "api:" },
+}),
+```
+
+If that Redis goes down, each replica counts in its memory until it is back.
 
 ### Security headers and CORS
 
@@ -201,9 +248,9 @@ send the ones created while a client was disconnected: load the list again after
 a reconnection.
 
 `TrpcModule.forRoot` in `app.module.ts` sets the limits: 10 calls in one batch
-(over it, none runs) and 5 open subscriptions for each IP address. Behind a
-proxy that the app does not trust, every client has the address of the proxy and
-shares those 5 ([#81](https://github.com/JSisques/scaffold/issues/81)).
+(over it, none runs) and 5 open subscriptions for each IP address, which every
+client shares [behind a proxy](#behind-a-proxy) that the app does not trust. A
+batch counts as one request for the [rate limit](#rate-limit).
 
 The web app takes the types from here, with nothing to generate. The build
 compiles `src/app-router.constants.ts`, and the package exports only the type of
@@ -313,8 +360,9 @@ rejects `../`.
   the `test/notes-trpc*.e2e-spec.ts` files, `execArgv` in `vitest.config.mts` and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 
-In `test/security-headers.e2e-spec.ts`, delete the cases of that transport too.
-Then remove the dependencies nothing else imports from `package.json`.
+In `test/security-headers.e2e-spec.ts` and `test/rate-limit.e2e-spec.ts`, delete
+the cases of that transport too. Then remove the dependencies nothing else
+imports from `package.json`.
 
 ## Remove the example
 
