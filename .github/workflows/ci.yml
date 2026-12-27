@@ -46,6 +46,14 @@ jobs:
           pnpm --filter @repo/api db:migrate
           pnpm --filter @repo/worker db:migrate
 
+      - name: Apply them in the other order
+        env:
+          DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold_reverse
+        run: |
+          docker compose -f apps/api/docker-compose.yml exec -T postgres createdb -U scaffold scaffold_reverse
+          pnpm --filter @repo/worker db:migrate
+          pnpm --filter @repo/api db:migrate
+
       # After the migrations, to see that none of them changed a snapshot.
       - name: Every entity change has its migration
         run: |

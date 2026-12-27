@@ -1,6 +1,9 @@
 // The e2e suite runs against the docker-compose services unless told otherwise.
-// Database 15 of Redis, so that it does not take the jobs of `pnpm dev`.
 process.env["DATABASE_URL"] ||=
   "postgres://scaffold:scaffold@localhost:5432/scaffold";
-process.env["REDIS_URL"] ||= "redis://localhost:6379/15";
+// Always database 15 of Redis: the suite deletes queues, and the default one has
+// the jobs of `pnpm dev`.
+const redisUrl = new URL(process.env["REDIS_URL"] || "redis://localhost:6379");
+redisUrl.pathname = "/15";
+process.env["REDIS_URL"] = redisUrl.href;
 delete process.env["WORKER_PORT"];

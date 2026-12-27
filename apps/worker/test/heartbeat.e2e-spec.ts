@@ -35,6 +35,9 @@ describe("Heartbeat (e2e)", () => {
       { key: QUEUE, pattern: "* * * * *" },
     ]);
     await expect(queue.getGlobalConcurrency()).resolves.toBe(1);
+    await expect(queue.getDelayed()).resolves.toMatchObject([
+      { opts: { attempts: 3, backoff: { type: "exponential", delay: 1_000 } } },
+    ]);
   });
 
   it("stores one row for a run, also when it is delivered twice", async () => {

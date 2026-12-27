@@ -56,7 +56,7 @@ pnpm --filter @repo/worker test:e2e     # the real app against PostgreSQL and Re
 ```
 
 `test:e2e` needs the migrations applied. Without variables it uses the compose
-services, with the Redis database 15, so that it does not take the jobs of
+services. It always uses the Redis database 15, so that it does not take the jobs of
 `pnpm dev`.
 
 ## How a job runs
@@ -74,7 +74,8 @@ services, with the Redis database 15, so that it does not take the jobs of
   100 finished jobs and 1000 failed ones of each queue.
 - **On SIGTERM** the app takes no more jobs and waits for the running ones.
   `infra/compose` gives it one minute; if your jobs are longer, raise
-  `stop_grace_period`. A job that is cut runs again in another replica.
+  `stop_grace_period`. A job that is cut runs again in another replica, and the
+  log has "Job stalled". If it is cut a second time, it goes to the failed jobs.
 
 A task that keeps the CPU busy for more than 30 seconds without an `await` does not
 renew its lock, and another replica starts it again: split it.

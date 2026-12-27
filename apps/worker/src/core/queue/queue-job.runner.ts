@@ -97,6 +97,13 @@ export class QueueJobRunner implements OnModuleDestroy {
       removeOnFail: { count: 1_000 },
     });
     worker.on("error", (error) => this.logError(name, error));
+    // Its replica stopped in the middle, so nothing else logs it.
+    worker.on("stalled", (jobId) =>
+      this.logger.log("warn", "Job stalled", {
+        job: name,
+        id: jobUuid(name, jobId),
+      }),
+    );
     this.workers.push(worker);
   }
 
