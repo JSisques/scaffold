@@ -3,5 +3,13 @@
   "compilerOptions": {
     "rootDir": "./src"
   },
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+  "exclude": [
+    "node_modules",
+    "test",
+    "dist",
+    "**/*spec.ts",
+    "**/*.seed.ts",
+    "src/core/seed",
+    "src/seed.ts"
+  ]
 }
