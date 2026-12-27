@@ -7,7 +7,6 @@ import type { z } from "zod";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
 import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
 import { MAX_PAGE_SIZE } from "@/core/pagination/max-page-size.constants";
-import { NOTE_FIELD_TYPES } from "@/contexts/notes/application/constants/note-field-types/note-field-types.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import type { NoteCreatedRestResponseDto } from "@/contexts/notes/transport/rest/dtos/note-created-rest-response/note-created-rest.response.dto";
@@ -37,7 +36,6 @@ export class NoteController {
   async find(
     @QueryCriteria({
       fields: new FilterFieldRegistry(NOTE_FILTER_FIELDS),
-      fieldTypes: NOTE_FIELD_TYPES,
       defaultPageSize: DEFAULT_PAGE_SIZE,
       maxPageSize: MAX_PAGE_SIZE,
     })

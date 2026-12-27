@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   Criteria,
+  type IFilter,
   InvalidFilterFieldException,
   PaginatedResult,
 } from "@jsisques/ddd-kit/domain";
@@ -34,6 +35,24 @@ describe("NoteFindByCriteriaHandler", () => {
     await find(new Criteria({ pagination: { page: 2, pageSize: 100 } }));
 
     expect(asked[0]!.pagination).toEqual({ page: 2, pageSize: 100 });
+  });
+
+  it.each([
+    ["title", ["eq", "neq", "in", "contains"]],
+    ["createdAt", ["eq", "neq", "gt", "gte", "lt", "lte"]],
+  ] as const)("accepts %s with %j", async (field, operators) => {
+    const filters = operators.map(
+      (operator) =>
+        ({
+          field,
+          operator,
+          value: operator === "in" ? ["a"] : "a",
+        }) as IFilter,
+    );
+
+    await find(new Criteria({ filters }));
+
+    expect(asked[0]!.filters).toEqual(filters);
   });
 
   it.each([
