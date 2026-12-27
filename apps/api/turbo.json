@@ -12,6 +12,7 @@
         "OTEL_*",
         "PORT",
         "RATE_LIMIT",
+        "REDIS_URL",
         "TRUST_PROXY"
       ]
     }

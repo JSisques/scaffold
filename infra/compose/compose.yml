@@ -18,6 +18,27 @@ services:
       timeout: 3s
       retries: 12
 
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # It writes the messages to disk, and without memory it fails instead of
+    # deleting them.
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   migrate:
     build:
       context: ../..
@@ -37,6 +58,7 @@ services:
     restart: unless-stopped
     environment:
       <<: *api-environment
+      REDIS_URL: redis://redis:6379
       # Empty uses the default of the API.
       RATE_LIMIT: ${RATE_LIMIT:-}
       # Empty turns the metrics off.
@@ -54,6 +76,9 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      # Not healthy: the API works with Redis down.
+      redis:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -98,3 +123,4 @@ networks:
 
 volumes:
   postgres-data:
+  redis-data:

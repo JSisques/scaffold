@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { IntegrationEvent, IOutbox } from "@jsisques/ddd-kit/application";
 import {
   type DomainEvent,
   InvalidStringException,
 } from "@jsisques/ddd-kit/domain";
 import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
 import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
+import { noteCreatedContract } from "@/contexts/notes/application/integration-events/note-created/note-created.integration-event";
 import { NoteBuilderFactory } from "@/contexts/notes/domain/builders/note/note-builder.factory";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
@@ -16,9 +18,12 @@ describe("NoteCreateHandler", () => {
   const saved: NoteAggregate[] = [];
   const savedEvents: DomainEvent[] = [];
   const now = new Date("2026-01-02T03:04:05.000Z");
+  const appended: IntegrationEvent[] = [];
+  const calls: string[] = [];
   const handler = new NoteCreateHandler(
     {
       save: async (note: NoteAggregate) => {
+        calls.push("save");
         saved.push(note);
         savedEvents.push(...note.peekDomainEvents());
       },
@@ -26,11 +31,19 @@ describe("NoteCreateHandler", () => {
     },
     new NoteBuilderFactory(),
     new FixedClock(now),
+    {
+      append: async (event: IntegrationEvent) => {
+        calls.push("append");
+        appended.push(event);
+      },
+    } as IOutbox,
   );
 
   beforeEach(() => {
     saved.length = 0;
     savedEvents.length = 0;
+    appended.length = 0;
+    calls.length = 0;
   });
 
   it("saves a new note dated by the clock and returns its id", async () => {
@@ -44,6 +57,28 @@ describe("NoteCreateHandler", () => {
     expect(saved[0]!.content.value).toBe("content");
     expect(saved[0]!.createdAt.value).toEqual(now);
     expect(savedEvents).toEqual([expect.any(NoteCreatedEvent)]);
+  });
+
+  it("appends the integration event, without the content, after the save", async () => {
+    const { id } = await handler.execute(
+      new NoteCreateCommand({ title: "title", content: "content" }),
+    );
+
+    expect(calls).toEqual(["save", "append"]);
+    expect(appended).toHaveLength(1);
+    expect(appended[0]).toMatchObject({
+      name: "note.created",
+      version: 1,
+      occurredAt: now,
+    });
+    expect(appended[0]!.payload).toStrictEqual({
+      noteId: id,
+      title: "title",
+      createdAt: "2026-01-02T03:04:05.000Z",
+    });
+    expect(noteCreatedContract.payload.parse(appended[0]!.payload)).toEqual(
+      appended[0]!.payload,
+    );
   });
 
   it("turns the input into value objects, so an invalid one has no command", () => {

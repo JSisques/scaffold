@@ -8,12 +8,14 @@ Everything needed to deploy the monorepo, one folder per target.
 | [`kubernetes/`](kubernetes/README.md) | A Kubernetes cluster                        | Not implemented |
 | [`aws/`](aws/README.md)               | AWS                                         | Not implemented |
 
-The local development database is not here: it is
+The local development services are not here: PostgreSQL and Redis are in
 [`apps/api/docker-compose.yml`](../apps/api/docker-compose.yml).
 
 ## What every target must provide
 
 - A PostgreSQL database, passed to the API as `DATABASE_URL`.
+- A Redis that keeps its data and has `maxmemory-policy noeviction`, passed to the
+  API as `REDIS_URL`. The API also starts and answers while it is down.
 - The migrations, run to completion before the new API version starts. The API
   never changes the schema itself.
 - `GET /health/live` as the liveness check and `GET /health/ready` as the
@@ -23,7 +25,8 @@ The local development database is not here: it is
 - The address of the proxies in front of the API, as
   [`TRUST_PROXY`](../apps/api/README.md#behind-a-proxy).
 - **No public access to the API or the web app.** They have no authentication yet
-  ([#37](https://github.com/JSisques/scaffold/issues/37)).
+  ([#37](https://github.com/JSisques/scaffold/issues/37)). Nor to PostgreSQL and
+  Redis.
 
 ## Images
 

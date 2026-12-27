@@ -1,7 +1,7 @@
 # Deploy with Docker Compose
 
-Runs PostgreSQL, the migrations, the API and the web app on one server. The
-images are built on that server.
+Runs PostgreSQL, Redis, the migrations, the API and the web app on one server.
+The images are built on that server.
 
 ## Deploy
 
@@ -37,7 +37,8 @@ If a migration fails, the API does not start. See why with
 ## Reach the web app and the API
 
 There is no authentication yet, so they only listen on the server's `127.0.0.1`,
-and PostgreSQL is not published at all. From your computer, open an SSH tunnel:
+and PostgreSQL and Redis are not published at all. From your computer, open an
+SSH tunnel:
 
 ```sh
 ssh -L 8080:localhost:8080 -L 3000:localhost:3000 user@server
@@ -121,8 +122,9 @@ rollback, and going back to an older version does not undo its migrations.
 docker compose -f infra/compose/compose.yml down
 ```
 
-The data stays in the `scaffold_postgres-data` volume. Adding `-v` **deletes the
-database**.
+The data stays in the volumes `scaffold_postgres-data` and `scaffold_redis-data`,
+which has the [messages](../../apps/api/README.md#integration-events) not handled
+yet. Adding `-v` **deletes the database and the messages**.
 
 ## Back up
 

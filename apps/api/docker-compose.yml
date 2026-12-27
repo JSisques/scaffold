@@ -1,4 +1,4 @@
-# Local PostgreSQL for development and `test:e2e`. Throwaway credentials.
+# Local PostgreSQL and Redis for development and `test:e2e`. Throwaway credentials.
 # The `metrics` profile adds Prometheus, and the `traces` one Jaeger.
 name: scaffold-api
 services:
@@ -16,6 +16,19 @@ services:
     healthcheck:
       # Over TCP: during the first start only the socket answers.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scaffold"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    # Without memory it must fail, not delete messages.
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    ports:
+      # Only this machine: it has no password.
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 3s
       retries: 30

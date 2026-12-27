@@ -10,16 +10,19 @@ import {
   ENTITY_MANAGER_MIDDLEWARE,
   UNIT_OF_WORK_MIDDLEWARE,
 } from "@jsisques/nestjs-kit/mikro-orm";
+import { MessagingModule } from "@jsisques/nestjs-kit/messaging";
 import { RateLimitModule } from "@jsisques/nestjs-kit/rate-limit";
 import { TracingModule } from "@jsisques/nestjs-kit/tracing";
 import { TrpcModule } from "@jsisques/nestjs-kit/trpc";
 import { Module } from "@nestjs/common";
 import { APP_ROUTER } from "./app-router.constants";
+import { ActivityModule } from "./contexts/activity/activity.module";
 import { NotesModule } from "./contexts/notes/notes.module";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
 import { resolveMetricsToken } from "./core/config/metrics-token";
 import { resolveRateLimit } from "./core/config/rate-limit";
+import { resolveRedisUrl } from "./core/config/redis-url";
 import { DatabaseModule } from "./core/database/database.module";
 import { RootResolver } from "./core/graphql/root.resolver";
 import { versionNeutral } from "./core/http/version-neutral";
@@ -28,6 +31,8 @@ import { TracingShutdown } from "./core/tracing/tracing-shutdown";
 
 // Without a token there are no metrics: neither the route nor the recording.
 const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
+// Messaging
+const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
 
 @Module({
   imports: [
@@ -76,8 +81,17 @@ const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
         allowAnonymous: true,
       }),
     ),
+    // Messaging
+    MessagingModule.forRoot({
+      connection: { url: redisUrl },
+      // One queue for each application that listens: this one is `api`.
+      relay: { queues: ["api"] },
+      consumer: { queue: "api" },
+    }),
     // Example context
     NotesModule,
+    // Example context that listens to `notes`
+    ActivityModule,
   ],
   providers: [
     ...(TracingSdk.instance ? [TracingShutdown] : []),

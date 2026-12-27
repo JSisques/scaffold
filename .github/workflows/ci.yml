@@ -37,9 +37,10 @@ jobs:
           DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
         run: pnpm --filter @repo/api db:migration:check
 
-      - name: End-to-end tests of the api against PostgreSQL
+      - name: End-to-end tests of the api against PostgreSQL and Redis
         env:
           DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
+          REDIS_URL: redis://localhost:6379
         run: |
           docker compose -f apps/api/docker-compose.yml up -d --wait
           pnpm --filter @repo/api db:migrate

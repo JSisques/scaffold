@@ -3,7 +3,9 @@
 A [NestJS](https://nestjs.com/) API app for the `scaffold` monorepo: a DDD/CQRS
 base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit) and
 [`@jsisques/nestjs-kit`](https://github.com/JSisques/nestjs-kit), with
-PostgreSQL and [MikroORM](https://mikro-orm.io/), served over REST, GraphQL,
+PostgreSQL and [MikroORM](https://mikro-orm.io/), with
+[integration events](#integration-events) over [BullMQ](https://bullmq.io) on
+Redis, served over REST, GraphQL,
 MCP and [tRPC](https://trpc.io/), and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 
@@ -13,8 +15,8 @@ MCP and [tRPC](https://trpc.io/), and linted by
 
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
 NestJS: request context, JSON logs, buses, problem details, health checks,
-persistence, MCP, GraphQL and tRPC. The app only configures those modules, in
-`src/app.module.ts`.
+persistence, messaging, MCP, GraphQL and tRPC. The app only configures those
+modules, in `src/app.module.ts`.
 
 ## Quick start
 
@@ -24,6 +26,7 @@ From the repository root:
 pnpm install
 docker compose -f apps/api/docker-compose.yml up -d --wait
 export DATABASE_URL=postgres://scaffold:scaffold@localhost:5432/scaffold
+export REDIS_URL=redis://localhost:6379
 pnpm --filter @repo/api db:migrate
 pnpm --filter @repo/api build
 pnpm --filter @repo/api start
@@ -41,10 +44,11 @@ missing or invalid.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                          |
 | `PORT`                        | no       | Listening port, `3000` by default                                              |
 | `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default |
+| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL, for the [messages](#integration-events)         |
 | `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default |
 
-The compose file starts a local PostgreSQL with throwaway credentials, reachable
-only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
+The compose file starts a local PostgreSQL with throwaway credentials and a local
+Redis with no password, both reachable only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
 
 PostgreSQL cancels any statement of the app that runs for over 30 seconds.
 Migrations have no limit.
@@ -58,11 +62,13 @@ pnpm --filter @repo/api start        # run the built app
 pnpm --filter @repo/api lint         # ESLint (zero warnings allowed)
 pnpm --filter @repo/api check-types  # TypeScript type-check
 pnpm --filter @repo/api test         # script and unit tests, no database
-pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
+pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL and Redis
 ```
 
 `test:e2e` builds the app first and needs the migrations applied. It uses the compose database when
-`DATABASE_URL` is unset, and leaves the rows it creates there.
+`DATABASE_URL` is unset, and leaves the rows it creates there. Likewise, it uses the compose Redis
+when `REDIS_URL` is unset. `test/messaging.e2e-spec.ts` creates and drops a database of its own, so
+the user of `DATABASE_URL` must be able to, and it empties the queue `api` of the Redis database 15.
 
 ## Migrations
 
@@ -102,7 +108,8 @@ HTTP errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
 client's one when it sends a valid one, else a new one.
 
 `GET /health/live` answers 200 while the process runs; `GET /health/ready`
-answers 503 when the database does not.
+answers 503 when the database does not. It does not check Redis: the app
+[works without it](#when-redis-is-down).
 
 Notes can be filtered and sorted by `title` (`eq`, `neq`, `in`, `contains`) and
 `createdAt` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`). Pages hold 20 notes by
@@ -136,10 +143,10 @@ app from there can make up an address.
 
 #### With several replicas
 
-The counts live in the memory of each replica, so the app needs no Redis. With
+The counts live in the memory of each replica, so the limit needs no Redis. With
 three replicas, a client can send up to three times the limit. To share the
-counts, run `pnpm --filter @repo/api add ioredis` and pass the connection in
-`app.module.ts`:
+counts, pass the connection of a Redis in `app.module.ts`. `ioredis` is already
+installed, for the [messages](#integration-events):
 
 ```ts
 RateLimitModule.forRoot({
@@ -284,6 +291,118 @@ Build the api before you check the types of a client. A new router goes in
 `APP_ROUTER`, its key being its name in the client. Build each procedure with
 `trpc` of `@jsisques/nestjs-kit/trpc`.
 
+## Integration events
+
+A **domain event**, such as `NoteCreatedEvent`, is what happened inside a
+context, told in the terms of its model. It changes when the model does, and the
+context that records it is the only one that should know it. An **integration
+event** is what a context promises to the others, and to other applications: a
+name, a version and a payload checked by a schema. It has only what they need:
+`note.created` has no content, since adding a field later is easier than removing
+one.
+
+The example goes from a command of `notes` to a line in `activity`:
+
+```text
+note-create command  saves the note and appends note.created to the outbox,
+                     in one transaction
+relay                reads the outbox and sends each event to the queue `api`
+consumer             takes it, checks the payload with the contract and
+                     dispatches activity-record
+```
+
+The command appends to the `outbox_messages` table, so the note and its event are
+stored together or not at all, and nothing is lost if the process dies or Redis
+is down. The relay and the consumer of
+[nestjs-kit](https://github.com/JSisques/nestjs-kit#messaging) run inside the
+app, set in `MessagingModule.forRoot` in `app.module.ts`. A delivered event
+leaves the outbox.
+
+### Add an event
+
+1. Declare its contract in the context that publishes it, in
+   `application/integration-events/<name>/<name>.integration-event.ts`, as
+   [`note-created`](src/contexts/notes/application/integration-events/note-created/note-created.integration-event.ts).
+   It only imports packages.
+2. In the command, inject `OUTBOX` and append it after you save the aggregate, as
+   `note-create.handler.ts` does. Not in a handler of the domain event: it runs
+   after the commit, and `append` needs the transaction.
+
+### Add a consumer
+
+Put it in the context that reacts, in
+`transport/bullmq/consumers/<name>/<name>.consumer.ts`, mark it with
+`@IntegrationEventHandler(contract)` and list it in the providers of its module.
+It may import the contract of the other context, and nothing else of it. It only
+turns the event into a command, as
+[`note-created.consumer.ts`](src/contexts/activity/transport/bullmq/consumers/note-created/note-created.consumer.ts).
+
+- **The command must be safe to repeat.** Delivery is at least once. The inbox
+  drops an event that it has already seen, but a process that dies after the
+  command and before the inbox records it handles the event again.
+  `activity-record` uses the `eventId` as the id of its row, and saves nothing if
+  it is there.
+- **Events have no order guaranteed.**
+- **One event name has one handler in the app.** A second one stops the start. To
+  do two things, dispatch two commands from it, each one safe to repeat.
+
+### A new version of a contract
+
+Adding an optional field, or one that nobody has to read, keeps the version. For
+a change that breaks who reads it, declare a new contract with the next
+`version`, and give both to the same handler,
+`@IntegrationEventHandler(contractV1, contractV2)`. Deploy the handler first, in
+every replica and application, and only then publish the new version: an event
+with a version that the handler does not have ends in the dead letters. Remove
+the old one when none of its events is left.
+
+### Add another application
+
+This application publishes to the queues of `relay.queues` and listens to the one
+of `consumer.queue`, both `api`. Every event goes to every queue of
+`relay.queues`, so **to send events to another application, add its queue
+there**, such as `relay: { queues: ["api", "billing"] }`, and give that
+application `consumer: { queue: "billing" }` and an inbox in its own database. It
+skips the events that it has no handler for. Applications that share a Redis need
+different queue names.
+
+### Dead letters
+
+An event whose payload does not match its contract, or whose handler fails 3
+times, is stored in the `dead_letter_messages` table with its last error. Nothing
+sends it again, so watch that table. After you fix the cause, replay it from a
+provider or a script of the app, with `DEAD_LETTER_QUEUE` and `MESSAGE_CONSUMER`
+of `@jsisques/nestjs-kit/messaging`:
+
+```ts
+for (const entry of await deadLetters.readAll()) {
+  await consumer.deliver(entry.event);
+  await deadLetters.remove(entry.id);
+}
+```
+
+Keep that order: a failure between the two handles the event twice instead of
+losing it. A payload that does not match the contract fails again: fix the
+contract, or remove the entry.
+
+### When Redis is down
+
+The app starts and keeps answering. The events wait in the outbox, the log says
+`Redis error` once, and they are sent when Redis is back, which can take some
+seconds. Redis must keep its data and have `maxmemory-policy noeviction`: with
+another policy it can delete messages.
+
+### The inbox grows
+
+It has one row for each event handled, and **nothing deletes them: your project
+has to schedule it**. `prune` of `INBOX` deletes the ones processed before a
+date. Keep them for longer than an event can be delivered again:
+
+```ts
+const days = 24 * 60 * 60 * 1000;
+await inbox.prune(new Date(Date.now() - 30 * days));
+```
+
 ## Logs
 
 The app writes one JSON object per line to standard output, through
@@ -425,9 +544,15 @@ src/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
                        view model, repository ports
-      application/     note-create command, note-find-by-criteria query
+      application/     note-create command, note-find-by-criteria query,
+                       note-created integration event
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp, trpc
+    activity/   example context that listens to notes
+      domain/          aggregate and its builder, value object, repository port
+      application/     activity-record command
+      infrastructure/  MikroORM entity, mapper, write repository
+      transport/       bullmq
 test/           end-to-end specs
 ```
 
@@ -490,7 +615,8 @@ rejects `../`.
 ## Remove a transport
 
 - **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
-  with their imports, `test/notes-rest.e2e-spec.ts`,
+  with their imports, `test/messaging.e2e-spec.ts` with `test/redis-proxy.ts`
+  (it creates notes over REST), `test/notes-rest.e2e-spec.ts`,
   `test/notes-traces.e2e-spec.ts` and `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
   `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
@@ -509,12 +635,71 @@ In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts` and
 `test/notes-metrics.e2e-spec.ts`, delete the cases of that transport too. Then
 remove the dependencies nothing else imports from `package.json`.
 
+## Remove messaging
+
+This removes the integration events, Redis and the `activity` context, which only
+exists to receive them. `notes` stays.
+
+1. If the app is already deployed, first let it deliver what is pending:
+   `outbox_messages` and the queue must be empty, and check
+   `dead_letter_messages`. The last step drops those tables.
+2. Delete:
+   - `src/contexts/activity/`
+   - `src/contexts/notes/application/integration-events/`
+   - `src/core/config/redis-url.ts` and `redis-url.spec.ts`
+   - `src/core/database/messaging-entities.constants.ts`
+   - `test/messaging.e2e-spec.ts` and `test/redis-proxy.ts`
+   - `dist/`
+3. In `src/app.module.ts`, delete the `Messaging` lines: the imports of
+   `MessagingModule`, `ActivityModule` and `resolveRedisUrl`, `redisUrl`,
+   `MessagingModule.forRoot` and `ActivityModule` in `imports`.
+4. Take the entities out of MikroORM: in `src/core/database/database.module.ts`,
+   delete the `MESSAGING_ENTITIES` import and the `entities` line. In
+   `src/core/database/mikro-orm.config.ts`, delete its import and
+   `...MESSAGING_ENTITIES` in `entities` and `entitiesTs`.
+5. In `note-create.handler.ts`, delete the `outbox` of the constructor and
+   everything after `save` up to `return`, with the imports
+   `generateIntegrationEvent`, `IOutbox`, `OUTBOX` and `noteCreatedContract`. In
+   `note-create.handler.spec.ts`, delete the `outbox` stub, `appended`, `calls`,
+   the test of the integration event and their imports.
+6. Delete `REDIS_URL` from `eslint.config.mjs`, `turbo.json`, `test/setup-env.ts`
+   and `.github/workflows/ci.yml`, with the `and Redis` of the name of its step.
+7. Delete the `redis` service of `docker-compose.yml` and the `and Redis` of its
+   first comment. In
+   `infra/compose/compose.yml`, delete the `redis` service, `REDIS_URL` and the
+   `redis` entry of `depends_on` of `api`, and the `redis-data` volume. Run `up`
+   with `--remove-orphans`.
+8. Remove the dependencies, then `msgpackr-extract` and its comment from
+   `allowBuilds` in `pnpm-workspace.yaml`. Keep `ioredis` if you share the
+   [rate limit](#with-several-replicas) counts.
+
+   ```sh
+   pnpm --filter @repo/api remove bullmq ioredis
+   ```
+
+9. Create the migration that drops the four tables, and apply it. Do it also in a
+   new project, and never delete or edit a migration that was already applied:
+
+   ```sh
+   pnpm --filter @repo/api db:migration:create
+   pnpm --filter @repo/api db:migrate
+   ```
+
+10. Delete what this README, [`infra/`](../../infra/README.md) and
+    [`infra/compose/`](../../infra/compose/README.md) say about Redis and the
+    integration events. In [With several replicas](#with-several-replicas),
+    `ioredis` has to be added again.
+
 ## Remove the example
 
-1. Delete `src/contexts/notes/` and the `test/notes-*.e2e-spec.ts` files.
-2. Remove the `NotesModule` lines from `app.module.ts`, and `notes` with its
-   import from `src/app-router.constants.ts`.
+1. Delete `src/contexts/notes/`, `src/contexts/activity/`, which listens to it,
+   the `test/notes-*.e2e-spec.ts` files, `test/messaging.e2e-spec.ts` and
+   `test/redis-proxy.ts`.
+2. Remove the `NotesModule` and `ActivityModule` lines from `app.module.ts`, and
+   `notes` with its import from `src/app-router.constants.ts`.
 3. Delete the files in `src/core/database/migrations/` (the migrations and the
-   snapshot) and `dist/`. If they were already applied, drop the `note` table, or
-   recreate the local database with
-   `docker compose -f apps/api/docker-compose.yml down -v`.
+   snapshot) and `dist/`. If they were already applied, recreate the local
+   database with `docker compose -f apps/api/docker-compose.yml down -v`.
+4. Messaging stays, with nothing to send: run
+   `pnpm --filter @repo/api db:migration:create` for its tables. To remove it too,
+   follow [Remove messaging](#remove-messaging).
