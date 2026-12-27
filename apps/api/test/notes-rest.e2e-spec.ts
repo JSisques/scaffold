@@ -15,7 +15,7 @@ describe("Notes over REST (e2e)", () => {
   let app: INestApplication;
   const http = () => request(app.getHttpServer());
   const find = (query: string) =>
-    http().get(`/notes?filter[title][contains]=${run}&${query}`);
+    http().get(`/v1/notes?filter[title][contains]=${run}&${query}`);
   const titles = (body: { items: { title: string }[] }) =>
     body.items.map((note) => note.title.replace(`${run} `, ""));
 
@@ -30,7 +30,7 @@ describe("Notes over REST (e2e)", () => {
   it("creates notes and reads them back", async () => {
     for (const title of ["b", "a", "c"]) {
       const created = await http()
-        .post("/notes")
+        .post("/v1/notes")
         .send({ title: `${run} ${title}`, content: "content" })
         .expect(201);
       expect(created.body).toEqual({ id: expect.any(String) });
@@ -73,7 +73,7 @@ describe("Notes over REST (e2e)", () => {
     ["page=0", "INVALID_REQUEST"],
     ["pageSize=101", "INVALID_REQUEST"],
   ])("answers 400 to %s", async (query, code) => {
-    const response = await http().get(`/notes?${query}`).expect(400);
+    const response = await http().get(`/v1/notes?${query}`).expect(400);
 
     expect(response.headers["content-type"]).toBe(
       "application/problem+json; charset=utf-8",
@@ -88,7 +88,7 @@ describe("Notes over REST (e2e)", () => {
     ["filter[createdAt][lt]", "%2B010000-01-01", "NOT_A_DATE"],
   ])("names the wrong filter in %s=%s", async (parameter, value, code) => {
     const response = await http()
-      .get(`/notes?${parameter}=${value}`)
+      .get(`/v1/notes?${parameter}=${value}`)
       .expect(400);
 
     expect(response.body).toMatchObject({
@@ -104,7 +104,7 @@ describe("Notes over REST (e2e)", () => {
     [{ title: "a", content: "a\0b" }, "INVALID_STRING"],
     [{ title: "a" }, "INVALID_REQUEST"],
   ])("answers 400 to the body %j", async (body, code) => {
-    const response = await http().post("/notes").send(body).expect(400);
+    const response = await http().post("/v1/notes").send(body).expect(400);
 
     expect(response.body).toMatchObject({ status: 400, code });
   });
@@ -114,7 +114,7 @@ describe("Notes over REST (e2e)", () => {
     [JSON.stringify({ title: "a".repeat(200_000) }), 413],
   ])("answers a body it cannot read (%#) with %i", async (body, status) => {
     const response = await http()
-      .post("/notes")
+      .post("/v1/notes")
       .set("content-type", "application/json")
       .send(body)
       .expect(status);
@@ -137,7 +137,7 @@ describe("Notes over REST (e2e)", () => {
       new Error("password=secret"),
     );
 
-    const response = await http().get("/notes").expect(500);
+    const response = await http().get("/v1/notes").expect(500);
 
     expect(response.body).toMatchObject({ code: "INTERNAL_ERROR" });
     expect(response.text).not.toContain("secret");
@@ -149,9 +149,14 @@ describe("Notes over REST (e2e)", () => {
     vi.restoreAllMocks();
   });
 
+  it("answers 404 without the version", async () => {
+    await http().get("/notes").expect(404);
+    await http().post("/notes").send({ title: run, content: "" }).expect(404);
+  });
+
   it("echoes the correlation id", async () => {
     const response = await http()
-      .get("/notes")
+      .get("/v1/notes")
       .set("x-correlation-id", run)
       .expect(200);
 

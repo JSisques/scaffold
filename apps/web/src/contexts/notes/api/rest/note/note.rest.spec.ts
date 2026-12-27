@@ -21,7 +21,7 @@ describe("findNotes", () => {
     );
 
     expect(get).toHaveBeenCalledWith(
-      "/notes?filter[title][contains]=a%20b&sort=-createdAt&page=2&pageSize=20",
+      "/v1/notes?filter[title][contains]=a%20b&sort=-createdAt&page=2&pageSize=20",
       { signal },
     );
     expect(page.page).toBe(2);
@@ -37,7 +37,7 @@ describe("createNote", () => {
       { title: "Hello", content: "World" },
     );
 
-    expect(post).toHaveBeenCalledWith("/notes", {
+    expect(post).toHaveBeenCalledWith("/v1/notes", {
       body: { title: "Hello", content: "World" },
     });
     expect(result).toEqual({ id: "1" });
@@ -59,6 +59,6 @@ describe("the default client", () => {
       new AbortController().signal,
     );
 
-    expect(fetch.mock.calls[0]![0]).toBe("/api/notes?page=1&pageSize=20");
+    expect(fetch.mock.calls[0]![0]).toBe("/api/v1/notes?page=1&pageSize=20");
   });
 });

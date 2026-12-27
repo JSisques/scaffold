@@ -21,6 +21,7 @@ import { resolveMetricsToken } from "./core/config/metrics-token";
 import { resolveRateLimit } from "./core/config/rate-limit";
 import { DatabaseModule } from "./core/database/database.module";
 import { RootResolver } from "./core/graphql/root.resolver";
+import { versionNeutral } from "./core/http/version-neutral";
 
 // Without a token there are no metrics: neither the route nor the recording.
 const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
@@ -54,19 +55,23 @@ const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
       stopOnApplicationShutdown: true,
     }),
     // MCP
-    McpModule.forRoot({
-      server: { name: "api", version: "1.0.0" },
-      // Anyone may call the tools until authentication exists (#37).
-      allowAnonymous: true,
-    }),
+    versionNeutral(
+      McpModule.forRoot({
+        server: { name: "api", version: "1.0.0" },
+        // Anyone may call the tools until authentication exists (#37).
+        allowAnonymous: true,
+      }),
+    ),
     // tRPC
-    TrpcModule.forRoot({
-      routers: APP_ROUTER,
-      maxBatchSize: 10,
-      maxSubscriptions: 5,
-      // Anyone may call the procedures until authentication exists (#37).
-      allowAnonymous: true,
-    }),
+    versionNeutral(
+      TrpcModule.forRoot({
+        routers: APP_ROUTER,
+        maxBatchSize: 10,
+        maxSubscriptions: 5,
+        // Anyone may call the procedures until authentication exists (#37).
+        allowAnonymous: true,
+      }),
+    ),
     // Example context
     NotesModule,
   ],

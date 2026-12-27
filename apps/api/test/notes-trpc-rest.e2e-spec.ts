@@ -55,7 +55,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
     });
     const rest = await http()
       .get(
-        `/notes?filter[title][contains]=${run}&filter[createdAt][gt]=2000-01-01&sort=title&page=2&pageSize=2`,
+        `/v1/notes?filter[title][contains]=${run}&filter[createdAt][gt]=2000-01-01&sort=title&page=2&pageSize=2`,
       )
       .expect(200);
 
@@ -71,7 +71,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
   it("ignores a field that the note does not have, as REST does", async () => {
     const input = { title: `${run} extra`, content: "", other: 1 };
 
-    await http().post("/notes").send(input).expect(201);
+    await http().post("/v1/notes").send(input).expect(201);
     await expect(client.notes.create.mutate(input)).resolves.toEqual({
       id: expect.any(String),
     });
@@ -84,7 +84,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
     [{ title: "a", content: "a\0b" }, "INVALID_STRING"],
     [{ title: "a" }, "INVALID_REQUEST"],
   ])("answers the problem of REST to the input %j", async (input, code) => {
-    const rest = await http().post("/notes").send(input).expect(400);
+    const rest = await http().post("/v1/notes").send(input).expect(400);
     const problem = await problemOf(client.notes.create.mutate(input as never));
 
     expect(problem).toMatchObject({ status: 400, code });
@@ -112,7 +112,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
     ["page=0", { pagination: { page: 0 } }],
     ["pageSize=101", { pagination: { pageSize: 101 } }],
   ] as const)("answers the code of REST to %s", async (query, input) => {
-    const rest = await http().get(`/notes?${query}`).expect(400);
+    const rest = await http().get(`/v1/notes?${query}`).expect(400);
     const problem = await problemOf(
       client.notes.findByCriteria.query(input as never),
     );
@@ -137,7 +137,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
           .send(body)
           .expect(status);
 
-      const rest = await send("/notes");
+      const rest = await send("/v1/notes");
       const trpc = await send("/trpc/notes.create");
 
       expect(trpc.headers["content-type"]).toBe(rest.headers["content-type"]);
@@ -154,7 +154,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
     });
     await vi.waitFor(() => expect(events.listenerCount("created")).toBe(1));
 
-    await http().post("/notes").send({ title, content: "" }).expect(201);
+    await http().post("/v1/notes").send({ title, content: "" }).expect(201);
 
     let received = "";
     for await (const chunk of response.body!.pipeThrough(
