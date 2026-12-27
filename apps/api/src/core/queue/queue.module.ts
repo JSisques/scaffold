@@ -2,6 +2,7 @@ import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { Redis } from "ioredis";
+import { JobPublisher } from "./job-publisher";
 import { REDIS_CONNECTION_TOKEN } from "./redis-connection-token.constants";
 import { resolveRedisUrl } from "./redis-url";
 
@@ -29,8 +30,9 @@ import { resolveRedisUrl } from "./redis-url";
         return connection;
       },
     },
+    JobPublisher,
   ],
-  exports: [REDIS_CONNECTION_TOKEN],
+  exports: [JobPublisher],
 })
 export class QueueModule implements OnApplicationShutdown {
   constructor(

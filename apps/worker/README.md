@@ -190,7 +190,7 @@ src/
       infrastructure/  MikroORM entity, mapper and write repository
       transport/       cron: the scheduled job
     note-reports/  the example of a job of the api
-      application/     note-report-create command, port that counts the notes
+      application/     note-report-create command, assert service, port that counts the notes
       transport/       bullmq: the consumer
 test/           end-to-end specs
 ```

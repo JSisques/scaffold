@@ -78,7 +78,7 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - [x] T1 (S1-S12, S14, S23): the worker app with the heartbeat example, its unit and e2e tests. Route: worker (context backstop).
 - [x] T2 (S3, S11, S13): Compose, Dockerfile, CI and READMEs. Route: inline.
 - [x] T3 (S15-S22): the contract, the api and the worker sides of the note report, tests, CI and READMEs. Route: worker (context backstop).
-- [ ] T4 (L9): the assert service of the note report and the generic publisher of the api. Route: worker (context backstop).
+- [x] T4 (L9): the assert service of the note report and the generic publisher of the api. Route: worker (context backstop).
 
 ## Log
 
@@ -91,3 +91,4 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - L7 (evidence, independent verification): SIGTERM could wait without end when Redis stopped answering. The worker now waits 5 seconds at most once its jobs have finished: a failing e2e test first, and 24 of 24 ends with a paused Redis.
 - L8 (evidence, independent verification): S21 failed with the `dist/` of an earlier build, and the steps of `AGENTS.md` for the e2e of the api missed the contract, Redis and the worker. Both texts corrected and followed in a new clone.
 - L9 (user review of the pull requests, 2026-12-27; decisions): the row that a job delivered again finds is an assert service that throws, and the job takes that exception as done (heartbeat and note reports); the check of Redis, the queue and the default retries of the api go to a generic service of `core/queue`; the queues get an issue in nestjs-kit and its tracking issue here. The `scripts/` folder is still to be decided.
+- L10 (evidence): T4. Unit tests: api 169, worker 74. e2e: api 151, worker 21. Issues opened: JSisques/nestjs-kit#102 and #128.

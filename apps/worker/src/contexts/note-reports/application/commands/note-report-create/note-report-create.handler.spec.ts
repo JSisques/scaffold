@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvalidUuidException } from "@jsisques/ddd-kit/domain";
 import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
 import type { NoteReportAggregate } from "@/contexts/note-reports/domain/aggregates/note-report/note-report.aggregate";
+import { AssertNoteReportNotExistsService } from "@/contexts/note-reports/application/services/write/assert-note-report-not-exists/assert-note-report-not-exists.service";
 import { NoteReportBuilderFactory } from "@/contexts/note-reports/domain/builders/note-report/note-report-builder.factory";
+import { NoteReportAlreadyExistsException } from "@/contexts/note-reports/domain/exceptions/note-report-already-exists/note-report-already-exists.exception";
+import type { INoteReportWriteRepository } from "@/contexts/note-reports/domain/repositories/note-report-write/note-report-write.repository";
 import { NoteReportCreateCommand } from "./note-report-create.command";
 import { NoteReportCreateHandler } from "./note-report-create.handler";
 
@@ -13,15 +16,17 @@ describe("NoteReportCreateHandler", () => {
   const saved: NoteReportAggregate[] = [];
   const now = new Date("2026-01-02T04:00:00.000Z");
   const countCreatedUntil = vi.fn().mockResolvedValue(7);
-  const handler = new NoteReportCreateHandler(
-    { countCreatedUntil },
-    {
-      save: async (report: NoteReportAggregate) => {
-        saved.push(report);
-      },
-      findById: async (wanted) =>
-        saved.find((report) => report.id.equals(wanted)) ?? null,
+  const repository: INoteReportWriteRepository = {
+    save: async (report) => {
+      saved.push(report);
     },
+    findById: async (wanted) =>
+      saved.find((report) => report.id.equals(wanted)) ?? null,
+  };
+  const handler = new NoteReportCreateHandler(
+    new AssertNoteReportNotExistsService(repository),
+    { countCreatedUntil },
+    repository,
     new NoteReportBuilderFactory(),
     new FixedClock(now),
   );
@@ -43,12 +48,12 @@ describe("NoteReportCreateHandler", () => {
     ]);
   });
 
-  it("saves nothing when the report exists", async () => {
+  it("rejects a report that exists, without counting or saving", async () => {
     await handler.execute(new NoteReportCreateCommand({ id, requestedAt }));
 
     await expect(
       handler.execute(new NoteReportCreateCommand({ id, requestedAt })),
-    ).resolves.toEqual({ id });
+    ).rejects.toThrow(NoteReportAlreadyExistsException);
     expect(saved).toHaveLength(1);
     expect(countCreatedUntil).toHaveBeenCalledOnce();
   });

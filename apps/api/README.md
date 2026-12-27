@@ -346,9 +346,12 @@ check it.
 
 The queue, the name of the job and the schema of its data are in
 [`@repo/contracts`](../../packages/contracts/), which both apps import. A command
-asks for the job through a port of `application/`, and its BullMQ adapter is in
-`infrastructure/messaging/bullmq/`. To add another job, follow
-`src/contexts/note-reports/` and, in the worker,
+asks for the job through a port of `application/`, and its adapter, in
+`infrastructure/messaging/bullmq/`, only turns it into the data of the contract.
+`JobPublisher` of `src/core/queue/` enqueues it, with 3 attempts, and is what
+answers 503. To add another job, follow
+`src/contexts/note-reports/` (import `QueueModule` in your module, and map
+`QueueUnavailableException` to 503) and, in the worker,
 [its consumer](../worker/README.md#add-a-job-that-something-else-enqueues).
 
 ### A job or an integration event

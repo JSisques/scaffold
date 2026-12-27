@@ -3,6 +3,7 @@ import type { ICommandBus } from "@jsisques/ddd-kit/application";
 import { NOTE_REPORT_JOB } from "@repo/contracts/note-report";
 import { UnrecoverableError } from "bullmq";
 import { NoteReportCreateCommand } from "@/contexts/note-reports/application/commands/note-report-create/note-report-create.command";
+import { NoteReportAlreadyExistsException } from "@/contexts/note-reports/domain/exceptions/note-report-already-exists/note-report-already-exists.exception";
 import { WORKER_NAME } from "@/core/worker/worker-name.constants";
 import { NoteReportConsumer } from "./note-report.consumer";
 
@@ -27,6 +28,16 @@ describe("NoteReportConsumer", () => {
     expect(command).toBeInstanceOf(NoteReportCreateCommand);
     expect(command.noteReportId.value).toBe(id);
     expect(command.requestedAt.value).toEqual(new Date(requestedAt));
+  });
+
+  it("is done when the job already has its report, and fails for the rest", async () => {
+    dispatch
+      .mockRejectedValueOnce(new NoteReportAlreadyExistsException({ id }))
+      .mockRejectedValueOnce(new Error("boom"));
+    const job = { id, data: { requestedAt } };
+
+    await expect(consumer.run(job)).resolves.toBeUndefined();
+    await expect(consumer.run(job)).rejects.toThrow("boom");
   });
 
   it.each([undefined, {}, { requestedAt: "yesterday" }, { requestedAt: 1 }])(

@@ -2,6 +2,7 @@ import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { NoteReportCreateHandler } from "./application/commands/note-report-create/note-report-create.handler";
 import { NOTE_COUNTER_PORT_TOKEN } from "./application/ports/note-counter/note-counter.port";
+import { AssertNoteReportNotExistsService } from "./application/services/write/assert-note-report-not-exists/assert-note-report-not-exists.service";
 import {
   NOTE_REPORT_BUILDER_FACTORY_TOKEN,
   NoteReportBuilderFactory,
@@ -17,6 +18,7 @@ import { NoteReportConsumer } from "./transport/bullmq/consumers/note-report/not
 @Module({
   imports: [MikroOrmModule.forFeature([NoteEntity, NoteReportEntity])],
   providers: [
+    AssertNoteReportNotExistsService,
     NoteReportCreateHandler,
     {
       provide: NOTE_REPORT_BUILDER_FACTORY_TOKEN,
