@@ -9,6 +9,7 @@
       "passThroughEnv": [
         "DATABASE_URL",
         "METRICS_TOKEN",
+        "OTEL_*",
         "PORT",
         "RATE_LIMIT",
         "TRUST_PROXY"
