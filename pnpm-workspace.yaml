@@ -17,7 +17,9 @@ minimumReleaseAgeExclude:
   - "@jsisques/ui-kit@0.2.0"
 # Dependencies whose install scripts are reviewed. @apollo/protobufjs is listed
 # as false: its postinstall is not needed. Neither is the one of esbuild, which
-# only checks the binary that its optional dependency installs.
+# only checks the binary that its optional dependency installs, nor the one of
+# protobufjs, which only warns about its version range.
 allowBuilds:
   "@apollo/protobufjs": false
   esbuild: false
+  protobufjs: false
