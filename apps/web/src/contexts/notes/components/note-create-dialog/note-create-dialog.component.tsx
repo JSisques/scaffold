@@ -8,6 +8,7 @@ import {
   DialogTrigger,
   Field,
   Input,
+  Textarea,
 } from "@jsisques/ui-kit";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -64,10 +65,8 @@ function NoteCreateForm({ onCreated }: { onCreated: () => void }) {
         label={t("notes.noteCreate.fields.content")}
         error={errors.content?.message}
       >
-        {/* ui-kit has no textarea: its `Input` renders one, with the same look. */}
-        <Input
-          render={<textarea rows={5} />}
-          className="h-auto py-2"
+        <Textarea
+          rows={5}
           {...form.register("content", {
             maxLength: maxLength(CONTENT_MAX_LENGTH),
           })}
