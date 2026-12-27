@@ -37,6 +37,8 @@ services:
     restart: unless-stopped
     environment:
       <<: *api-environment
+      # Empty uses the default of the API.
+      RATE_LIMIT: ${RATE_LIMIT:-}
       # Empty turns the metrics off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
     # Loopback only: the API has no authentication yet.

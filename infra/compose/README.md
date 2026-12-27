@@ -42,6 +42,12 @@ and PostgreSQL is not published at all. From your computer, open an SSH tunnel:
 ssh -L 3000:localhost:3000 user@server
 ```
 
+The API limits the requests of each IP address, but here all of them come from
+the Docker network, so **everyone shares one limit**. To change it, set
+`RATE_LIMIT`, in requests per minute, in `infra/compose/.env` and run the `up`
+command again. If you put a reverse proxy in front, see
+[Behind a proxy](../../apps/api/README.md#behind-a-proxy).
+
 ## Metrics
 
 They are off. To turn them on, add a token to `infra/compose/.env` and start the
