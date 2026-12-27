@@ -72,7 +72,7 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 
 - [x] T1 (S1-S12, S14, S23): the worker app with the heartbeat example, its unit and e2e tests. Route: worker (context backstop).
 - [x] T2 (S3, S11, S13): Compose, Dockerfile, CI and READMEs. Route: inline.
-- [ ] T3 (S15-S22): the contract, the api and the worker sides of the note report, tests, CI and READMEs. Route: inline.
+- [x] T3 (S15-S22): the contract, the api and the worker sides of the note report, tests, CI and READMEs. Route: worker (context backstop).
 
 ## Log
 
@@ -80,3 +80,5 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - L2 (evidence, 2026-12-27): T1 and T2. Unit tests of the worker 46, e2e 19 (three runs), api 110 and 133. Migrations of both apps in both orders on fresh databases, with no snapshot changed. The images run with `infra/compose`: a row stored on the minute, exit code 0 on stop. In scratch copies, the example and the app were removed as the README says and the checks pass.
 - L3 (decision, after the native review, approved with advisory findings): fixed the log of a job whose replica stops, the attempts without a test, `test:e2e` on the Redis of development and the migrations in the other order in CI. Not changed: `upsertJobScheduler` fails, and the process exits, when the next run was already completed and its scheduler no longer exists, which needs someone to delete it by hand; and `PING` has no limit of its own, because the health module stops waiting after 5 seconds (checked with a paused Redis).
 - L4 (evidence): CodeQL rejects the SHA-1 that a UUID v5 needs, so the id of a job is a UUID v8 with SHA-256.
+- L5 (evidence, 2026-12-27): T3. Unit tests: worker 68, api 147. e2e: api 142 (three runs), worker 20. With `infra/compose`, a POST gave 202 and its row; with Redis stopped, 503 in 15 ms, and with Redis paused, in 2 s. S21 done in a scratch copy: check, unit, e2e and migration checks pass, and the api has no Redis left.
+- L6 (decision): lint (DDD-18) does not let a command import a read repository of the domain, so the worker counts the notes through the port `note-counter`, which its read repository implements.

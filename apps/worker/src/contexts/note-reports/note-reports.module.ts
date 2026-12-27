@@ -1,0 +1,35 @@
+import { MikroOrmModule } from "@mikro-orm/nestjs";
+import { Module } from "@nestjs/common";
+import { NoteReportCreateHandler } from "./application/commands/note-report-create/note-report-create.handler";
+import { NOTE_COUNTER_PORT_TOKEN } from "./application/ports/note-counter/note-counter.port";
+import {
+  NOTE_REPORT_BUILDER_FACTORY_TOKEN,
+  NoteReportBuilderFactory,
+} from "./domain/builders/note-report/note-report-builder.factory";
+import { NOTE_REPORT_WRITE_REPOSITORY_TOKEN } from "./domain/repositories/note-report-write/note-report-write.repository";
+import { NoteReportEntity } from "./infrastructure/persistence/mikro-orm/entities/note-report/note-report.entity";
+import { NoteEntity } from "./infrastructure/persistence/mikro-orm/entities/note/note.entity";
+import { NoteReportMapper } from "./infrastructure/persistence/mikro-orm/mappers/note-report/note-report.mapper";
+import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
+import { NoteReportWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-report-write-mikro-orm/note-report-write-mikro-orm.repository";
+import { NoteReportConsumer } from "./transport/bullmq/consumers/note-report/note-report.consumer";
+
+@Module({
+  imports: [MikroOrmModule.forFeature([NoteEntity, NoteReportEntity])],
+  providers: [
+    NoteReportCreateHandler,
+    {
+      provide: NOTE_REPORT_BUILDER_FACTORY_TOKEN,
+      useClass: NoteReportBuilderFactory,
+    },
+    NoteReportMapper,
+    {
+      provide: NOTE_REPORT_WRITE_REPOSITORY_TOKEN,
+      useClass: NoteReportWriteMikroOrmRepository,
+    },
+    { provide: NOTE_COUNTER_PORT_TOKEN, useClass: NoteReadMikroOrmRepository },
+    // BullMQ
+    NoteReportConsumer,
+  ],
+})
+export class NoteReportsModule {}

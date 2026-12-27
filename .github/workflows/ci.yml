@@ -60,6 +60,8 @@ jobs:
           pnpm --filter @repo/api db:migration:check
           pnpm --filter @repo/worker db:migration:check
 
+      # They also need Redis, the migrations of both apps and the worker that
+      # `check` built.
       - name: End-to-end tests of the api
         run: pnpm --filter @repo/api test:e2e
 

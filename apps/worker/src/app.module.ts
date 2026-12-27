@@ -7,6 +7,7 @@ import {
 } from "@jsisques/nestjs-kit/mikro-orm";
 import { Module } from "@nestjs/common";
 import { HeartbeatModule } from "./contexts/heartbeat/heartbeat.module";
+import { NoteReportsModule } from "./contexts/note-reports/note-reports.module";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
 import { DatabaseModule } from "./core/database/database.module";
@@ -28,6 +29,8 @@ import { QueueModule } from "./core/queue/queue.module";
     QueueModule,
     // Example context
     HeartbeatModule,
+    // Jobs of the api
+    NoteReportsModule,
   ],
 })
 export class AppModule {}

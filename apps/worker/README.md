@@ -9,7 +9,8 @@ Redis for the queues and PostgreSQL for the data.
 Schedule -> BullMQ queue -> job -> command -> PostgreSQL
 ```
 
-The example, `heartbeat`, stores one row every minute.
+It has two examples: `heartbeat` stores one row every minute, and `note-reports`
+stores a report that [the api asks for](../api/README.md#jobs).
 
 ## Quick start
 
@@ -21,6 +22,7 @@ docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL
 docker compose -f apps/worker/docker-compose.yml up -d --wait  # Redis
 export DATABASE_URL=postgres://scaffold:scaffold@localhost:5432/scaffold
 export REDIS_URL=redis://localhost:6379
+pnpm --filter @repo/contracts build  # Turborepo does it; `pnpm --filter` does not
 pnpm --filter @repo/worker db:migrate
 pnpm --filter @repo/worker start
 ```
@@ -54,6 +56,9 @@ pnpm --filter @repo/worker check-types  # TypeScript type-check
 pnpm --filter @repo/worker test         # script and unit tests, no services
 pnpm --filter @repo/worker test:e2e     # the real app against PostgreSQL and Redis
 ```
+
+`db:*`, `test:e2e` and the other commands with `pnpm --filter` need
+`pnpm --filter @repo/contracts build` first.
 
 `test:e2e` needs the migrations applied. Without variables it uses the compose
 services. It always uses the Redis database 15, so that it does not take the jobs of
@@ -127,12 +132,19 @@ change the limits in `src/core/database/database.module.ts`.
 ## Add a job that something else enqueues
 
 It is the same class, without `schedule`, in
-`transport/bullmq/consumers/<task>/<task>.consumer.ts`. Its `data` comes from
-outside the app, so check it before you dispatch the command.
+`transport/bullmq/consumers/<task>/<task>.consumer.ts`. The example is
+`note-report.consumer.ts`, whose job [the api asks for](../api/README.md#jobs).
 
-Whoever enqueues it uses a BullMQ `Queue` with the same name and the prefix
-`worker`, and chooses `attempts` and `backoff` there. If the id of the job is a UUID,
-the run gets that same `id`.
+1. Declare the prefix, the queue, the name and the schema of the data in
+   [`@repo/contracts`](../../packages/contracts/), as `note-report.contract.ts`
+   does, with its line in the `exports` of the package. The prefix is the name of
+   the worker.
+2. The data comes from outside the app: check it with `parseJobData` before you
+   dispatch the command. Data that does not match fails the job without retries.
+
+Whoever enqueues it uses a BullMQ `Queue` with that name and prefix, and chooses
+`attempts` and `backoff` there. If the id of the job is a UUID, the run gets that
+same `id`.
 
 ## Read data of the api
 
@@ -153,6 +165,10 @@ It has no table for MikroORM: it cannot be written, and it stays out of the
 migrations. Register it with `MikroOrmModule.forFeature`, like any other. If the api
 changes one of those columns, change it here too.
 
+`note-reports` counts the notes this way. Its command cannot import a `-read`
+repository port of `domain/`, a rule of lint, so the port is in
+`application/ports/`.
+
 ## Migrations
 
 The commands are the ones of the api, `db:migrate`, `db:migration:create` and
@@ -167,11 +183,14 @@ src/
   main.ts, app.module.ts
   core/         config, clock, database, the queues and the name of the worker
   contexts/
-    heartbeat/  the example bounded context
+    heartbeat/  the example of a scheduled task
       domain/          aggregate and its builder, value object, repository port
       application/     heartbeat-record command
       infrastructure/  MikroORM entity, mapper and write repository
       transport/       cron: the scheduled job
+    note-reports/  the example of a job of the api
+      application/     note-report-create command, port that counts the notes
+      transport/       bullmq: the consumer
 test/           end-to-end specs
 ```
 
@@ -199,11 +218,18 @@ docker build -f apps/worker/Dockerfile --target worker -t scaffold-worker .
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and leave
    `"tables": []` in the snapshot. Do not delete the snapshot: without it, MikroORM
    compares with the database, and the next migration would drop the tables of the
-   api.
+   api. If other contexts remain, such as `note-reports`, create their migration
+   again with `db:migration:create`.
 4. If they were already applied, drop the tables `heartbeat` and
    `worker_migrations`.
 
+`note-reports` is the worker side of the jobs of the api: to remove it, follow
+[Remove the jobs](../api/README.md#remove-the-jobs). Its report counts the notes,
+so if you remove the `notes` of the api, the report goes with them.
+
 ## Remove the app
+
+First [remove the jobs](../api/README.md#remove-the-jobs) from the api.
 
 1. Delete `apps/worker/`.
 2. Delete the services `redis`, `worker` and `worker-migrate` and the volume

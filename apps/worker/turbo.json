@@ -5,7 +5,18 @@
     "build": {
       "outputs": ["dist/**"]
     },
+    // The contract that they import is compiled.
+    "check-types": {
+      "dependsOn": ["^build", "^check-types"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "^lint"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
     "dev": {
+      "dependsOn": ["^build"],
       "passThroughEnv": ["DATABASE_URL", "REDIS_URL", "WORKER_PORT"]
     }
   }

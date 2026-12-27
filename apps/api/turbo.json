@@ -5,13 +5,27 @@
     "build": {
       "outputs": ["dist/**"]
     },
+    // Jobs: the contract that the api imports is compiled.
+    "check-types": {
+      "dependsOn": ["^build", "^check-types"]
+    },
+    "lint": {
+      "dependsOn": ["^build", "^lint"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
     "dev": {
+      // Jobs
+      "dependsOn": ["^build"],
       "passThroughEnv": [
         "DATABASE_URL",
         "METRICS_TOKEN",
         "PORT",
         "RATE_LIMIT",
-        "TRUST_PROXY"
+        "TRUST_PROXY",
+        // Jobs
+        "REDIS_URL"
       ]
     }
   }

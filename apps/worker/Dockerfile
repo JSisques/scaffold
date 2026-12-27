@@ -10,7 +10,8 @@ RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
   pnpm install --frozen-lockfile --filter "@repo/worker..." --store-dir /pnpm-store
-RUN pnpm --filter @repo/worker build
+# With the workspace packages that the app imports.
+RUN pnpm --filter "@repo/worker..." build
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
   pnpm --filter @repo/worker deploy --prod --legacy --store-dir /pnpm-store /deploy
 

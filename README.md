@@ -6,6 +6,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 
 ### Packages
 
+- `@repo/contracts`: what the API and the worker share about the jobs that one asks the other for
 - `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `nest` for DDD NestJS apps and `react` for React apps organised by contexts)
 - `@repo/typescript-config`: shared `tsconfig.json`s
 
