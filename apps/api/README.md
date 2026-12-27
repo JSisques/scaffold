@@ -63,7 +63,7 @@ pnpm --filter @repo/api build        # compile to dist/
 pnpm --filter @repo/api start        # run the built app
 pnpm --filter @repo/api lint         # ESLint (zero warnings allowed)
 pnpm --filter @repo/api check-types  # TypeScript type-check
-pnpm --filter @repo/api test         # script and unit tests, no database
+pnpm --filter @repo/api test         # unit tests, no database
 pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
 ```
 

@@ -53,7 +53,7 @@ pnpm --filter @repo/worker build        # compile to dist/
 pnpm --filter @repo/worker start        # run the built app
 pnpm --filter @repo/worker lint         # ESLint (zero warnings allowed)
 pnpm --filter @repo/worker check-types  # TypeScript type-check
-pnpm --filter @repo/worker test         # script and unit tests, no services
+pnpm --filter @repo/worker test         # unit tests, no services
 pnpm --filter @repo/worker test:e2e     # the real app against PostgreSQL and Redis
 ```
 

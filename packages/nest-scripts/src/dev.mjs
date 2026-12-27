@@ -1,4 +1,5 @@
-// Watch-mode dev runner for `pnpm run dev`.
+#!/usr/bin/env node
+// Watch-mode dev runner for the `dev` script of the app that calls it.
 //
 // The Nest CLI is deliberately not used (it pins its own TypeScript ~6,
 // which is incompatible with the workspace TypeScript 7), so this script
@@ -13,7 +14,7 @@ import url from "node:url";
 import fs from "node:fs";
 import { exitCodeFor, isFreshBuild } from "./dev-lib.mjs";
 
-const root = path.join(import.meta.dirname, "..");
+const root = process.cwd();
 const dist = path.join(root, "dist");
 const entry = path.join(dist, "main.js");
 const aliasHook = url.pathToFileURL(
