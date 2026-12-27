@@ -35,7 +35,10 @@ services:
       dockerfile: apps/api/Dockerfile
       target: api
     restart: unless-stopped
-    environment: *api-environment
+    environment:
+      <<: *api-environment
+      # Empty uses the default of the API.
+      RATE_LIMIT: ${RATE_LIMIT:-}
     # Loopback only: the API has no authentication yet.
     ports:
       - "127.0.0.1:3000:3000"

@@ -9,12 +9,14 @@ import {
   ENTITY_MANAGER_MIDDLEWARE,
   UNIT_OF_WORK_MIDDLEWARE,
 } from "@jsisques/nestjs-kit/mikro-orm";
+import { RateLimitModule } from "@jsisques/nestjs-kit/rate-limit";
 import { TrpcModule } from "@jsisques/nestjs-kit/trpc";
 import { Module } from "@nestjs/common";
 import { APP_ROUTER } from "./app-router.constants";
 import { NotesModule } from "./contexts/notes/notes.module";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
+import { resolveRateLimit } from "./core/config/rate-limit";
 import { DatabaseModule } from "./core/database/database.module";
 import { RootResolver } from "./core/graphql/root.resolver";
 
@@ -31,6 +33,11 @@ import { RootResolver } from "./core/graphql/root.resolver";
     }),
     HttpErrorsModule.forRoot(),
     HealthModule.forRoot(),
+    // One count for each client over every transport, in memory.
+    RateLimitModule.forRoot({
+      limit: resolveRateLimit(process.env["RATE_LIMIT"]),
+      windowMs: 60_000,
+    }),
     ClockModule,
     // GraphQL
     GraphqlModule.forRoot({
