@@ -10,11 +10,11 @@ describe("resolveMetricsToken", () => {
     expect(resolveMetricsToken(value)).toBe("s3cret-token");
   });
 
-  it.each(["two words", "line\nbreak", "contraseña"])(
+  it.each(["two words", "line\nbreak", "contraseña", "quo'te"])(
     "rejects %j without echoing it",
     (value) => {
       expect(() => resolveMetricsToken(value)).toThrow(
-        /^Invalid METRICS_TOKEN: expected ASCII characters without spaces$/,
+        /^Invalid METRICS_TOKEN: expected only letters, digits and -._~\+\/=$/,
       );
     },
   );

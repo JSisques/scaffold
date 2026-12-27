@@ -1,7 +1,7 @@
 /**
  * Resolves the token of `/metrics` from the METRICS_TOKEN environment value.
- * Unset or blank values turn the metrics off. A token that no Authorization
- * header can carry fails, with an error that never has it.
+ * Unset or blank values turn the metrics off. Anything that is not a
+ * bearer token (RFC 6750) fails, with an error that never has it.
  */
 export function resolveMetricsToken(
   value: string | undefined,
@@ -10,9 +10,9 @@ export function resolveMetricsToken(
   if (!token) {
     return undefined;
   }
-  if (!/^[\x21-\x7e]+$/.test(token)) {
+  if (!/^[\w.~+/-]+=*$/.test(token)) {
     throw new Error(
-      "Invalid METRICS_TOKEN: expected ASCII characters without spaces",
+      "Invalid METRICS_TOKEN: expected only letters, digits and -._~+/=",
     );
   }
   return token;

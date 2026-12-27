@@ -248,8 +248,8 @@ curl -H "authorization: Bearer $METRICS_TOKEN" http://localhost:3000/metrics
 | `v8js_memory_heap_used`, `nodejs_eventloop_time_total` | Heap in use, in bytes, and seconds of the event loop, active or idle         |
 
 GraphQL, MCP and tRPC have one route each: tell their operations apart by the
-name of the command or query. An error of GraphQL or MCP may answer 200, so look
-for it in `bus_message_total{outcome="error"}`.
+name of the command or query. An error of GraphQL or MCP may answer 200: when a
+command or query fails, it is in `bus_message_total{outcome="error"}`.
 
 No label has ids, tokens or data of the notes. Keep it so in your own metrics,
 which you record by injecting `METRICS` of `@jsisques/nestjs-kit/cqrs`. Without
@@ -284,7 +284,8 @@ histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_durat
 process_memory_usage
 ```
 
-To stop only Prometheus:
+To stop only Prometheus, and also before starting it with another token, because
+it keeps the one it was created with:
 
 ```sh
 docker compose -f apps/api/docker-compose.yml rm -sf prometheus

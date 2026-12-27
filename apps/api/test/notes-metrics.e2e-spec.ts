@@ -9,6 +9,7 @@ const TOKEN = vi.hoisted(
   () => (process.env["METRICS_TOKEN"] = "e2e-metrics-token"),
 );
 
+const UUID = /[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g;
 const title = `metrics-${Date.now()}`;
 const content = `content-of-${title}`;
 
@@ -83,12 +84,17 @@ describe("Metrics of the notes (e2e)", () => {
     expect(metrics).toMatch(/^bus_message_total\{.*NoteFindByCriteriaQuery/m);
   });
 
-  it("has no id, token or data of the notes", () => {
-    const ids = answers.flatMap(
-      (text) => text.match(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g) ?? [],
-    );
+  it("created a note with each transport", () => {
+    const [rest, , , graphql, mcp, trpc] = answers;
 
-    expect(ids.length).toBeGreaterThanOrEqual(4);
+    for (const answer of [rest, graphql, mcp, trpc]) {
+      expect(answer?.match(UUID)).toBeTruthy();
+    }
+  });
+
+  it("has no id, token or data of the notes", () => {
+    const ids = answers.flatMap((text) => text.match(UUID) ?? []);
+
     for (const secret of [...ids, title, content, TOKEN]) {
       expect(metrics).not.toContain(secret);
     }
