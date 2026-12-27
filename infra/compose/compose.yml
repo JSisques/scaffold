@@ -21,13 +21,15 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    # It writes the messages to disk, and without memory it fails instead of
-    # deleting them.
+    # It writes each message to disk before it accepts it, because the API then
+    # deletes its copy. Without memory it fails instead of deleting them.
     command:
       [
         "redis-server",
         "--appendonly",
         "yes",
+        "--appendfsync",
+        "always",
         "--maxmemory-policy",
         "noeviction",
       ]

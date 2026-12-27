@@ -55,7 +55,7 @@ describe("Messaging (e2e)", () => {
     process.env["REDIS_URL"] = proxy.url;
     ({ startApp } = await import("./start-app.js"));
     app = await startApp();
-  });
+  }, 60_000);
 
   afterAll(async () => {
     await app?.close();
@@ -110,6 +110,7 @@ describe("Messaging (e2e)", () => {
 
     await vi.waitFor(async () => {
       expect(await activitiesOf(noteId)).toHaveLength(1);
+      expect(await outboxRows()).toEqual([]);
     }, DEADLINE);
     const [note] = await rows("select * from note where id = ?", [noteId]);
     const [activity] = await activitiesOf(noteId);
@@ -156,6 +157,14 @@ describe("Messaging (e2e)", () => {
     expect(await inbox()).toHaveLength(1);
     expect(await activitiesOf(noteId)).toHaveLength(1);
     expect(await deadLetters()).toEqual([]);
+  });
+
+  it("S4: two events of the same note leave two lines", async () => {
+    const { noteId, event } = await createDeliveredNote("S4 two events");
+
+    await deliver({ ...event, eventId: generateUuidV7() });
+
+    expect(await activitiesOf(noteId)).toHaveLength(2);
   });
 
   it("S5: a payload against the contract ends in the dead letters", async () => {

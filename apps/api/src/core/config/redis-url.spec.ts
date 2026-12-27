@@ -17,12 +17,15 @@ describe("resolveRedisUrl", () => {
     },
   );
 
-  it.each(["localhost:6379", "s3cret", "http://user:s3cret@localhost:6379"])(
-    "rejects %j without echoing it",
-    (value) => {
-      expect(() => resolveRedisUrl(value)).toThrow(
-        /^Invalid REDIS_URL: expected a redis:\/\/ or rediss:\/\/ URL$/,
-      );
-    },
-  );
+  it.each([
+    "localhost:6379",
+    "redis:6379",
+    "redis://",
+    "s3cret",
+    "http://user:s3cret@localhost:6379",
+  ])("rejects %j without echoing it", (value) => {
+    expect(() => resolveRedisUrl(value)).toThrow(
+      /^Invalid REDIS_URL: expected a redis:\/\/ or rediss:\/\/ URL$/,
+    );
+  });
 });

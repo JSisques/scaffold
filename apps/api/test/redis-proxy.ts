@@ -17,11 +17,11 @@ export async function redisProxy(target: string) {
     client.pipe(redis).pipe(client);
   });
   const listen = (port: number) =>
-    new Promise<void>((done) => server.listen(port, done));
+    new Promise<void>((done) => server.listen(port, "127.0.0.1", done));
   await listen(0);
   const { port } = server.address() as AddressInfo;
   const url = new URL(to);
-  url.hostname = "localhost";
+  url.hostname = "127.0.0.1";
   url.port = `${port}`;
   return {
     url: url.href,

@@ -14,8 +14,9 @@ The local development services are not here: PostgreSQL and Redis are in
 ## What every target must provide
 
 - A PostgreSQL database, passed to the API as `DATABASE_URL`.
-- A Redis that keeps its data and has `maxmemory-policy noeviction`, passed to the
-  API as `REDIS_URL`. The API also starts and answers while it is down.
+- A Redis with
+  [the settings that lose no message](../apps/api/README.md#when-redis-is-down),
+  passed to the API as `REDIS_URL`. The API also starts and answers while it is down.
 - The migrations, run to completion before the new API version starts. The API
   never changes the schema itself.
 - `GET /health/live` as the liveness check and `GET /health/ready` as the

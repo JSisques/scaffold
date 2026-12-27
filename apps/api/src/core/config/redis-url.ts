@@ -10,7 +10,12 @@ export function resolveRedisUrl(value: string | undefined): string {
   if (!url) {
     throw new Error("Missing REDIS_URL: set it to a Redis URL");
   }
-  if (!URL.canParse(url) || !REDIS_PROTOCOLS.includes(new URL(url).protocol)) {
+  // `redis:6379` is a URL too, but with no host.
+  if (
+    !URL.canParse(url) ||
+    !REDIS_PROTOCOLS.includes(new URL(url).protocol) ||
+    !new URL(url).hostname
+  ) {
     throw new Error("Invalid REDIS_URL: expected a redis:// or rediss:// URL");
   }
   return url;

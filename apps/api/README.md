@@ -343,6 +343,9 @@ turns the event into a command, as
   `activity-record` uses the `eventId` as the id of its row, and saves nothing if
   it is there.
 - **Events have no order guaranteed.**
+- **Deploy the consumer of a new event in every replica before you publish it.** All
+  of them read the same queue, and one that does not have the handler yet skips the
+  event, which is lost.
 - **One event name has one handler in the app.** A second one stops the start. To
   do two things, dispatch two commands from it, each one safe to repeat.
 
@@ -370,7 +373,9 @@ different queue names.
 
 An event whose payload does not match its contract, or whose handler fails 3
 times, is stored in the `dead_letter_messages` table with its last error. Nothing
-sends it again, so watch that table. After you fix the cause, replay it from a
+sends it again, so watch that table. Watch also the failed jobs of the queue in
+BullMQ: a message that is not an event, or that kills its process more than once,
+stays there. After you fix the cause, replay it from a
 provider or a script of the app, with `DEAD_LETTER_QUEUE` and `MESSAGE_CONSUMER`
 of `@jsisques/nestjs-kit/messaging`:
 
@@ -387,10 +392,16 @@ contract, or remove the entry.
 
 ### When Redis is down
 
-The app starts and keeps answering. The events wait in the outbox, the log says
-`Redis error` once, and they are sent when Redis is back, which can take some
-seconds. Redis must keep its data and have `maxmemory-policy noeviction`: with
-another policy it can delete messages.
+The app starts and keeps answering. The events wait in the outbox, and they are
+sent when Redis is back, which can take some seconds. The log only says
+`Redis error` at the start of the outage, and the same happens with a `REDIS_URL`
+that points to the wrong place, so **watch the age of the oldest row**, in
+`appended_at` of `outbox_messages`.
+
+Redis must have `maxmemory-policy noeviction`: with another policy it can delete
+messages. It must also write each one to disk before it accepts it, with
+`appendonly yes` and `appendfsync always`: a delivered event is no longer in the
+outbox, and with the default it can lose the last second.
 
 ### The inbox grows
 
@@ -642,7 +653,8 @@ exists to receive them. `notes` stays.
 
 1. If the app is already deployed, first let it deliver what is pending:
    `outbox_messages` and the queue must be empty, and check
-   `dead_letter_messages`. The last step drops those tables.
+   `dead_letter_messages`. Step 9 drops those tables, and the old version cannot
+   create notes without them: stop it before you apply that migration.
 2. Delete:
    - `src/contexts/activity/`
    - `src/contexts/notes/application/integration-events/`
