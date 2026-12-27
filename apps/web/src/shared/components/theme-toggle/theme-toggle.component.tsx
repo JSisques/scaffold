@@ -1,14 +1,15 @@
 import { Button } from "@jsisques/ui-kit";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "@/shared/hooks/use-theme/use-theme.hook";
+import { useStore } from "zustand";
+import { theme } from "@/core/theme/theme";
 
 export function ThemeToggle() {
   const { t } = useTranslation();
-  const { theme, toggleTheme } = useTheme();
+  const current = useStore(theme.store, (state) => state.theme);
 
   return (
-    <Button variant="outline" size="sm" onClick={toggleTheme}>
-      {t(theme === "dark" ? "themeToggle.light" : "themeToggle.dark")}
+    <Button variant="outline" size="sm" onClick={theme.toggle}>
+      {t(current === "dark" ? "themeToggle.light" : "themeToggle.dark")}
     </Button>
   );
 }
