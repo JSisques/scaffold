@@ -110,9 +110,13 @@ Set the variables that change in `src/styles.css`, after the imports:
 }
 ```
 
-The [README of ui-kit](https://github.com/JSisques/ui-kit#theme) lists them. The
-first time, the app is dark or light as the system says; then it remembers the
-choice of the user.
+The [README of ui-kit](https://github.com/JSisques/ui-kit#theme) lists them.
+
+`src/core/theme/theme.ts` creates the theme with
+[`/theme` of react-kit](https://github.com/JSisques/react-kit#theme). The app is
+dark or light as the system says, and follows its changes, until the user
+chooses with `ThemeToggle`. The choice is kept in `localStorage` and reaches the
+other tabs.
 
 ## Languages and texts
 
@@ -135,8 +139,8 @@ src/
   main.tsx      builds the dependencies and renders the app
   app.tsx       providers and routes
   i18n.ts       starts the languages and joins the texts
-  core/         dependencies, logger and test providers
-  shared/       components, hooks, the root layout, the theme store and texts
+  core/         dependencies, logger, the theme and test providers
+  shared/       components, hooks, the root layout and texts
   contexts/
     notes/      the example bounded context
       api/             calls to the API (REST and tRPC) and their types

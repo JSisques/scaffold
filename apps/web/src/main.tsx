@@ -4,6 +4,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { ConsoleLogger } from "@/core/logger/console-logger";
+// Applies the theme even if no component reads it.
+import "@/core/theme/theme";
 import "@/i18n";
 import "./styles.css";
 
