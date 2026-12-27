@@ -40,6 +40,7 @@ describe("NoteListScreen", () => {
     renderScreen(async () => page([]));
 
     expect(await screen.findByText("No notes found")).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Title" })).toBeDefined();
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 
