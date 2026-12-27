@@ -9,10 +9,10 @@ describe("jobUuid", () => {
     expect(jobUuid("queue", id)).toBe(id);
   });
 
-  it("derives the same version 5 UUID from the queue and the id", () => {
+  it("derives the same version 8 UUID from the queue and the id", () => {
     const id = jobUuid("queue", "repeat:queue:1");
 
-    expect(new UuidValueObject(id, { version: 5 }).value).toBe(id);
+    expect(new UuidValueObject(id, { version: 8 }).value).toBe(id);
     expect(jobUuid("queue", "repeat:queue:1")).toBe(id);
     expect(jobUuid("other", "repeat:queue:1")).not.toBe(id);
     expect(jobUuid("queue", "repeat:queue:2")).not.toBe(id);
