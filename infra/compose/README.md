@@ -91,6 +91,19 @@ docker compose -f infra/compose/compose.yml up -d --wait
 `GET /metrics` then answers to that bearer token, also only on the server's
 `127.0.0.1`. See [the metrics of the API](../../apps/api/README.md#metrics).
 
+## Traces
+
+They are off. To turn them on, add to `infra/compose/.env` the URL of an
+OpenTelemetry collector that the API can reach, and run the `up` command again:
+
+```sh
+OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example:4318
+```
+
+If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
+`environment` of `api`. See
+[the traces of the API](../../apps/api/README.md#traces).
+
 ## Update
 
 ```sh

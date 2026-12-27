@@ -1,3 +1,4 @@
+import { toPageViewModel } from "@jsisques/ddd-kit/presentation";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -14,8 +15,16 @@ describe("NoteTable", () => {
     const list = {
       requestedCriteria: { filters: [], sorts: [], pagination: null },
       setSorts: vi.fn(),
+      setPage: vi.fn(),
     };
-    render(<NoteTable notes={[note]} list={list as never} />);
+    const query = {
+      data: toPageViewModel({ items: [note], total: 1, page: 1, pageSize: 20 }),
+      error: null,
+      isFetching: false,
+      isPlaceholderData: false,
+      refetch: vi.fn(),
+    };
+    render(<NoteTable list={list as never} query={query} />);
 
     expect(screen.getByRole("cell", { name: "Hello" })).toBeDefined();
     expect(screen.getByRole("cell", { name: "1/2/2026" })).toBeDefined();

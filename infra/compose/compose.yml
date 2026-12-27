@@ -62,6 +62,8 @@ services:
       RATE_LIMIT: ${RATE_LIMIT:-}
       # Empty turns the metrics off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Empty turns the traces off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
     # Loopback only: the API has no authentication yet.

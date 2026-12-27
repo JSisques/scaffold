@@ -11,6 +11,7 @@ import {
   UNIT_OF_WORK_MIDDLEWARE,
 } from "@jsisques/nestjs-kit/mikro-orm";
 import { RateLimitModule } from "@jsisques/nestjs-kit/rate-limit";
+import { TracingModule } from "@jsisques/nestjs-kit/tracing";
 import { TrpcModule } from "@jsisques/nestjs-kit/trpc";
 import { Module } from "@nestjs/common";
 import { APP_ROUTER } from "./app-router.constants";
@@ -22,6 +23,8 @@ import { resolveRateLimit } from "./core/config/rate-limit";
 import { DatabaseModule } from "./core/database/database.module";
 import { RootResolver } from "./core/graphql/root.resolver";
 import { versionNeutral } from "./core/http/version-neutral";
+import { TracingSdk } from "./core/tracing/tracing-sdk";
+import { TracingShutdown } from "./core/tracing/tracing-shutdown";
 
 // Without a token there are no metrics: neither the route nor the recording.
 const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
@@ -40,6 +43,7 @@ const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
     HttpErrorsModule.forRoot(),
     HealthModule.forRoot(),
     ...(metricsToken ? [MetricsModule.forRoot({ token: metricsToken })] : []),
+    ...(TracingSdk.instance ? [TracingModule] : []),
     // One count for each client over every transport, in memory.
     RateLimitModule.forRoot({
       limit: resolveRateLimit(process.env["RATE_LIMIT"]),
@@ -76,6 +80,7 @@ const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
     NotesModule,
   ],
   providers: [
+    ...(TracingSdk.instance ? [TracingShutdown] : []),
     // GraphQL
     RootResolver,
   ],
