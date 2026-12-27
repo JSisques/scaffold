@@ -2,13 +2,16 @@ import "reflect-metadata";
 import { NestPinoLogger } from "@jsisques/nestjs-kit/logging";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { APP_CONFIG_TOKEN } from "./core/config/app-config-token.constants";
 import type { IAppConfig } from "./core/config/load-config";
 import { configureApp } from "./core/http/configure-app";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
   app.useLogger(app.get(NestPinoLogger));
   app.enableShutdownHooks();
   configureApp(app);

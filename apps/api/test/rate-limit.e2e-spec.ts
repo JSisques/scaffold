@@ -94,4 +94,41 @@ describe("Rate limit (e2e)", () => {
       .set("x-forwarded-for", "203.0.113.7")
       .expect(429);
   });
+
+  describe("behind a trusted proxy", () => {
+    let proxied: INestApplication;
+
+    beforeEach(async () => {
+      // The tests call the app from the loopback.
+      vi.stubEnv("TRUST_PROXY", "127.0.0.0/8,::1");
+      proxied = await startApp();
+    });
+
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      await proxied.close();
+    });
+
+    const send = (forwardedFor: string) =>
+      request(proxied.getHttpServer())
+        .get("/missing")
+        .set("x-forwarded-for", forwardedFor);
+
+    it("counts each client apart", async () => {
+      for (let sent = 0; sent < LIMIT; sent++) {
+        await send("203.0.113.7").expect(404);
+      }
+
+      await send("203.0.113.7").expect(429);
+      await send("203.0.113.8").expect(404);
+    });
+
+    it("ignores the address that the client wrote before the proxy", async () => {
+      for (let sent = 0; sent < LIMIT; sent++) {
+        await send(`198.51.100.${sent}, 203.0.113.7`).expect(404);
+      }
+
+      await send("198.51.100.99, 203.0.113.7").expect(429);
+    });
+  });
 });

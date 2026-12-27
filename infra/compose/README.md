@@ -1,7 +1,7 @@
 # Deploy with Docker Compose
 
-Runs PostgreSQL, the migrations and the API on one server. The images are built
-on that server.
+Runs PostgreSQL, the migrations, the API and the web app on one server. The
+images are built on that server.
 
 ## Deploy
 
@@ -28,25 +28,52 @@ server:
 
    ```sh
    curl http://localhost:3000/health/ready
+   curl http://localhost:8080/api/health/ready   # through the web app
    ```
 
 If a migration fails, the API does not start. See why with
 `docker compose -f infra/compose/compose.yml logs migrate`.
 
-## Reach the API
+## Reach the web app and the API
 
-It has no authentication yet, so it only listens on the server's `127.0.0.1`,
+There is no authentication yet, so they only listen on the server's `127.0.0.1`,
 and PostgreSQL is not published at all. From your computer, open an SSH tunnel:
 
 ```sh
-ssh -L 3000:localhost:3000 user@server
+ssh -L 8080:localhost:8080 -L 3000:localhost:3000 user@server
 ```
 
-The API limits the requests of each IP address, but here all of them come from
-the Docker network, so **everyone shares one limit**. To change it, set
+Then open `http://localhost:8080` for the web app. The API is on port 3000.
+
+The API limits the requests of each IP address. The web app tells it the address
+of its client, but everyone who comes through `127.0.0.1`, as with the tunnel,
+has the same one, so **they share one limit**. To change it, set
 `RATE_LIMIT`, in requests per minute, in `infra/compose/.env` and run the `up`
-command again. If you put a reverse proxy in front, see
-[Behind a proxy](../../apps/api/README.md#behind-a-proxy).
+command again.
+
+## The web app
+
+[Its server](../../apps/web/README.md#container-image) answers the files and
+sends `/api` to the API. The API believes the client address that comes from
+`web` and from nobody else, so `web` has a fixed address, `10.213.90.2`. If that
+network is already in use on your server, change it in `compose.yml` in every
+place it appears: `TRUST_PROXY`, `ipv4_address` and the whole `proxy`
+network.
+
+If you put another proxy in front, for HTTPS, tell the web app to trust it, or
+the API gets the address of that proxy. One on this same server comes from
+`10.213.90.1`. In the first block of `apps/web/Caddyfile`, add:
+
+```caddyfile
+servers {
+	trusted_proxies static 10.213.90.1
+	trusted_proxies_strict
+}
+```
+
+To deploy without the web app, delete from `compose.yml` the `web` service, the
+`proxy` network, and `TRUST_PROXY` and `networks` of `api`. Then run the `up`
+command with `--remove-orphans`.
 
 ## Metrics
 
@@ -70,8 +97,9 @@ docker compose -f infra/compose/compose.yml run --rm migrate
 docker compose -f infra/compose/compose.yml up -d --wait
 ```
 
-If `migrate` fails, stop there: the previous API is still running. The last
-command replaces it, which takes it down for a few seconds. There is no automatic
+If `migrate` fails, stop there: the previous version is still running. The last
+command replaces it, which takes it down for a few seconds. Browsers get the new
+web app the next time they load the page. There is no automatic
 rollback, and going back to an older version does not undo its migrations.
 
 ## Stop

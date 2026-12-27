@@ -4,18 +4,26 @@ import { loadConfig } from "./load-config";
 const URL_VALUE = "postgres://user:secret@localhost:5432/db";
 
 describe("loadConfig", () => {
-  it("reads the port and the database url", () => {
-    expect(loadConfig({ PORT: "4000", DATABASE_URL: URL_VALUE })).toEqual({
+  it("reads the port, the database url and the trusted proxies", () => {
+    expect(
+      loadConfig({
+        PORT: "4000",
+        DATABASE_URL: URL_VALUE,
+        TRUST_PROXY: "10.0.0.5",
+      }),
+    ).toEqual({
       port: 4000,
       databaseUrl: URL_VALUE,
+      trustedProxies: ["10.0.0.5"],
     });
   });
 
-  it("defaults the port and accepts the postgresql scheme", () => {
+  it("defaults the port, trusts no proxy and accepts the postgresql scheme", () => {
     const url = "postgresql://localhost/db";
     expect(loadConfig({ DATABASE_URL: url })).toEqual({
       port: 3000,
       databaseUrl: url,
+      trustedProxies: [],
     });
   });
 

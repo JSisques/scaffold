@@ -1,8 +1,15 @@
-import { type INestApplication, VersioningType } from "@nestjs/common";
+import { VersioningType } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import helmet from "helmet";
+import { APP_CONFIG_TOKEN } from "@/core/config/app-config-token.constants";
+import type { IAppConfig } from "@/core/config/load-config";
 
 /** The HTTP setup that `main.ts` and the e2e tests share. */
-export function configureApp(app: INestApplication): void {
+export function configureApp(app: NestExpressApplication): void {
+  // Only they can say the address of the client, in `X-Forwarded-For`.
+  const { trustedProxies } = app.get<IAppConfig>(APP_CONFIG_TOKEN);
+  app.set("trust proxy", trustedProxies);
+
   app.use(helmet());
 
   // REST

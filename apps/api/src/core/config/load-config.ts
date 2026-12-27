@@ -1,8 +1,10 @@
 import { resolvePort } from "./port";
+import { resolveTrustedProxies } from "./trusted-proxies";
 
 export interface IAppConfig {
   port: number;
   databaseUrl: string;
+  trustedProxies: string[];
 }
 
 const DATABASE_PROTOCOLS = ["postgres:", "postgresql:"];
@@ -15,6 +17,7 @@ export function loadConfig(
   env: Record<string, string | undefined>,
 ): IAppConfig {
   const port = resolvePort(env["PORT"]);
+  const trustedProxies = resolveTrustedProxies(env["TRUST_PROXY"]);
   const databaseUrl = env["DATABASE_URL"]?.trim();
   if (!databaseUrl) {
     throw new Error("Missing DATABASE_URL: set it to a PostgreSQL URL");
@@ -27,5 +30,5 @@ export function loadConfig(
       "Invalid DATABASE_URL: expected a postgres:// or postgresql:// URL",
     );
   }
-  return { port, databaseUrl };
+  return { port, databaseUrl, trustedProxies };
 }

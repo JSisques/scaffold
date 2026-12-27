@@ -17,7 +17,15 @@ export default [
       // shared and must not change for a single app, so declare them here.
       "turbo/no-undeclared-env-vars": [
         "warn",
-        { allowList: ["NODE_ENV", "PORT", "DATABASE_URL", "RATE_LIMIT"] },
+        {
+          allowList: [
+            "NODE_ENV",
+            "PORT",
+            "DATABASE_URL",
+            "RATE_LIMIT",
+            "TRUST_PROXY",
+          ],
+        },
       ],
     },
   },
