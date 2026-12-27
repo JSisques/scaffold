@@ -40,6 +40,7 @@ missing or invalid.
 | `METRICS_TOKEN` | no       | Turns on the [metrics](#metrics); reading them needs it                        |
 | `PORT`          | no       | Listening port, `3000` by default                                              |
 | `RATE_LIMIT`    | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default |
+| `TRUST_PROXY`   | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default |
 
 The compose file starts a local PostgreSQL with throwaway credentials, reachable
 only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
@@ -119,22 +120,18 @@ share its limit.
 
 #### Behind a proxy
 
-The app trusts no proxy, so it ignores `X-Forwarded-For`: otherwise a client
-could make one up in each request and avoid the limit. But behind a proxy every
-client then has the address of the proxy, and **all of them share one limit**.
-If you have one, trust its address in `main.ts`:
+By default the app trusts no proxy, so it ignores `X-Forwarded-For`: otherwise a
+client could make one up in each request and avoid the limit. But behind a proxy
+every client then has the address of the proxy, and **all of them share one
+limit**. If you have one, set `TRUST_PROXY` to its address, or to several,
+separated by commas:
 
-```ts
-import type { NestExpressApplication } from "@nestjs/platform-express";
-
-const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-  bufferLogs: true,
-});
-app.set("trust proxy", "10.0.0.5");
+```sh
+TRUST_PROXY=10.0.0.5,10.1.0.0/16
 ```
 
-List only the addresses of your proxies, or their network, such as `10.0.0.0/8`.
-Never use `true`: it believes what the client writes.
+A network, such as `10.1.0.0/16`, trusts everything in it: anyone who calls the
+app from there can make up an address.
 
 #### With several replicas
 
