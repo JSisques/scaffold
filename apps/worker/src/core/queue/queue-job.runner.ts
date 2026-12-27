@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { type ILogger, runWithMessage } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
@@ -42,11 +43,13 @@ export class QueueJobRunner implements OnModuleDestroy {
     // Workers first: they wait for their running jobs.
     const closed = Promise.all(this.workers.map((worker) => worker.close()));
     await Promise.allSettled(this.running);
-    // They also wait to tell Redis, which never ends while it is down. Such a
-    // job is delivered again.
+    // They also wait to tell Redis, which never ends while it is down or does not
+    // answer. Such a job is delivered again.
     if (this.connection.status !== "ready") this.connection.disconnect();
-    await closed;
-    await Promise.all(this.queues.map((queue) => queue.close()));
+    await Promise.race([
+      closed.then(() => Promise.all(this.queues.map((queue) => queue.close()))),
+      sleep(5_000, undefined, { ref: false }),
+    ]);
     this.connection.disconnect();
   }
 
