@@ -24,6 +24,8 @@
       "previous": "Previous",
       "status": "Page {{page}} of {{total}}"
     },
-    "title": "Notes"
+    "table": "Notes",
+    "title": "Notes",
+    "updating": "Updating notes…"
   }
 }
