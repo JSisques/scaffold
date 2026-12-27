@@ -5,6 +5,7 @@ import { Module } from "@nestjs/common";
 import { APP_CONFIG_TOKEN } from "@/core/config/app-config-token.constants";
 import type { IAppConfig } from "@/core/config/load-config";
 import { DatabaseHealthIndicator } from "./database.health-indicator";
+import { MESSAGING_ENTITIES } from "./messaging-entities.constants";
 import { mikroOrmOptions } from "./mikro-orm.options";
 
 /**
@@ -19,6 +20,8 @@ import { mikroOrmOptions } from "./mikro-orm.options";
       inject: [APP_CONFIG_TOKEN],
       useFactory: (config: IAppConfig) => ({
         ...mikroOrmOptions(config.databaseUrl),
+        // Messaging
+        entities: [...MESSAGING_ENTITIES],
         autoLoadEntities: true,
         // A database that stops answering must fail requests, not hang them.
         // The migrations CLI has no limit.

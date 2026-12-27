@@ -127,7 +127,9 @@ docker compose -f infra/compose/compose.yml down
 ```
 
 The data stays in the volumes `scaffold_postgres-data` and `scaffold_redis-data`,
-which has the jobs. Adding `-v` **deletes the database and the jobs**.
+which has the jobs and the
+[messages](../../apps/api/README.md#integration-events). Adding `-v` **deletes the
+database, the jobs and the messages**.
 
 ## Back up
 

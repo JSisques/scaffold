@@ -2,9 +2,9 @@ import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { Redis } from "ioredis";
+import { resolveRedisUrl } from "@/core/config/redis-url";
 import { JobPublisher } from "./job-publisher";
 import { REDIS_CONNECTION_TOKEN } from "./redis-connection-token.constants";
-import { resolveRedisUrl } from "./redis-url";
 
 /** The connection to Redis of the queues. The app starts and runs without it. */
 @Module({

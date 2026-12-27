@@ -230,7 +230,10 @@ so if you remove the `notes` of the api, the report goes with them.
 
 ## Remove the app
 
-First [remove the jobs](../api/README.md#remove-the-jobs) from the api.
+First [remove the jobs](../api/README.md#remove-the-jobs) from the api. Its
+integration events use the same Redis: remove
+[them](../api/README.md#remove-messaging) too, or keep what these steps delete of
+Redis and move `docker-compose.yml` to the api.
 
 1. Delete `apps/worker/`.
 2. Delete the services `redis`, `worker` and `worker-migrate` and the volume

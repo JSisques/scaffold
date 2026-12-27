@@ -30,7 +30,10 @@ describe("db:seed (e2e)", () => {
       migrations: { ...options.migrations, snapshot: false },
     });
     await orm.schema.ensureDatabase();
-    await orm.schema.drop({ dropMigrationsTable: true });
+    // Every table of every context, also of the ones that this test ignores.
+    await orm.em
+      .getConnection()
+      .execute("drop schema public cascade; create schema public");
     await orm.migrator.up();
   });
 

@@ -21,13 +21,16 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
-    # It writes the jobs to disk, and without memory it fails instead of
+    # It writes each job and message to disk before it accepts it: the API then
+    # deletes its copy of the message. Without memory it fails instead of
     # deleting them.
     command:
       [
         "redis-server",
         "--appendonly",
         "yes",
+        "--appendfsync",
+        "always",
         "--maxmemory-policy",
         "noeviction",
       ]
@@ -66,7 +69,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
-      # Jobs. No `depends_on`: the API starts and runs without Redis.
+      # Jobs and messaging. No `depends_on`: the API starts and runs without Redis.
       REDIS_URL: redis://redis:6379
     # Loopback only: the API has no authentication yet.
     ports:

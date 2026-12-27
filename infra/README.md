@@ -15,8 +15,9 @@ The local development services are not here: PostgreSQL is in
 ## What every target must provide
 
 - A PostgreSQL database, passed to the API and to the worker as `DATABASE_URL`.
-- A Redis that keeps its data and has `maxmemory-policy noeviction`, passed to the
-  API and to the worker as `REDIS_URL`.
+- A Redis with
+  [the settings that lose no message](../apps/api/README.md#when-redis-is-down),
+  passed to the API and to the worker as `REDIS_URL`.
 - The migrations of each app, run to completion before its new version starts, in
   any order. The apps never change the schema themselves.
 - Time for the worker to finish its running jobs after SIGTERM.
