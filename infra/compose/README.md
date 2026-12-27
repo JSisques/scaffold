@@ -1,7 +1,7 @@
 # Deploy with Docker Compose
 
-Runs PostgreSQL, the migrations, the API and the web app on one server. The
-images are built on that server.
+Runs PostgreSQL, Redis, the migrations, the API, the worker and the web app on one
+server. The images are built on that server.
 
 ## Deploy
 
@@ -31,13 +31,16 @@ server:
    curl http://localhost:8080/api/health/ready   # through the web app
    ```
 
-If a migration fails, the API does not start. See why with
-`docker compose -f infra/compose/compose.yml logs migrate`.
+`--wait` also waits for the worker, which has no published port.
+
+If a migration fails, its app does not start. See why with
+`docker compose -f infra/compose/compose.yml logs migrate worker-migrate`.
 
 ## Reach the web app and the API
 
 There is no authentication yet, so they only listen on the server's `127.0.0.1`,
-and PostgreSQL is not published at all. From your computer, open an SSH tunnel:
+and PostgreSQL, Redis and the worker are not published at all. From your computer,
+open an SSH tunnel:
 
 ```sh
 ssh -L 8080:localhost:8080 -L 3000:localhost:3000 user@server
@@ -94,12 +97,14 @@ docker compose -f infra/compose/compose.yml up -d --wait
 git pull
 docker compose -f infra/compose/compose.yml build
 docker compose -f infra/compose/compose.yml run --rm migrate
+docker compose -f infra/compose/compose.yml run --rm worker-migrate
 docker compose -f infra/compose/compose.yml up -d --wait
 ```
 
-If `migrate` fails, stop there: the previous version is still running. The last
-command replaces it, which takes it down for a few seconds. Browsers get the new
-web app the next time they load the page. There is no automatic
+If a migration fails, stop there: the previous versions are still running. The
+last command replaces them, which takes the API down for a few seconds. The worker
+has one minute to finish its running jobs. Browsers get the new web app the next
+time they load the page. There is no automatic
 rollback, and going back to an older version does not undo its migrations.
 
 ## Stop
@@ -108,8 +113,8 @@ rollback, and going back to an older version does not undo its migrations.
 docker compose -f infra/compose/compose.yml down
 ```
 
-The data stays in the `scaffold_postgres-data` volume. Adding `-v` **deletes the
-database**.
+The data stays in the volumes `scaffold_postgres-data` and `scaffold_redis-data`,
+which has the jobs. Adding `-v` **deletes the database and the jobs**.
 
 ## Back up
 
