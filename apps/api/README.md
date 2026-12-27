@@ -29,6 +29,7 @@ docker compose -f apps/worker/docker-compose.yml up -d --wait
 export REDIS_URL=redis://localhost:6379
 pnpm --filter @repo/contracts build
 pnpm --filter @repo/api db:migrate
+pnpm --filter @repo/api db:seed   # optional: example data
 pnpm --filter @repo/api build
 pnpm --filter @repo/api start
 ```
@@ -67,7 +68,8 @@ pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
 ```
 
 `test:e2e` builds the app first and needs the migrations applied. It uses the compose database when
-`DATABASE_URL` is unset, and leaves the rows it creates there.
+`DATABASE_URL` is unset, and leaves the rows it creates there. The test of
+`db:seed` uses its own database, `scaffold_seed_test`, on the same server.
 
 The api imports the compiled [`@repo/contracts`](../../packages/contracts/).
 Turborepo builds it. Before a command with `pnpm --filter`, run
@@ -93,6 +95,29 @@ commit both. CI runs `db:migration:check`, which compares the entities with the
 snapshot and needs no running database. Keep the generated file name: a `--name` suffix breaks the lint
 naming rule. The build does not clean `dist/`, so delete it after removing or
 renaming a migration or an entity.
+
+## Example data
+
+A new database is empty. With the migrations applied, this command builds and
+adds 60 notes, enough for three pages, and needs `DATABASE_URL`:
+
+```sh
+pnpm --filter @repo/api db:seed
+```
+
+The data is always the same, with fixed ids and dates. The command only adds the
+notes that are missing: run it as often as you want, it neither changes nor
+deletes what is there.
+
+It is only for a local database: it refuses to run when `NODE_ENV` is
+`production` or when the host of `DATABASE_URL` is not this machine. The build
+leaves it out, so it is not in the image either.
+
+Each context has its own seed next to its module, `<name>.seed.ts`, and the
+command finds it by that suffix. It exports a `seed` function of the type `Seed`
+(`src/core/seed/seed.type.ts`). Build the aggregates with their builder and save
+them with the write repository, as `notes.seed.ts` does, so that the rules of the
+domain apply. Give them fixed ids, and skip the ones that exist.
 
 ## Container images
 
@@ -472,9 +497,10 @@ docker compose -f apps/api/docker-compose.yml rm -sf jaeger
 
 ```text
 src/
-  main.ts, app.module.ts, app-router.constants.ts
+  main.ts, seed.ts, app.module.ts, app-router.constants.ts
   core/         what the kits do not cover: config, clock, database, tracing,
-                the HTTP setup, the page sizes and the root GraphQL query
+                the HTTP setup, the page sizes, the root GraphQL query and
+                the command that adds the example data
   contexts/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
@@ -482,6 +508,7 @@ src/
       application/     note-create command, note-find-by-criteria query
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp, trpc
+      notes.module.ts, notes.seed.ts
 test/           end-to-end specs
 ```
 
@@ -535,7 +562,8 @@ rejects `../`.
    The table comes from the name of the entity, which is the one of its file:
    `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
    `tableName`.
-3. Import the module in `app.module.ts`.
+3. Import the module in `app.module.ts`. If you want [example data](#example-data),
+   add its `<name>.seed.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create`, read what it generates and
    apply it. Renaming an entity renames its table, and the generated migration
    drops the old one with its rows: rewrite it to rename the table and its

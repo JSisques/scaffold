@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "outDir": "./dist/seed",
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src/seed.ts", "src/contexts/*/*.seed.ts"],
+  "exclude": ["**/*spec.ts"]
+}

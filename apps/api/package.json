@@ -17,7 +17,8 @@
     "test:e2e": "pnpm run build && vitest run --project e2e",
     "db:migrate": "pnpm run build && mikro-orm migration:up",
     "db:migration:check": "pnpm run build && mikro-orm migration:check",
-    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations"
+    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations",
+    "db:seed": "tsc -p tsconfig.seed.json && tsc-alias -p tsconfig.seed.json && node dist/seed/seed.js"
   },
   "dependencies": {
     "@apollo/server": "5.5.5",
