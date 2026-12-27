@@ -23,8 +23,8 @@ describe("Metrics of the notes (e2e)", () => {
     const http = request(app.getHttpServer());
     answers = [
       // REST
-      await http.post("/notes").send({ title, content }).expect(201),
-      await http.get(`/notes?filter[title][eq]=${title}`).expect(200),
+      await http.post("/v1/notes").send({ title, content }).expect(201),
+      await http.get(`/v1/notes?filter[title][eq]=${title}`).expect(200),
       await http.get(`/missing/${title}`).expect(404),
       // GraphQL
       await http
@@ -61,8 +61,8 @@ describe("Metrics of the notes (e2e)", () => {
 
   it.each([
     // REST
-    ["POST", 201, "/notes"],
-    ["GET", 200, "/notes"],
+    ["POST", 201, "/v1/notes"],
+    ["GET", 200, "/v1/notes"],
     // GraphQL
     ["POST", 200, "/graphql"],
     // MCP

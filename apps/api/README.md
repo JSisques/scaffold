@@ -184,12 +184,33 @@ another domain in, list its exact origin, never `*`, in two places:
 ### REST
 
 ```sh
-curl -X POST http://localhost:3000/notes \
+curl -X POST http://localhost:3000/v1/notes \
   -H 'content-type: application/json' \
   -d '{"title":"Hello","content":"First note"}'
 
-curl -g 'http://localhost:3000/notes?filter[title][contains]=Hel&sort=-createdAt&page=1&pageSize=10'
+curl -g 'http://localhost:3000/v1/notes?filter[title][contains]=Hel&sort=-createdAt&page=1&pageSize=10'
 ```
+
+Every controller is under `/v1`, with nothing to declare. Only REST has a version
+in its path: `/graphql`, `/mcp`, `/trpc`, `/health` and `/metrics` keep theirs. A library
+module that brings its own controllers needs `versionNeutral` in `app.module.ts`,
+as MCP and tRPC have.
+
+To break the contract of one endpoint, add its `v2` next to it, with its own DTOs:
+
+```ts
+import { Version } from "@nestjs/common";
+
+@Get()
+find() {} // GET /v1/notes, as before
+
+@Version("2")
+@Get()
+findV2() {} // GET /v2/notes
+```
+
+The other endpoints stay in `/v1`, and each client changes the path of that one
+when it is ready. Delete the old method when nobody calls it.
 
 ### GraphQL
 
@@ -415,8 +436,10 @@ rejects `../`.
 
 - **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
   with their imports, `test/notes-rest.e2e-spec.ts` and
-  `test/notes-trpc-rest.e2e-spec.ts`. Health and the problem
-  details stay.
+  `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
+  lines of `core/http/configure-app.ts` with their import,
+  `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
+  leaving the modules that it wraps. Health and the problem details stay.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts`, `app.module.ts` and `core/http/configure-app.ts`
   with their imports, and `test/notes-graphql.e2e-spec.ts`.

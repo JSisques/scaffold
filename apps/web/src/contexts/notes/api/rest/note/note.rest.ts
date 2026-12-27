@@ -32,7 +32,7 @@ export function findNotes(
   signal: AbortSignal,
 ): Promise<IPageData<INote>> {
   return http.get<IPageData<INote>>(
-    `/notes?${criteriaToQueryString(criteria)}`,
+    `/v1/notes?${criteriaToQueryString(criteria)}`,
     { signal },
   );
 }
@@ -41,5 +41,5 @@ export function createNote(
   { http = httpClient }: Pick<IDependencies, "http">,
   note: INewNote,
 ): Promise<INoteCreated> {
-  return http.post<INoteCreated>("/notes", { body: note });
+  return http.post<INoteCreated>("/v1/notes", { body: note });
 }
