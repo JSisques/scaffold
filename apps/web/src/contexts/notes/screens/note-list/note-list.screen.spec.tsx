@@ -40,7 +40,7 @@ describe("NoteListScreen", () => {
     renderScreen(async () => page([]));
 
     expect(await screen.findByText("No notes found")).toBeDefined();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 
   it("shows an error, and the notes after a retry", async () => {
@@ -64,6 +64,19 @@ describe("NoteListScreen", () => {
 
     expect(await screen.findByRole("cell", { name: "Hello" })).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the notes and says that it updates while another page loads", async () => {
+    const find = vi
+      .fn()
+      .mockResolvedValueOnce(page([note], 41))
+      .mockReturnValue(new Promise(() => {}));
+    renderScreen(find);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+
+    expect(await screen.findByText("Updating notes…")).toBeDefined();
+    expect(screen.getByRole("cell", { name: "Hello" })).toBeDefined();
   });
 
   it("asks for the filter, sort and page that the user chooses", async () => {
