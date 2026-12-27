@@ -579,11 +579,12 @@ This leaves the api without Redis and BullMQ.
    `src/core/queue/parse-job-data*`, `test/note-reports.e2e-spec.ts`, the
    `NoteReportsModule` lines of `app.module.ts` and `@repo/contracts` of
    `package.json`.
-6. Its table: if its migration was never applied, delete the file that creates
+6. Delete `dist/` of both apps, which still has the deleted files.
+7. Its table: if its migration was never applied, delete the file that creates
    `note_report` and that table from `.snapshot-worker.json`. Otherwise run
    `pnpm --filter @repo/worker db:migration:create`, which drops it.
-7. Delete `packages/contracts/` and run `pnpm install`.
-8. Delete what the READMEs say about the jobs.
+8. Delete `packages/contracts/` and run `pnpm install`.
+9. Delete what the READMEs and `AGENTS.md` say about the jobs.
 
 ## Remove the example
 

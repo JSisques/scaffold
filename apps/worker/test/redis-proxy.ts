@@ -25,6 +25,10 @@ export async function redisProxy() {
   url.port = `${(server.address() as AddressInfo).port}`;
   return {
     url: url.href,
+    /** The connections stay open, and nothing answers on them. */
+    silence() {
+      sockets.forEach((socket) => socket.unpipe().pause());
+    },
     cut() {
       server.close();
       sockets.forEach((socket) => socket.destroy());

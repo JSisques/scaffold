@@ -61,7 +61,7 @@ For a single app, with its dependencies built first:
 pnpm exec turbo run check-types lint build test --filter=@repo/api
 ```
 
-For a single spec, with a path from the folder of the app:
+For a single spec, with a path from the folder of the app, after a `pnpm run build`:
 
 ```sh
 pnpm --filter @repo/api exec vitest run --project unit src/path/to/file.spec.ts
@@ -69,17 +69,19 @@ pnpm --filter @repo/web exec vitest run src/path/to/file.spec.ts
 ```
 
 The end-to-end tests of the API need Docker. Run them when you change a
-transport, the persistence or `src/core/`. Set `DATABASE_URL` as in the
+transport, the persistence or `src/core/`. The ones of the worker need the same.
+Set `DATABASE_URL` and `REDIS_URL` as in the
 [quick start](apps/api/README.md#quick-start), then:
 
 ```sh
-docker compose -f apps/api/docker-compose.yml up -d --wait
+docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL
+docker compose -f apps/worker/docker-compose.yml up -d --wait  # Redis
+pnpm run build  # the jobs of the API need the contract and the worker
 pnpm --filter @repo/api db:migrate
+pnpm --filter @repo/worker db:migrate
 pnpm --filter @repo/api test:e2e
+pnpm --filter @repo/worker test:e2e
 ```
-
-The ones of the worker also need Redis: see
-[its commands](apps/worker/README.md#commands).
 
 A change is done when `check` and `test` pass, and the end-to-end tests too when
 they apply. CI runs the three.

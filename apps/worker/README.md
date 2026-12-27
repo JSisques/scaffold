@@ -235,5 +235,5 @@ First [remove the jobs](../api/README.md#remove-the-jobs) from the api.
 2. Delete the services `redis`, `worker` and `worker-migrate` and the volume
    `redis-data` from `infra/compose/compose.yml`.
 3. Delete its lines, and the ones of Redis, from `.github/workflows/ci.yml` and the
-   READMEs of the root, `infra/` and `infra/compose/`.
+   READMEs of the root, `infra/` and `infra/compose/`, and from `AGENTS.md`.
 4. Run `pnpm install`, and drop its tables if you applied its migrations.

@@ -12,7 +12,11 @@ const QUEUE = "heartbeat-record";
 
 describe("SIGTERM with a running job (e2e)", () => {
   // Without Redis the worker cannot report the job, which stays for later.
-  it.each(["with Redis", "after losing Redis"])(
+  it.each([
+    "with Redis",
+    "after losing Redis",
+    "with a Redis that stops answering",
+  ])(
     "lets a running job finish before the process exits, %s",
     async (redis) => {
       const { queue, remove } = openQueue(QUEUE);
@@ -55,6 +59,7 @@ describe("SIGTERM with a running job (e2e)", () => {
           ).toHaveLength(1),
         );
         if (redis === "after losing Redis") proxy.cut();
+        if (redis === "with a Redis that stops answering") proxy.silence();
         app.child.kill("SIGTERM");
         await sleep(1_000);
         expect(app.child.exitCode).toBeNull();
