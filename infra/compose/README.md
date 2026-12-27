@@ -48,6 +48,19 @@ the Docker network, so **everyone shares one limit**. To change it, set
 command again. If you put a reverse proxy in front, see
 [Behind a proxy](../../apps/api/README.md#behind-a-proxy).
 
+## Metrics
+
+They are off. To turn them on, add a token to `infra/compose/.env` and start the
+API again:
+
+```sh
+echo "METRICS_TOKEN=$(openssl rand -hex 32)" >> infra/compose/.env
+docker compose -f infra/compose/compose.yml up -d --wait
+```
+
+`GET /metrics` then answers to that bearer token, also only on the server's
+`127.0.0.1`. See [the metrics of the API](../../apps/api/README.md#metrics).
+
 ## Update
 
 ```sh

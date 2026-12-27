@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, type Server, type Socket } from "node:net";
 import { MikroORM } from "@mikro-orm/core";
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { METRICS } from "@jsisques/nestjs-kit/cqrs";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
@@ -49,6 +50,12 @@ describe("App (e2e)", () => {
       "application/problem+json; charset=utf-8",
     );
     expect(response.body).toMatchObject({ status: 404, code: "NOT_FOUND" });
+  });
+
+  it("neither records nor serves metrics without a token for them", async () => {
+    await request(app.getHttpServer()).get("/metrics").expect(404);
+
+    expect(() => app.get(METRICS, { strict: false })).toThrow();
   });
 });
 
