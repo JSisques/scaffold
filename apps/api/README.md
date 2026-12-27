@@ -34,13 +34,14 @@ pnpm --filter @repo/api start
 The app reads them from the process environment and fails at startup when one is
 missing or invalid.
 
-| Variable        | Required | Meaning                                                                        |
-| --------------- | -------- | ------------------------------------------------------------------------------ |
-| `DATABASE_URL`  | yes      | `postgres://` or `postgresql://` URL                                           |
-| `METRICS_TOKEN` | no       | Turns on the [metrics](#metrics); reading them needs it                        |
-| `PORT`          | no       | Listening port, `3000` by default                                              |
-| `RATE_LIMIT`    | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default |
-| `TRUST_PROXY`   | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default |
+| Variable                      | Required | Meaning                                                                        |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                           |
+| `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                        |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                          |
+| `PORT`                        | no       | Listening port, `3000` by default                                              |
+| `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default |
+| `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default |
 
 The compose file starts a local PostgreSQL with throwaway credentials, reachable
 only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
@@ -60,7 +61,7 @@ pnpm --filter @repo/api test         # script and unit tests, no database
 pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
 ```
 
-`test:e2e` needs the migrations applied. It uses the compose database when
+`test:e2e` builds the app first and needs the migrations applied. It uses the compose database when
 `DATABASE_URL` is unset, and leaves the rows it creates there.
 
 ## Migrations
@@ -356,13 +357,69 @@ it keeps the one it was created with:
 docker compose -f apps/api/docker-compose.yml rm -sf prometheus
 ```
 
+## Traces
+
+They are off: without `OTEL_EXPORTER_OTLP_ENDPOINT` the app starts no tracing and
+sends nothing. With it, each request gives one
+[OpenTelemetry](https://opentelemetry.io) trace, which says how long each part
+took:
+
+```text
+POST
+  NoteCreateHandler
+    pg.query:BEGIN
+    pg.query:INSERT
+    pg.query:COMMIT
+```
+
+The value is the base URL of any destination that takes OTLP over HTTP, such as a
+collector: the app adds `/v1/traces`. If it needs a credential, set
+`OTEL_EXPORTER_OTLP_HEADERS`, such as `authorization=Bearer%20...`. To keep only
+some of the traces, use
+[`OTEL_TRACES_SAMPLER`](https://opentelemetry.io/docs/languages/sdk-configuration/general/).
+
+Entries of the [logs](#logs) written inside a trace have its `trace_id`. Go from
+the `x-correlation-id` of an answer to its logs, and from them to the trace.
+
+No trace has bodies, tokens, the query string of the URL or the values of the SQL
+statements, which are changed to `?`. They do have the path of the URL, the
+address of the client and its `user-agent`. Keep it so in your own spans, and
+write values in a raw statement only between single quotes, or better as
+parameters.
+
+If the destination is down, the app keeps answering and loses those traces, and
+says nothing. To see why, set `OTEL_LOG_LEVEL=error`. On SIGTERM it sends the last
+ones before it exits, and waits a few seconds at most.
+
+`src/core/tracing/` starts the SDK. It has to be the first import of `main.ts`
+after `reflect-metadata`: what is imported before it is not traced.
+
+### See them in local
+
+The `traces` profile of the compose file starts
+[Jaeger](https://www.jaegertracing.io), reachable only from this machine. It
+keeps the traces in memory:
+
+```sh
+docker compose -f apps/api/docker-compose.yml --profile traces up -d --wait
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+pnpm --filter @repo/api start
+```
+
+Send a request, open `http://localhost:16686` a few seconds later and look for
+the service `api`. To stop only Jaeger:
+
+```sh
+docker compose -f apps/api/docker-compose.yml rm -sf jaeger
+```
+
 ## Structure
 
 ```text
 src/
   main.ts, app.module.ts, app-router.constants.ts
-  core/         what the kits do not cover: config, clock, database, the HTTP
-                setup, the page sizes and the root GraphQL query
+  core/         what the kits do not cover: config, clock, database, tracing,
+                the HTTP setup, the page sizes and the root GraphQL query
   contexts/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
@@ -432,8 +489,8 @@ rejects `../`.
 ## Remove a transport
 
 - **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
-  with their imports, `test/notes-rest.e2e-spec.ts` and
-  `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
+  with their imports, `test/notes-rest.e2e-spec.ts`,
+  `test/notes-traces.e2e-spec.ts` and `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
   `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
   leaving the modules that it wraps. Health and the problem details stay.

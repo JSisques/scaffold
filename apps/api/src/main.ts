@@ -1,4 +1,6 @@
 import "reflect-metadata";
+// Before the rest, so that it can instrument what they import.
+import "./core/tracing/tracing-sdk";
 import { NestPinoLogger } from "@jsisques/nestjs-kit/logging";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";

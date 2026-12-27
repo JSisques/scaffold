@@ -1,0 +1,43 @@
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
+import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
+import { NodeSDK } from "@opentelemetry/sdk-node";
+import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
+import { resolveTracesEndpoint } from "@/core/config/traces-endpoint";
+import { maskSqlValues } from "./mask-sql-values";
+import { StatusMessageRemover } from "./status-message-remover";
+
+/** Starts the OpenTelemetry SDK, or nothing without an endpoint. */
+export function startTracing(): NodeSDK | undefined {
+  if (!resolveTracesEndpoint(process.env["OTEL_EXPORTER_OTLP_ENDPOINT"])) {
+    return undefined;
+  }
+  const sdk = new NodeSDK({
+    serviceName: "api",
+    spanProcessors: [
+      new StatusMessageRemover(),
+      new BatchSpanProcessor({
+        // It reads the endpoint from the environment. With its 10 seconds,
+        // Docker would kill the app before it stops if nothing answers.
+        exporter: new OTLPTraceExporter({ timeoutMillis: 3_000 }),
+      }),
+    ],
+    // Only traces: by default the SDK also sends metrics and logs.
+    metricReaders: [],
+    logRecordProcessors: [],
+    instrumentations: [
+      new HttpInstrumentation({
+        // It has the filters of the lists and the input of tRPC.
+        startIncomingSpanHook: () => ({ "url.query": undefined }),
+      }),
+      new PgInstrumentation({
+        requireParentSpan: true,
+        requestHook: (span, { query }) => {
+          span.setAttribute("db.query.text", maskSqlValues(query.text));
+        },
+      }),
+    ],
+  });
+  sdk.start();
+  return sdk;
+}

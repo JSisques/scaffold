@@ -1,5 +1,5 @@
 # Local PostgreSQL for development and `test:e2e`. Throwaway credentials.
-# The `metrics` profile adds Prometheus.
+# The `metrics` profile adds Prometheus, and the `traces` one Jaeger.
 name: scaffold-api
 services:
   postgres:
@@ -32,6 +32,14 @@ services:
     ports:
       # Only this machine: it has no authentication.
       - "127.0.0.1:9090:9090"
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [traces]
+    ports:
+      # Only this machine: it has no authentication.
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4318:4318"
 configs:
   prometheus:
     content: |
