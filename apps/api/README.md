@@ -99,7 +99,7 @@ renaming a migration or an entity.
 ## Example data
 
 A new database is empty. With the migrations applied, this command builds and
-adds 60 notes, enough for three pages, and needs `DATABASE_URL`:
+adds 60 notes, enough for three pages, and needs the variables of the app:
 
 ```sh
 pnpm --filter @repo/api db:seed
