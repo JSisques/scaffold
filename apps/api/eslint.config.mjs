@@ -24,6 +24,8 @@ export default [
             "DATABASE_URL",
             "RATE_LIMIT",
             "TRUST_PROXY",
+            // Jobs
+            "REDIS_URL",
           ],
         },
       ],

@@ -66,6 +66,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
+      # Jobs. No `depends_on`: the API starts and runs without Redis.
+      REDIS_URL: redis://redis:6379
     # Loopback only: the API has no authentication yet.
     ports:
       - "127.0.0.1:3000:3000"

@@ -15,6 +15,8 @@ import { TracingModule } from "@jsisques/nestjs-kit/tracing";
 import { TrpcModule } from "@jsisques/nestjs-kit/trpc";
 import { Module } from "@nestjs/common";
 import { APP_ROUTER } from "./app-router.constants";
+// Jobs
+import { NoteReportsModule } from "./contexts/note-reports/note-reports.module";
 import { NotesModule } from "./contexts/notes/notes.module";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
@@ -78,6 +80,8 @@ const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
     ),
     // Example context
     NotesModule,
+    // Jobs
+    NoteReportsModule,
   ],
   providers: [
     ...(TracingSdk.instance ? [TracingShutdown] : []),

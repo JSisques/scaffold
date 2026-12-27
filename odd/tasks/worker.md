@@ -68,11 +68,17 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - e2e with both apps (S15, S16, S19) in `apps/api/test/note-reports.e2e-spec.ts`, which runs `apps/worker/dist/main.js` as a child process. S17 uses a Redis that the test turns off, a TCP proxy, also for one that accepts and never answers. S18 in the e2e of the worker.
 - S21: do what the README says in a scratch copy and run the checks there.
 
+**Changes of the review (T4)**. Branch `feat/api-jobs`.
+
+- `src/core/queue/job-publisher.ts` of the api: `JobPublisher`, an injectable service that `QueueModule` exports, with `publish({ prefix, queue, name }, { id, data })`. It has everything of the BullMQ publisher that is not of the note report: the check of the connection, the queue created when Redis is ready (one for each prefix and queue) and discarded after a failure, the logs, the default retries (3 attempts, exponential from 1 s, in one constant) and `QueueUnavailableException`. `NoteReportPublisher` only turns the port into the data of the contract and calls it.
+- Worker, note reports, as `heartbeat` does already: `application/services/write/assert-note-report-not-exists/`, `domain/exceptions/note-report-already-exists/`, and `NoteReportConsumer` takes only that exception as done.
+
 ## Tasks
 
 - [x] T1 (S1-S12, S14, S23): the worker app with the heartbeat example, its unit and e2e tests. Route: worker (context backstop).
 - [x] T2 (S3, S11, S13): Compose, Dockerfile, CI and READMEs. Route: inline.
-- [ ] T3 (S15-S22): the contract, the api and the worker sides of the note report, tests, CI and READMEs. Route: inline.
+- [x] T3 (S15-S22): the contract, the api and the worker sides of the note report, tests, CI and READMEs. Route: worker (context backstop).
+- [x] T4 (L9): the assert service of the note report and the generic publisher of the api. Route: worker (context backstop).
 
 ## Log
 
@@ -80,6 +86,11 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - L2 (evidence, 2026-12-27): T1 and T2. Unit tests of the worker 46, e2e 19 (three runs), api 110 and 133. Migrations of both apps in both orders on fresh databases, with no snapshot changed. The images run with `infra/compose`: a row stored on the minute, exit code 0 on stop. In scratch copies, the example and the app were removed as the README says and the checks pass.
 - L3 (decision, after the native review, approved with advisory findings): fixed the log of a job whose replica stops, the attempts without a test, `test:e2e` on the Redis of development and the migrations in the other order in CI. Not changed: `upsertJobScheduler` fails, and the process exits, when the next run was already completed and its scheduler no longer exists, which needs someone to delete it by hand; and `PING` has no limit of its own, because the health module stops waiting after 5 seconds (checked with a paused Redis).
 - L4 (evidence): CodeQL rejects the SHA-1 that a UUID v5 needs, so the id of a job is a UUID v8 with SHA-256.
+- L5 (evidence, 2026-12-27): T3. Unit tests: worker 68, api 147. e2e: api 142 (three runs), worker 20. With `infra/compose`, a POST gave 202 and its row; with Redis stopped, 503 in 15 ms, and with Redis paused, in 2 s. S21 done in a scratch copy: check, unit, e2e and migration checks pass, and the api has no Redis left.
+- L6 (decision): lint (DDD-18) does not let a command import a read repository of the domain, so the worker counts the notes through the port `note-counter`, which its read repository implements.
 - L7 (evidence, independent verification): SIGTERM could wait without end when Redis stopped answering. The worker now waits 5 seconds at most once its jobs have finished: a failing e2e test first, and 24 of 24 ends with a paused Redis.
-- L9 (user review of the pull requests, 2026-12-27; decisions): the row that a job delivered again finds is an assert service that throws, and the job takes that exception as done (heartbeat and note reports); the check of Redis, the queue and the default retries of the api go to a generic service of `core/queue`; the queues get an issue in nestjs-kit and its tracking issue here. The `scripts/` folder is still to be decided.
+- L8 (evidence, independent verification): S21 failed with the `dist/` of an earlier build, and the steps of `AGENTS.md` for the e2e of the api missed the contract, Redis and the worker. Both texts corrected and followed in a new clone.
+- L9 (user review of the pull requests, 2026-12-27; decisions): the row that a job delivered again finds is an assert service that throws, and the job takes that exception as done (heartbeat and note reports); the check of Redis, the queue and the default retries of the api go to a generic service of `core/queue`; the queues get an issue in nestjs-kit and its tracking issue here.
+- L10 (evidence): T4. Unit tests: api 169, worker 74. e2e: api 151, worker 21. Issues opened: JSisques/nestjs-kit#102 and #128.
 - L11 (user review, 2026-12-27): "Si, dejalos en un paquete compartido": the scripts of both apps are in `packages/nest-scripts`. The health indicators, the job interfaces and the deterministic UUID go to the kits, with an issue in each one and its tracking issue here.
+- L12: issues opened: JSisques/ddd-kit#478 and JSisques/ddd-kit#479, JSisques/nestjs-kit#103, and #129. #128 tracks the ones of the jobs.

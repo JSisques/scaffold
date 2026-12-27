@@ -24,6 +24,10 @@ From the repository root:
 pnpm install
 docker compose -f apps/api/docker-compose.yml up -d --wait
 export DATABASE_URL=postgres://scaffold:scaffold@localhost:5432/scaffold
+# Jobs: Redis, and the package that the api imports.
+docker compose -f apps/worker/docker-compose.yml up -d --wait
+export REDIS_URL=redis://localhost:6379
+pnpm --filter @repo/contracts build
 pnpm --filter @repo/api db:migrate
 pnpm --filter @repo/api db:seed   # optional: example data
 pnpm --filter @repo/api build
@@ -42,6 +46,7 @@ missing or invalid.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                          |
 | `PORT`                        | no       | Listening port, `3000` by default                                              |
 | `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default |
+| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL, for the [jobs](#jobs)                           |
 | `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default |
 
 The compose file starts a local PostgreSQL with throwaway credentials, reachable
@@ -66,6 +71,14 @@ pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL
 `DATABASE_URL` is unset, and leaves the rows it creates there. The test of
 `db:seed` uses its own database, `scaffold_seed_test`, on the same server.
 
+The api imports the compiled [`@repo/contracts`](../../packages/contracts/).
+Turborepo builds it. Before a command with `pnpm --filter`, run
+`pnpm --filter @repo/contracts build`.
+
+The [jobs](#jobs) need more for `test:e2e`: Redis, of which it uses the database
+15, the migrations of the worker too, and the worker built:
+`pnpm --filter "@repo/worker..." build`.
+
 ## Migrations
 
 The app never changes the schema at startup. These commands build first and need
@@ -86,7 +99,7 @@ renaming a migration or an entity.
 ## Example data
 
 A new database is empty. With the migrations applied, this command builds and
-adds 60 notes, enough for three pages, and needs `DATABASE_URL`:
+adds 60 notes, enough for three pages, and needs the variables of the app:
 
 ```sh
 pnpm --filter @repo/api db:seed
@@ -129,6 +142,8 @@ client's one when it sends a valid one, else a new one.
 `GET /health/live` answers 200 while the process runs; `GET /health/ready`
 answers 503 when the database does not.
 
+`POST /v1/notes/reports` asks the worker for a report: see [Jobs](#jobs).
+
 Notes can be filtered and sorted by `title` (`eq`, `neq`, `in`, `contains`) and
 `createdAt` (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`). Pages hold 20 notes by
 default and 100 at most.
@@ -163,8 +178,8 @@ app from there can make up an address.
 
 The counts live in the memory of each replica, so the app needs no Redis. With
 three replicas, a client can send up to three times the limit. To share the
-counts, run `pnpm --filter @repo/api add ioredis` and pass the connection in
-`app.module.ts`:
+counts, run `pnpm --filter @repo/api add ioredis` (the [jobs](#jobs) add it
+already) and pass the connection in `app.module.ts`:
 
 ```ts
 RateLimitModule.forRoot({
@@ -308,6 +323,48 @@ import type { AppRouter } from "@repo/api";
 Build the api before you check the types of a client. A new router goes in
 `APP_ROUTER`, its key being its name in the client. Build each procedure with
 `trpc` of `@jsisques/nestjs-kit/trpc`.
+
+## Jobs
+
+The api asks the [worker](../worker/README.md) to do something outside the
+request. The example is a report with the number of notes:
+
+```sh
+curl -X POST http://localhost:3000/v1/notes/reports
+# {"jobId":"0199..."}
+```
+
+- **202:** the job is in the queue. The worker builds the report when it takes it,
+  also if it is stopped now, and stores it in `note_report` with that id. The api
+  has no endpoint to read it.
+- **503:** the api could not confirm that the job is in the queue: Redis is down,
+  or did not answer in 2 seconds. It answers without waiting for Redis to be back.
+  If Redis stopped answering in the middle, the job may still run later.
+
+The rest of the api works without Redis, which is why `/health/ready` does not
+check it.
+
+The queue, the name of the job and the schema of its data are in
+[`@repo/contracts`](../../packages/contracts/), which both apps import. A command
+asks for the job through a port of `application/`, and its adapter, in
+`infrastructure/messaging/bullmq/`, only turns it into the data of the contract.
+`JobPublisher` of `src/core/queue/` enqueues it, with 3 attempts, and is what
+answers 503. To add another job, follow
+`src/contexts/note-reports/` (import `QueueModule` in your module, and map
+`QueueUnavailableException` to 503) and, in the worker,
+[its consumer](../worker/README.md#add-a-job-that-something-else-enqueues).
+
+### A job or an integration event
+
+- **A job** is an order: the api asks the worker to do something, and tells the
+  user if it could not ask.
+- **An integration event** is a fact: something already happened, and it must not
+  be lost. It needs an outbox, which the template does not have yet
+  ([#56](https://github.com/JSisques/scaffold/issues/56)).
+
+A command that saves data must not also enqueue a job. Redis is not part of the
+database transaction, so one of the two could fail alone: that case needs the
+integration event.
 
 ## Logs
 
@@ -517,7 +574,8 @@ rejects `../`.
 
 ## Remove a transport
 
-- **REST:** delete `transport/rest/`, the `REST` lines of `notes.module.ts`
+- **REST:** first [remove the jobs](#remove-the-jobs), whose endpoint is REST.
+  Then delete `transport/rest/`, the `REST` lines of `notes.module.ts`
   with their imports, `test/notes-rest.e2e-spec.ts`,
   `test/notes-traces.e2e-spec.ts` and `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
@@ -537,7 +595,32 @@ In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts` and
 `test/notes-metrics.e2e-spec.ts`, delete the cases of that transport too. Then
 remove the dependencies nothing else imports from `package.json`.
 
+## Remove the jobs
+
+This leaves the api without Redis and BullMQ.
+
+1. In the api, delete `src/contexts/note-reports/`, `src/core/queue/`,
+   `test/note-reports.e2e-spec.ts` and `test/redis-proxy.ts`.
+2. Delete the lines under `// Jobs` in `src/app.module.ts`, `eslint.config.mjs`,
+   `turbo.json` (`REDIS_URL` and what waits for `^build`) and
+   `test/setup-env.ts`.
+3. Remove `@repo/contracts`, `bullmq` and `ioredis` from `package.json`.
+4. Delete `REDIS_URL` of `api`, under `# Jobs`, in `infra/compose/compose.yml`.
+5. In the worker, delete `src/contexts/note-reports/`,
+   `src/core/queue/parse-job-data*`, `test/note-reports.e2e-spec.ts`, the
+   `NoteReportsModule` lines of `app.module.ts` and `@repo/contracts` of
+   `package.json`.
+6. Delete `dist/` of both apps, which still has the deleted files.
+7. Its table: if its migration was never applied, delete the file that creates
+   `note_report` and that table from `.snapshot-worker.json`. Otherwise run
+   `pnpm --filter @repo/worker db:migration:create`, which drops it.
+8. Delete `packages/contracts/` and run `pnpm install`.
+9. Delete what the READMEs and `AGENTS.md` say about the jobs.
+
 ## Remove the example
+
+The report of the [jobs](#jobs) counts the notes, so
+[remove the jobs](#remove-the-jobs) too.
 
 1. Delete `src/contexts/notes/` and the `test/notes-*.e2e-spec.ts` files.
 2. Remove the `NotesModule` lines from `app.module.ts`, and `notes` with its
