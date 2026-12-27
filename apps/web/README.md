@@ -40,9 +40,66 @@ before: `pnpm --filter @repo/api build`.
 The browser calls `/api/...`, and Vite (`dev` and `preview`) sends it to
 `http://localhost:3000` without the `/api` prefix, so the API needs no CORS.
 
-**In production**, whatever serves the files of `dist/` has to do the same: send
-`/api/*` to the API without the prefix. It also has to answer `index.html` for
-any other path that is not a file.
+In production, [the image](#container-image) does the same.
+
+## Container image
+
+`Dockerfile` builds the app and serves it with [Caddy](https://caddyserver.com),
+on port 8080 and as a non-root user. The build context is the repository root:
+
+```sh
+docker build -f apps/web/Dockerfile -t scaffold-web .
+```
+
+To deploy it with the API, see [`infra/compose`](../../infra/compose/README.md).
+`Caddyfile` says what the server does:
+
+- `/api` goes to `api:3000` without the prefix, with the address of the client in
+  `X-Forwarded-For`. The one that the client writes is discarded.
+- A path of the app, such as `/notes`, answers `index.html`. A path under
+  `/assets/`, or with a dot in its last part, is a file: if it does not exist, the
+  answer is 404. **So the last part of a route cannot have a dot.**
+- The files of `/assets/` have a hash in their name and are cached for a year. The
+  others, such as `index.html`, are always checked, so an update reaches the
+  browser when it loads the page.
+- Every answer has the security headers, except the ones of the API, which has
+  [its own](../api/README.md#security-headers-and-cors).
+
+There is no `Strict-Transport-Security`: whatever serves HTTPS has to add it.
+
+### Allow another domain
+
+The `Content-Security-Policy` only allows the domain of the app, and nothing
+inline: no `<script>` or `<style>` with content, no `style="..."` in the HTML and
+no `eval`. The `style` prop of React works. To allow another domain, add it to the
+directive that needs it, in `Caddyfile`, and build the image again:
+
+```diff
+-connect-src 'self';
++connect-src 'self' https://login.example;
+```
+
+| Directive     | For                                    |
+| ------------- | -------------------------------------- |
+| `connect-src` | `fetch`, WebSocket and `EventSource`   |
+| `img-src`     | Images; `data:` allows the inline ones |
+| `font-src`    | Fonts                                  |
+| `script-src`  | Scripts                                |
+| `style-src`   | Style sheets                           |
+| `frame-src`   | Pages in an `<iframe>`; add it         |
+
+Vite does not send these headers in development, so check the console of the
+browser with the image too.
+
+### Serve it in another way
+
+A static host or a CDN also works. It has to do what the list above says, and
+set the headers of `Caddyfile`.
+
+### Remove it
+
+Delete `Dockerfile`, `Dockerfile.dockerignore` and `Caddyfile`, and
+[take the web app out of the deployment](../../infra/compose/README.md#the-web-app).
 
 ## REST or tRPC
 

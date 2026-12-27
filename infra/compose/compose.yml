@@ -41,9 +41,14 @@ services:
       RATE_LIMIT: ${RATE_LIMIT:-}
       # Empty turns the metrics off.
       METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # The address of `web`, the only one that can say who the client is.
+      TRUST_PROXY: 10.213.90.2
     # Loopback only: the API has no authentication yet.
     ports:
       - "127.0.0.1:3000:3000"
+    networks:
+      - default
+      - proxy
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -59,6 +64,35 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+
+  # It does not wait for the API: without it, the app loads and shows its error.
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    # Loopback only: there is no authentication yet.
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      proxy:
+        ipv4_address: 10.213.90.2
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+networks:
+  # Between `web` and the API, with a fixed range so that `web` has a fixed
+  # address. The others come from `ip_range`, which leaves that one free.
+  proxy:
+    ipam:
+      config:
+        - subnet: 10.213.90.0/28
+          # The server itself, for `web`: what comes through its ports.
+          gateway: 10.213.90.1
+          ip_range: 10.213.90.8/29
 
 volumes:
   postgres-data:

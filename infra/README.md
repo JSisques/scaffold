@@ -18,11 +18,15 @@ The local development database is not here: it is
   never changes the schema itself.
 - `GET /health/live` as the liveness check and `GET /health/ready` as the
   readiness check.
-- **No public access to the API.** It has no authentication yet
+- The web app on one domain with the API, which it calls through `/api`. Its image
+  sends that path to `api:3000`.
+- The address of the proxies in front of the API, as
+  [`TRUST_PROXY`](../apps/api/README.md#behind-a-proxy).
+- **No public access to the API or the web app.** They have no authentication yet
   ([#37](https://github.com/JSisques/scaffold/issues/37)).
 
 ## Images
 
 Each app owns its `Dockerfile`, next to its code; the targets here only build and
-run them. For the API, see
-[its README](../apps/api/README.md#container-images).
+run them. See the ones of [the API](../apps/api/README.md#container-images) and of
+[the web app](../apps/web/README.md#container-image).
