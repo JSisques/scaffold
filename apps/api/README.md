@@ -383,12 +383,13 @@ the `x-correlation-id` of an answer to its logs, and from them to the trace.
 
 No trace has bodies, tokens, the query string of the URL or the values of the SQL
 statements, which are changed to `?`. They do have the path of the URL, the
-address of the client and its `user-agent`. Keep it so in your own spans, and
+address of the client and its `user-agent`, and the host, the system user and the
+arguments of the process. Keep it so in your own spans, and
 write values in a raw statement only between single quotes, or better as
 parameters.
 
-If the destination is down, the app keeps answering and loses those traces, and
-says nothing. To see why, set `OTEL_LOG_LEVEL=error`. On SIGTERM it sends the last
+If the destination is down, the app keeps answering and loses those traces, with
+no warning until it stops. To see why, set `OTEL_LOG_LEVEL=error`. On SIGTERM it sends the last
 ones before it exits, and waits a few seconds at most.
 
 `src/core/tracing/` starts the SDK. It has to be the first import of `main.ts`

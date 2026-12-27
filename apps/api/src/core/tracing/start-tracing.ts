@@ -9,7 +9,10 @@ import { StatusMessageRemover } from "./status-message-remover";
 
 /** Starts the OpenTelemetry SDK, or nothing without an endpoint. */
 export function startTracing(): NodeSDK | undefined {
-  if (!resolveTracesEndpoint(process.env["OTEL_EXPORTER_OTLP_ENDPOINT"])) {
+  const endpoint = resolveTracesEndpoint(
+    process.env["OTEL_EXPORTER_OTLP_ENDPOINT"],
+  );
+  if (!endpoint) {
     return undefined;
   }
   const sdk = new NodeSDK({
@@ -17,9 +20,12 @@ export function startTracing(): NodeSDK | undefined {
     spanProcessors: [
       new StatusMessageRemover(),
       new BatchSpanProcessor({
-        // It reads the endpoint from the environment. With its 10 seconds,
-        // Docker would kill the app before it stops if nothing answers.
-        exporter: new OTLPTraceExporter({ timeoutMillis: 3_000 }),
+        exporter: new OTLPTraceExporter({
+          url: `${endpoint.replace(/\/$/, "")}/v1/traces`,
+          // With its 10 seconds, Docker would kill the app before it stops if
+          // nothing answers.
+          timeoutMillis: 3_000,
+        }),
       }),
     ],
     // Only traces: by default the SDK also sends metrics and logs.

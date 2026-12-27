@@ -174,6 +174,18 @@ describe("Traces of the notes (e2e)", () => {
     expect(await app.stop()).toEqual({ code: null, signal: "SIGTERM" });
   }, 30_000);
 
+  it("sends the traces when the endpoint has spaces around it", async () => {
+    const { port } = collector.address() as AddressInfo;
+    const before = bodies.length;
+    const app = await startProcess({
+      OTEL_EXPORTER_OTLP_ENDPOINT: ` http://127.0.0.1:${port} `,
+    });
+    await app.http.get("/v1/notes").expect(200);
+    await app.stop();
+
+    expect(paths.slice(before)).toContain("/v1/traces");
+  }, 30_000);
+
   it("does not trace without an endpoint", async () => {
     const app = await startProcess({ OTEL_EXPORTER_OTLP_ENDPOINT: "" });
     await app.http.get("/v1/notes").expect(200);
