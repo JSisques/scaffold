@@ -6,7 +6,7 @@
       "outputs": ["dist/**"]
     },
     "dev": {
-      "passThroughEnv": ["DATABASE_URL", "PORT"]
+      "passThroughEnv": ["DATABASE_URL", "METRICS_TOKEN", "PORT"]
     }
   }
 }

@@ -1,4 +1,5 @@
 # Local PostgreSQL for development and `test:e2e`. Throwaway credentials.
+# The `metrics` profile adds Prometheus.
 name: scaffold-api
 services:
   postgres:
@@ -18,5 +19,29 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [metrics]
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yml
+    extra_hosts:
+      # Docker Desktop has this name already; Docker on Linux does not.
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Only this machine: it has no authentication.
+      - "127.0.0.1:9090:9090"
+configs:
+  prometheus:
+    content: |
+      scrape_configs:
+        - job_name: api
+          scrape_interval: 5s
+          authorization:
+            credentials: '${METRICS_TOKEN:-}'
+          static_configs:
+            # The api runs on the machine, not in Docker.
+            - targets: ["host.docker.internal:3000"]
 volumes:
   postgres-data:

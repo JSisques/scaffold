@@ -34,10 +34,11 @@ pnpm --filter @repo/api start
 The app reads them from the process environment and fails at startup when one is
 missing or invalid.
 
-| Variable       | Required | Meaning                              |
-| -------------- | -------- | ------------------------------------ |
-| `DATABASE_URL` | yes      | `postgres://` or `postgresql://` URL |
-| `PORT`         | no       | Listening port, `3000` by default    |
+| Variable        | Required | Meaning                                                 |
+| --------------- | -------- | ------------------------------------------------------- |
+| `DATABASE_URL`  | yes      | `postgres://` or `postgresql://` URL                    |
+| `METRICS_TOKEN` | no       | Turns on the [metrics](#metrics); reading them needs it |
+| `PORT`          | no       | Listening port, `3000` by default                       |
 
 The compose file starts a local PostgreSQL with throwaway credentials, reachable
 only from this machine. To deploy the app, see [`infra/`](../../infra/README.md).
@@ -224,6 +225,71 @@ The app writes one JSON object per line to standard output, through
 `correlationId`, and each command, query and batch of events is logged with its
 outcome and duration.
 
+## Metrics
+
+They are off: without `METRICS_TOKEN` the app records nothing and `/metrics`
+answers 404. With it, `GET /metrics` serves them in the format of
+[Prometheus](https://prometheus.io) to who sends that token, and answers 401 to
+anyone else. Use a long random one:
+
+```sh
+export METRICS_TOKEN=$(openssl rand -hex 32)
+pnpm --filter @repo/api start
+
+# In another terminal, with the same METRICS_TOKEN
+curl -H "authorization: Bearer $METRICS_TOKEN" http://localhost:3000/metrics
+```
+
+| Metric                                                 | What it measures                                                             |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `http_server_request_duration`                         | Seconds of each request, by method, status and route                         |
+| `bus_message_duration`, `bus_message_total`            | Milliseconds and number of commands, queries and events, by name and outcome |
+| `process_cpu_time_total`, `process_memory_usage`       | CPU seconds and resident memory, in bytes                                    |
+| `v8js_memory_heap_used`, `nodejs_eventloop_time_total` | Heap in use, in bytes, and seconds of the event loop, active or idle         |
+
+GraphQL, MCP and tRPC have one route each: tell their operations apart by the
+name of the command or query. An error of GraphQL or MCP may answer 200, so look
+for it in `bus_message_total{outcome="error"}`.
+
+No label has ids, tokens or data of the notes. Keep it so in your own metrics,
+which you record by injecting `METRICS` of `@jsisques/nestjs-kit/cqrs`. Without
+`METRICS_TOKEN` nothing provides it, so add `@Optional()`.
+
+Each replica has its own metrics, which start from zero with it, so Prometheus
+has to read them all. To send them elsewhere too, such as an OTLP collector, pass
+[`readers`](https://github.com/JSisques/nestjs-kit#other-destinations) to
+`MetricsModule.forRoot` in `app.module.ts`.
+
+### See them in local
+
+The `metrics` profile of the compose file starts Prometheus, reachable only from
+this machine. It reads the app, on port 3000 of the machine, every 5 seconds.
+Start it from a terminal with the same `METRICS_TOKEN`:
+
+```sh
+docker compose -f apps/api/docker-compose.yml --profile metrics up -d --wait
+```
+
+Open `http://localhost:9090/targets` to check that it reaches the app, and
+`http://localhost:9090/query` to draw a query:
+
+```promql
+# Requests per second, by route
+sum by (http_route) (rate(http_server_request_duration_count[1m]))
+
+# Seconds that 95% of the requests stay under, by route
+histogram_quantile(0.95, sum by (le, http_route) (rate(http_server_request_duration_bucket[1m])))
+
+# Memory, in bytes
+process_memory_usage
+```
+
+To stop only Prometheus:
+
+```sh
+docker compose -f apps/api/docker-compose.yml rm -sf prometheus
+```
+
 ## Structure
 
 ```text
@@ -313,8 +379,9 @@ rejects `../`.
   the `test/notes-trpc*.e2e-spec.ts` files, `execArgv` in `vitest.config.mts` and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 
-In `test/security-headers.e2e-spec.ts`, delete the cases of that transport too.
-Then remove the dependencies nothing else imports from `package.json`.
+In `test/security-headers.e2e-spec.ts` and `test/notes-metrics.e2e-spec.ts`,
+delete the cases of that transport too. Then remove the dependencies nothing else
+imports from `package.json`.
 
 ## Remove the example
 

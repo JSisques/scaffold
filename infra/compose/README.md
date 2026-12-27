@@ -42,6 +42,19 @@ and PostgreSQL is not published at all. From your computer, open an SSH tunnel:
 ssh -L 3000:localhost:3000 user@server
 ```
 
+## Metrics
+
+They are off. To turn them on, add a token to `infra/compose/.env` and start the
+API again:
+
+```sh
+echo "METRICS_TOKEN=$(openssl rand -hex 32)" >> infra/compose/.env
+docker compose -f infra/compose/compose.yml up -d --wait
+```
+
+`GET /metrics` then answers to that bearer token, also only on the server's
+`127.0.0.1`. See [the metrics of the API](../../apps/api/README.md#metrics).
+
 ## Update
 
 ```sh
