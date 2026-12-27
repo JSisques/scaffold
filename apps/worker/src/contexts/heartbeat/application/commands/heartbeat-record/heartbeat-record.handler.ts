@@ -3,6 +3,7 @@ import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { Inject } from "@nestjs/common";
 import { CommandHandler } from "@jsisques/nestjs-kit/cqrs";
 import { CLOCK_TOKEN } from "@/core/clock/clock-token.constants";
+import { AssertHeartbeatNotExistsService } from "@/contexts/heartbeat/application/services/write/assert-heartbeat-not-exists/assert-heartbeat-not-exists.service";
 import {
   type IHeartbeatBuilderFactory,
   HEARTBEAT_BUILDER_FACTORY_TOKEN,
@@ -17,6 +18,7 @@ import type { IHeartbeatRecordResult } from "./heartbeat-record.result";
 @CommandHandler(HeartbeatRecordCommand)
 export class HeartbeatRecordHandler implements ICommandHandler<HeartbeatRecordCommand> {
   constructor(
+    private readonly assertHeartbeatNotExists: AssertHeartbeatNotExistsService,
     @Inject(HEARTBEAT_WRITE_REPOSITORY_TOKEN)
     private readonly heartbeats: IHeartbeatWriteRepository,
     @Inject(HEARTBEAT_BUILDER_FACTORY_TOKEN)
@@ -27,16 +29,14 @@ export class HeartbeatRecordHandler implements ICommandHandler<HeartbeatRecordCo
   async execute({
     heartbeatId,
   }: HeartbeatRecordCommand): Promise<IHeartbeatRecordResult> {
-    // A run delivered again finds what it wrote.
-    if (!(await this.heartbeats.findById(heartbeatId))) {
-      await this.heartbeats.save(
-        this.builders
-          .create()
-          .withId(heartbeatId)
-          .withRecordedAt(new DateValueObject(this.clock.now()))
-          .build(),
-      );
-    }
+    await this.assertHeartbeatNotExists.execute(heartbeatId);
+    await this.heartbeats.save(
+      this.builders
+        .create()
+        .withId(heartbeatId)
+        .withRecordedAt(new DateValueObject(this.clock.now()))
+        .build(),
+    );
     return { id: heartbeatId.value };
   }
 }

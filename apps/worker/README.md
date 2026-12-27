@@ -73,7 +73,8 @@ services. It always uses the Redis database 15, so that it does not take the job
   waits, and the ones that were due in the meantime are skipped.
 - **A job may run more than once:** when it fails, or when its replica stops in
   the middle. Every run gets the same `id`, a UUID, so use it as the id of the row
-  you write, and do nothing when the row exists.
+  you write. An assert service of the command rejects an id that exists, and the job
+  takes that exception as done, as `heartbeat` does.
 - **A job that fails is retried** up to 3 times in total, waiting 1 second and
   then 2. After that it stays in the failed jobs of its queue. Redis keeps the last
   100 finished jobs and 1000 failed ones of each queue.
@@ -185,7 +186,7 @@ src/
   contexts/
     heartbeat/  the example of a scheduled task
       domain/          aggregate and its builder, value object, repository port
-      application/     heartbeat-record command
+      application/     heartbeat-record command, assert service
       infrastructure/  MikroORM entity, mapper and write repository
       transport/       cron: the scheduled job
     note-reports/  the example of a job of the api

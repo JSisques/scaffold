@@ -1,6 +1,7 @@
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { HeartbeatRecordHandler } from "./application/commands/heartbeat-record/heartbeat-record.handler";
+import { AssertHeartbeatNotExistsService } from "./application/services/write/assert-heartbeat-not-exists/assert-heartbeat-not-exists.service";
 import {
   HEARTBEAT_BUILDER_FACTORY_TOKEN,
   HeartbeatBuilderFactory,
@@ -14,6 +15,7 @@ import { HeartbeatRecordJob } from "./transport/cron/jobs/heartbeat-record/heart
 @Module({
   imports: [MikroOrmModule.forFeature([HeartbeatEntity])],
   providers: [
+    AssertHeartbeatNotExistsService,
     HeartbeatRecordHandler,
     {
       provide: HEARTBEAT_BUILDER_FACTORY_TOKEN,

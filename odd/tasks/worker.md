@@ -68,11 +68,17 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - e2e with both apps (S15, S16, S19) in `apps/api/test/note-reports.e2e-spec.ts`, which runs `apps/worker/dist/main.js` as a child process. S17 uses a Redis that the test turns off, a TCP proxy, also for one that accepts and never answers. S18 in the e2e of the worker.
 - S21: do what the README says in a scratch copy and run the checks there.
 
+**Changes of the review (T4)**. Branch `feat/api-jobs`.
+
+- `src/core/queue/job-publisher.ts` of the api: `JobPublisher`, an injectable service that `QueueModule` exports, with `publish({ prefix, queue, name }, { id, data })`. It has everything of the BullMQ publisher that is not of the note report: the check of the connection, the queue created when Redis is ready (one for each prefix and queue) and discarded after a failure, the logs, the default retries (3 attempts, exponential from 1 s, in one constant) and `QueueUnavailableException`. `NoteReportPublisher` only turns the port into the data of the contract and calls it.
+- Worker, note reports, as `heartbeat` does already: `application/services/write/assert-note-report-not-exists/`, `domain/exceptions/note-report-already-exists/`, and `NoteReportConsumer` takes only that exception as done.
+
 ## Tasks
 
 - [x] T1 (S1-S12, S14, S23): the worker app with the heartbeat example, its unit and e2e tests. Route: worker (context backstop).
 - [x] T2 (S3, S11, S13): Compose, Dockerfile, CI and READMEs. Route: inline.
 - [x] T3 (S15-S22): the contract, the api and the worker sides of the note report, tests, CI and READMEs. Route: worker (context backstop).
+- [ ] T4 (L9): the assert service of the note report and the generic publisher of the api. Route: worker (context backstop).
 
 ## Log
 
@@ -84,3 +90,4 @@ The text of each issue, with its acceptance criteria, is the complete specificat
 - L6 (decision): lint (DDD-18) does not let a command import a read repository of the domain, so the worker counts the notes through the port `note-counter`, which its read repository implements.
 - L7 (evidence, independent verification): SIGTERM could wait without end when Redis stopped answering. The worker now waits 5 seconds at most once its jobs have finished: a failing e2e test first, and 24 of 24 ends with a paused Redis.
 - L8 (evidence, independent verification): S21 failed with the `dist/` of an earlier build, and the steps of `AGENTS.md` for the e2e of the api missed the contract, Redis and the worker. Both texts corrected and followed in a new clone.
+- L9 (user review of the pull requests, 2026-12-27; decisions): the row that a job delivered again finds is an assert service that throws, and the job takes that exception as done (heartbeat and note reports); the check of Redis, the queue and the default retries of the api go to a generic service of `core/queue`; the queues get an issue in nestjs-kit and its tracking issue here. The `scripts/` folder is still to be decided.
