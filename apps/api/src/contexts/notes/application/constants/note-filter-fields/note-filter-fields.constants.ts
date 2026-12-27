@@ -1,9 +1,5 @@
-import type { FilterOperator } from "@jsisques/ddd-kit/domain";
-
-/** The fields a caller may filter and sort on, with their operators. */
-export const NOTE_FILTER_FIELDS: Readonly<
-  Record<string, readonly FilterOperator[]>
-> = {
-  title: ["eq", "neq", "in", "contains"],
-  createdAt: ["eq", "neq", "gt", "gte", "lt", "lte"],
-};
+/** The fields a caller may filter and sort on. Their type gives their operators. */
+export const NOTE_FILTER_FIELDS = {
+  title: "string",
+  createdAt: "date",
+} as const;
