@@ -7,6 +7,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 ### Packages
 
 - `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `nest` for DDD NestJS apps and `react` for React apps organised by contexts)
+- `@repo/nest-scripts`: the commands to develop and check the build of the NestJS apps, instead of the Nest CLI; see [its README](packages/nest-scripts/README.md)
 - `@repo/typescript-config`: shared `tsconfig.json`s
 
 ### Apps

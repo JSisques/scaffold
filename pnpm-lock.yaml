@@ -309,6 +309,9 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@repo/nest-scripts':
+        specifier: workspace:*
+        version: link:../../packages/nest-scripts
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -497,6 +500,9 @@ importers:
       '@repo/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@repo/nest-scripts':
+        specifier: workspace:*
+        version: link:../../packages/nest-scripts
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
@@ -566,6 +572,18 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/nest-scripts:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)
+      globals:
+        specifier: 17.12.0
+        version: 17.12.0
 
   packages/typescript-config: {}
 

@@ -3,7 +3,7 @@
 import { registerHooks } from "node:module";
 import path from "node:path";
 
-const dist = path.join(import.meta.dirname, "..", "dist");
+const dist = path.resolve("dist");
 
 registerHooks({
   resolve: (specifier, context, nextResolve) =>
