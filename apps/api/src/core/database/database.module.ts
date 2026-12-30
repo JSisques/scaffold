@@ -7,33 +7,35 @@ import type { IAppConfig } from "@/core/config/load-config";
 import { MESSAGING_ENTITIES } from "./messaging-entities.constants";
 import { mikroOrmOptions } from "./mikro-orm.options";
 
+const CORE_MODULES = [
+  MikroOrmModule.forRootAsync({
+    driver: PostgreSqlDriver,
+    inject: [APP_CONFIG_TOKEN],
+    useFactory: (config: IAppConfig) => ({
+      ...mikroOrmOptions(config.databaseUrl),
+      // Messaging
+      entities: [...MESSAGING_ENTITIES],
+      autoLoadEntities: true,
+      // A database that stops answering must fail requests, not hang them.
+      // The migrations CLI has no limit.
+      driverOptions: {
+        connectionTimeoutMillis: 5_000,
+        // PostgreSQL cancels the statement and frees its locks...
+        statement_timeout: 30_000,
+        // ...and the client stops waiting if PostgreSQL does not answer.
+        query_timeout: 35_000,
+      },
+    }),
+  }),
+  MikroOrmPersistenceModule.forRoot({ health: true }),
+];
+
 /**
  * One MikroORM instance for the app: a request context per HTTP request and
  * closed on shutdown. A context registers its entities with
  * `MikroOrmModule.forFeature`.
  */
 @Module({
-  imports: [
-    MikroOrmModule.forRootAsync({
-      driver: PostgreSqlDriver,
-      inject: [APP_CONFIG_TOKEN],
-      useFactory: (config: IAppConfig) => ({
-        ...mikroOrmOptions(config.databaseUrl),
-        // Messaging
-        entities: [...MESSAGING_ENTITIES],
-        autoLoadEntities: true,
-        // A database that stops answering must fail requests, not hang them.
-        // The migrations CLI has no limit.
-        driverOptions: {
-          connectionTimeoutMillis: 5_000,
-          // PostgreSQL cancels the statement and frees its locks...
-          statement_timeout: 30_000,
-          // ...and the client stops waiting if PostgreSQL does not answer.
-          query_timeout: 35_000,
-        },
-      }),
-    }),
-    MikroOrmPersistenceModule.forRoot({ health: true }),
-  ],
+  imports: [...CORE_MODULES],
 })
 export class DatabaseModule {}

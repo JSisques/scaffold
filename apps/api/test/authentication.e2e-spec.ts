@@ -19,7 +19,7 @@ import { signedIn, startApp } from "./start-app";
 
 const run = `auth-${Date.now()}`;
 
-// One app answers all of these calls. `app.module.ts` reads it when it is imported.
+// One app answers all of these calls. `core.module.ts` reads it when it is imported.
 vi.hoisted(() => (process.env["RATE_LIMIT"] = "10000"));
 
 interface IAnswer {

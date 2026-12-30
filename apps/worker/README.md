@@ -5,7 +5,7 @@ schedule, or when something puts a job in its queues. It has the DDD/CQRS base
 of [`@repo/api`](../api/README.md), with PostgreSQL for the data and the
 [jobs module of nestjs-kit](https://github.com/JSisques/nestjs-kit#jobs), over
 [BullMQ](https://docs.bullmq.io/) on Redis, for the queues. The app only
-configures the module, in `src/app.module.ts`.
+configures the module, in `src/core/core.module.ts`.
 
 ```text
 Schedule -> BullMQ queue -> job -> command -> PostgreSQL
@@ -178,8 +178,8 @@ traced: for the second ones, add their instrumentation in
    `IJobHandler` and `IJobRun` from `@jsisques/ddd-kit/application`. To watch that
    it keeps running, add [`maxSilenceMs`](#health).
 
-3. Add it to the providers of the module of the context, and the module to
-   `app.module.ts`.
+3. Add it to `CRON_PROVIDERS` in the module of the context, and the module to
+   `CONTEXT_MODULES`, in `src/contexts/contexts.module.ts`.
 
 Redis stores the schedules. When you delete or rename a task, delete the one of its
 old queue too, or it leaves a job that nobody takes:
@@ -249,7 +249,9 @@ can run in any order.
 src/
   main.ts, app.module.ts
   core/         config, clock, database, tracing and the name of the worker
+    core.module.ts      the technical setup of the app
   contexts/
+    contexts.module.ts  the list of the contexts
     heartbeat/  the example of a scheduled task
       domain/          aggregate and its builder, value object, repository port
       application/     heartbeat-record command, assert service
@@ -261,7 +263,8 @@ src/
 test/           end-to-end specs
 ```
 
-The rules of the layers are the ones of [the api](../api/README.md#structure).
+The rules of the layers, and of the constants of each module, are the ones of
+[the api](../api/README.md#structure).
 
 What must be different in another worker is in `src/core/worker/` (its name, which
 gives the prefix of the queues, the service of the traces, the table of the migrations and the snapshot), in
@@ -281,7 +284,7 @@ docker build -f apps/worker/Dockerfile --target worker -t scaffold-worker .
 ## Remove the example
 
 1. Delete `src/contexts/heartbeat/` and the `test/heartbeat*.e2e-spec.ts` files.
-2. Remove the `HeartbeatModule` lines from `app.module.ts`. In
+2. Remove the `HeartbeatModule` lines from `src/contexts/contexts.module.ts`. In
    `test/app.e2e-spec.ts`, delete the `schedules` indicator: without a
    `maxSilenceMs` there is none.
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and leave

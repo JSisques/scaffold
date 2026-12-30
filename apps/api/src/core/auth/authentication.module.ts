@@ -12,24 +12,32 @@ import { ProviderUnavailableException } from "./provider-unavailable.exception";
 import { RequestGrants } from "./request-grants";
 import { TokenAuthorizer } from "./token-authorizer";
 
+const CORE_MODULES = [
+  HttpErrorsModule.forFeature({ [ProviderUnavailableException.CODE]: 503 }),
+];
+
+const CORE_PROVIDERS = [
+  {
+    provide: AUTH_CONFIG_TOKEN,
+    useFactory: () => loadAuthConfig(process.env),
+  },
+  IdentityProvider,
+  RequestGrants,
+  JwtAuthenticator,
+  { provide: AUTHORIZER, useClass: TokenAuthorizer },
+];
+
+const MCP_PROVIDERS = [
+  { provide: AUTHENTICATOR, useExisting: JwtAuthenticator },
+];
+
+const EXPORTS = [AUTH_CONFIG_TOKEN, IdentityProvider, RequestGrants];
+
 /** Who calls, and what they may do, as the tokens of the provider say. */
 @Module({
-  imports: [
-    HttpErrorsModule.forFeature({ [ProviderUnavailableException.CODE]: 503 }),
-  ],
-  providers: [
-    {
-      provide: AUTH_CONFIG_TOKEN,
-      useFactory: () => loadAuthConfig(process.env),
-    },
-    IdentityProvider,
-    RequestGrants,
-    JwtAuthenticator,
-    { provide: AUTHORIZER, useClass: TokenAuthorizer },
-    // MCP
-    { provide: AUTHENTICATOR, useExisting: JwtAuthenticator },
-  ],
-  exports: [AUTH_CONFIG_TOKEN, IdentityProvider, RequestGrants],
+  imports: [...CORE_MODULES],
+  providers: [...CORE_PROVIDERS, ...MCP_PROVIDERS],
+  exports: [...EXPORTS],
 })
 export class AuthenticationModule {
   constructor(host: HttpAdapterHost, grants: RequestGrants) {

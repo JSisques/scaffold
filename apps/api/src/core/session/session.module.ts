@@ -7,18 +7,23 @@ import { SessionController } from "./session.controller";
 import { SessionCookies } from "./session-cookies";
 import { WebOriginGuard } from "./web-origin.guard";
 
+const CORE_MODULES = [AuthenticationModule];
+
+const REST_CONTROLLERS = [SessionController];
+const REST_PROVIDERS = [
+  {
+    provide: SESSION_CONFIG_TOKEN,
+    useFactory: () => loadSessionConfig(process.env),
+  },
+  ProviderSession,
+  SessionCookies,
+  WebOriginGuard,
+];
+
 /** Signs the users of the web app in and out, over REST. */
 @Module({
-  imports: [AuthenticationModule],
-  controllers: [SessionController],
-  providers: [
-    {
-      provide: SESSION_CONFIG_TOKEN,
-      useFactory: () => loadSessionConfig(process.env),
-    },
-    ProviderSession,
-    SessionCookies,
-    WebOriginGuard,
-  ],
+  imports: [...CORE_MODULES],
+  controllers: [...REST_CONTROLLERS],
+  providers: [...REST_PROVIDERS],
 })
 export class SessionModule {}

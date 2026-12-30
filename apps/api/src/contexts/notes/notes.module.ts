@@ -25,45 +25,65 @@ import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.map
 import { NoteTrpcMapper } from "./transport/trpc/mappers/note-trpc/note-trpc.mapper";
 import { NoteRouter } from "./transport/trpc/routers/note/note.router";
 
-// Each transport is its own group of lines, so it can be removed alone.
+const COMMAND_HANDLERS = [NoteCreateHandler];
+
+const QUERY_HANDLERS = [NoteFindByCriteriaHandler];
+
+const DOMAIN_BUILDERS = [
+  { provide: NOTE_BUILDER_FACTORY_TOKEN, useClass: NoteBuilderFactory },
+];
+
+const INFRASTRUCTURE_ENTITIES = [NoteEntity];
+
+const INFRASTRUCTURE_MODULES = [
+  MikroOrmModule.forFeature(INFRASTRUCTURE_ENTITIES),
+];
+
+const INFRASTRUCTURE_MAPPERS = [NoteMapper];
+
+const INFRASTRUCTURE_REPOSITORIES = [
+  {
+    provide: NOTE_WRITE_REPOSITORY_TOKEN,
+    useClass: NoteWriteMikroOrmRepository,
+  },
+  {
+    provide: NOTE_READ_REPOSITORY_TOKEN,
+    useClass: NoteReadMikroOrmRepository,
+  },
+];
+
+// tRPC and gRPC
+const CORE_MODULES = [AuthenticationModule];
+
+const REST_CONTROLLERS = [NoteController];
+const REST_PROVIDERS = [NoteRestMapper];
+
+const GRAPHQL_PROVIDERS = [NoteResolver];
+
+const GRPC_CONTROLLERS = [NoteGrpcController];
+const GRPC_PROVIDERS = [NoteGrpcMapper];
+
+const MCP_PROVIDERS = [NoteMcpMapper];
+const MCP_TOOLS = [NoteCreateTool, NoteFindByCriteriaTool];
+
+const TRPC_PROVIDERS = [NoteTrpcMapper, NoteRouter];
+
+// Each transport has its own constants, so it can be removed alone.
 @Module({
-  imports: [
-    MikroOrmModule.forFeature([NoteEntity]),
-    // tRPC and gRPC
-    AuthenticationModule,
-  ],
-  controllers: [
-    // REST
-    NoteController,
-    // gRPC
-    NoteGrpcController,
-  ],
+  imports: [...INFRASTRUCTURE_MODULES, ...CORE_MODULES],
+  controllers: [...REST_CONTROLLERS, ...GRPC_CONTROLLERS],
   providers: [
-    NoteCreateHandler,
-    NoteFindByCriteriaHandler,
-    { provide: NOTE_BUILDER_FACTORY_TOKEN, useClass: NoteBuilderFactory },
-    NoteMapper,
-    {
-      provide: NOTE_WRITE_REPOSITORY_TOKEN,
-      useClass: NoteWriteMikroOrmRepository,
-    },
-    {
-      provide: NOTE_READ_REPOSITORY_TOKEN,
-      useClass: NoteReadMikroOrmRepository,
-    },
-    // REST
-    NoteRestMapper,
-    // GraphQL
-    NoteResolver,
-    // gRPC
-    NoteGrpcMapper,
-    // MCP
-    NoteMcpMapper,
-    NoteCreateTool,
-    NoteFindByCriteriaTool,
-    // tRPC
-    NoteTrpcMapper,
-    NoteRouter,
+    ...COMMAND_HANDLERS,
+    ...QUERY_HANDLERS,
+    ...DOMAIN_BUILDERS,
+    ...INFRASTRUCTURE_MAPPERS,
+    ...INFRASTRUCTURE_REPOSITORIES,
+    ...REST_PROVIDERS,
+    ...GRAPHQL_PROVIDERS,
+    ...GRPC_PROVIDERS,
+    ...MCP_PROVIDERS,
+    ...MCP_TOOLS,
+    ...TRPC_PROVIDERS,
   ],
 })
 export class NotesModule {}

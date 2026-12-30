@@ -9,7 +9,7 @@ import { NoteGrpcController } from "../src/contexts/notes/transport/grpc/control
 import { testProvider } from "./fake-provider";
 import { notesClient, startGrpcApp, unary } from "./grpc-app";
 
-// `app.module.ts` reads it when it is imported: these tests send many calls.
+// `core.module.ts` reads it when it is imported: these tests send many calls.
 vi.hoisted(() => (process.env["RATE_LIMIT"] = "10000"));
 
 // The other specs run at the same time and search by their own tag, which this one

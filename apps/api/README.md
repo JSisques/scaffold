@@ -14,7 +14,7 @@ Users sign in at an external OpenID Connect provider: see
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
 NestJS: request context, JSON logs, buses, problem details, health checks,
 persistence, messaging, jobs, MCP, GraphQL, tRPC and gRPC. The app only configures those
-modules, in `src/app.module.ts`.
+modules, in `src/core/core.module.ts`.
 
 ## Quick start
 
@@ -232,7 +232,7 @@ app from there can make up an address.
 
 The counts live in the memory of each replica, so the limit needs no Redis. With
 three replicas, a client can send up to three times the limit. To share the
-counts, pass the connection of a Redis in `app.module.ts`. `ioredis` is already
+counts, pass the connection of a Redis in `core.module.ts`. `ioredis` is already
 installed, for the [messages](#integration-events) and the [jobs](#jobs):
 
 ```ts
@@ -264,7 +264,7 @@ another domain in, list its exact origin, never `*`, in two places:
    app.enableCors({ origin: ["https://app.example"] });
    ```
 
-2. For MCP, which checks the origin on its own, also in `app.module.ts`:
+2. For MCP, which checks the origin on its own, also in `core.module.ts`:
 
    ```ts
    McpModule.forRoot({
@@ -287,8 +287,8 @@ curl -g -H "authorization: Bearer $TOKEN" \
 
 Every controller is under `/v1`, with nothing to declare. Only REST has a version
 in its path: `/graphql`, `/mcp`, `/trpc`, `/health` and `/metrics` keep theirs. A library
-module that brings its own controllers needs `versionNeutral` in `app.module.ts`,
-as MCP and tRPC have.
+module that brings its own controllers needs `versionNeutral` where it is
+imported, as MCP has in `core.module.ts` and tRPC in `app.module.ts`.
 
 To break the contract of one endpoint, add its `v2` next to it, with its own DTOs:
 
@@ -632,7 +632,7 @@ The command appends to the `outbox_messages` table, so the note and its event ar
 stored together or not at all, and nothing is lost if the process dies or Redis
 is down. The relay and the consumer of
 [nestjs-kit](https://github.com/JSisques/nestjs-kit#messaging) run inside the
-app, set in `MessagingModule.forRoot` in `app.module.ts`. A delivered event
+app, set in `MessagingModule.forRoot` in `core.module.ts`. A delivered event
 leaves the outbox.
 
 ### Add an event
@@ -752,7 +752,7 @@ curl -X POST -H "authorization: Bearer $TOKEN" http://localhost:3000/v1/notes/re
 
 The jobs run on the
 [jobs module of nestjs-kit](https://github.com/JSisques/nestjs-kit#jobs), set in
-`JobsModule.forRootAsync` in `app.module.ts`. The queue, the name of the job and
+`JobsModule.forRootAsync` in `core.module.ts`. The queue, the name of the job and
 the schema of its data are in [`@repo/contracts`](../../packages/contracts/),
 which both apps import. A command asks for the job through a port of
 `application/`, and its adapter, in `infrastructure/messaging/bullmq/`, only turns
@@ -814,7 +814,7 @@ which you record by injecting `METRICS` of `@jsisques/nestjs-kit/cqrs`. Without
 Each replica has its own metrics, which start from zero with it, so Prometheus
 has to read them all. To send them elsewhere too, such as an OTLP collector, pass
 [`readers`](https://github.com/JSisques/nestjs-kit#other-destinations) to
-`MetricsModule.forRoot` in `app.module.ts`.
+`MetricsModule.forRoot` in `core.module.ts`.
 
 ### See them in local
 
@@ -923,7 +923,9 @@ src/
                 authentication, the session of the web app, the HTTP and gRPC
                 setup, the page sizes, the root GraphQL query and the command
                 that adds the example data
+    core.module.ts      the technical setup of the app
   contexts/
+    contexts.module.ts  the list of the contexts
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
                        view model, repository ports
@@ -969,6 +971,28 @@ Inside `src/`, only `./` is relative: modules of other folders are imported with
 `@/`, the alias of `src/`. The build rewrites it to relative paths, and lint
 rejects `../`.
 
+`app.module.ts` only joins `CoreModule`, `ContextsModule` and `TrpcModule`, which
+is there because it needs the routers of the contexts, and `src/core/` never
+imports `src/contexts/`.
+
+Every module declares its groups as constants, and `@Module` only spreads them.
+Lint enforces it, with a closed list of names, such as `COMMAND_HANDLERS`,
+`INFRASTRUCTURE_REPOSITORIES` or `REST_CONTROLLERS`. Each transport has its own
+constants, so it can be removed alone:
+
+```ts
+const COMMAND_HANDLERS = [NoteCreateHandler];
+
+const REST_CONTROLLERS = [NoteController];
+const REST_PROVIDERS = [NoteRestMapper];
+
+@Module({
+  controllers: [...REST_CONTROLLERS],
+  providers: [...COMMAND_HANDLERS, ...REST_PROVIDERS],
+})
+export class NotesModule {}
+```
+
 ## Add a context
 
 1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each
@@ -982,10 +1006,14 @@ rejects `../`.
    Convert them with `convertFields`, as `NoteCreateCommand` does: the answer
    is then an `INVALID_REQUEST` with a problem for each wrong field, whose
    `pointer` is its name in the input. Give the input the names of the request.
-2. Declare its `<name>.module.ts`: register the entities with
-   `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
-   resolvers, tools and routers as providers, and list each tRPC router in
-   `src/app-router.constants.ts`. A gRPC controller goes in `controllers`, and
+2. Declare its `<name>.module.ts`, with [a constant for each group](#structure):
+   the entities in `INFRASTRUCTURE_ENTITIES`, registered with
+   `MikroOrmModule.forFeature` in `INFRASTRUCTURE_MODULES`; the handlers in
+   `COMMAND_HANDLERS` and `QUERY_HANDLERS`; the repositories in
+   `INFRASTRUCTURE_REPOSITORIES`; and the classes of each transport in its own,
+   such as `REST_CONTROLLERS`, `GRAPHQL_PROVIDERS` or `MCP_TOOLS`. List each tRPC
+   router in `src/app-router.constants.ts`. A gRPC controller goes in
+   `GRPC_CONTROLLERS`, and
    its service in a `.proto` of `packages/contracts/proto/`, which
    [`configureGrpc`](src/core/grpc/configure-grpc.ts) has to load and the `proto`
    script of the package to name. Declare the HTTP status of its exception
@@ -1001,8 +1029,8 @@ rejects `../`.
    `tableName`.
    Give its operations their [permissions](#protect-a-new-endpoint), and add them
    to the provider.
-3. Import the module in `app.module.ts`. If you want [example data](#example-data),
-   add its `<name>.seed.ts`.
+3. Add the module to `CONTEXT_MODULES`, in `src/contexts/contexts.module.ts`. If you
+   want [example data](#example-data), add its `<name>.seed.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create`, read what it generates and
    apply it. Renaming an entity renames its table, and the generated migration
    drops the old one with its rows: rewrite it to rename the table and its
@@ -1010,23 +1038,27 @@ rejects `../`.
 
 ## Remove a transport
 
+In a module, the constants of a transport start with its name, such as
+`REST_CONTROLLERS` and `REST_PROVIDERS`: delete them, their spreads in `@Module`
+and their imports.
+
 - **REST:** the [session endpoints](#session-endpoints) of the web app are REST.
   If it signs in, keep `src/core/session/`, and with it the versioning,
   `src/core/openapi/` and the OpenAPI document. Else delete also
   `src/core/session/`, `src/core/config/session-config*`, the `REST` lines of
-  `app.module.ts`, `test/session.e2e-spec.ts` and its variables
+  `core/core.module.ts` with their import, `test/session.e2e-spec.ts` and its variables
   (`AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_REDIRECT_URI` and `AUTH_SCOPE`)
   in `eslint.config.mjs`, `turbo.json`, `test/setup-env.ts` and
   `infra/compose/compose.yml`.
   Then [remove the jobs](#remove-the-jobs), whose endpoint is REST.
-  Then delete `transport/rest/`, the `REST` lines of `notes.module.ts`
-  with their imports, `test/messaging.e2e-spec.ts` (it creates notes over REST),
+  Then delete `transport/rest/`, the `REST` constants of `notes.module.ts`, `test/messaging.e2e-spec.ts` (it creates notes over REST),
   `test/notes-rest.e2e-spec.ts`,
   `test/notes-traces.e2e-spec.ts` with `test/traced-process.ts`,
   `test/notes-trpc-rest.e2e-spec.ts` and `test/notes-grpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
-  `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
-  leaving the modules that it wraps. Health and the problem details stay.
+  `core/http/version-neutral.ts`, and `versionNeutral` in `core/core.module.ts`
+  and `app.module.ts`, leaving the modules that it wraps. Health and the
+  problem details stay.
   Delete also the OpenAPI document: `openapi.json`, `src/openapi.ts`,
   `src/core/openapi/`, `src/core/http/rest-versioning.constants.ts`,
   `test/openapi.e2e-spec.ts`, the `openapi` script of `package.json` and the
@@ -1034,21 +1066,23 @@ rejects `../`.
   `openapi` script and task of the root, its step in `.github/workflows/ci.yml`,
   its two lines of `.prettierignore` and `@scarf/scarf` in `pnpm-workspace.yaml`, and
   [remove REST from the web app](../web/README.md#remove-rest).
-- **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
-  lines of `notes.module.ts`, `app.module.ts` and `core/http/configure-app.ts`
-  with their imports, and `test/notes-graphql.e2e-spec.ts`.
-- **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts`,
-  `app.module.ts` and `core/auth/authentication.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
-- **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
-  lines of `notes.module.ts` and `app.module.ts` with their imports (keep
-  `AuthenticationModule` and `expiry` of `src/core/auth/request-grants.ts`
-  while gRPC stays), the `test/notes-trpc*.e2e-spec.ts` files and `exports`
+- **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GRAPHQL`
+  constant of `notes.module.ts`, the `GraphQL` lines of `core/core.module.ts` and
+  `core/http/configure-app.ts` with their imports, and
+  `test/notes-graphql.e2e-spec.ts`.
+- **MCP:** delete `transport/mcp/`, the `MCP` constants of `notes.module.ts` and
+  `core/auth/authentication.module.ts`, the `MCP` lines of `core/core.module.ts`
+  with their imports, and `test/notes-mcp.e2e-spec.ts`.
+- **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `TRPC`
+  constant of `notes.module.ts` and the `tRPC` lines of `app.module.ts`, with
+  their imports (keep `CORE_MODULES` of `notes.module.ts` and `expiry` of
+  `src/core/auth/request-grants.ts` while gRPC stays), the `test/notes-trpc*.e2e-spec.ts` files and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
-- **gRPC:** delete `transport/grpc/`, `src/core/grpc/`, the `gRPC` lines of
-  `notes.module.ts`, `main.ts`, `core/tracing/start-tracing.ts`,
+- **gRPC:** delete `transport/grpc/`, `src/core/grpc/`, the `GRPC` constants of
+  `notes.module.ts`, the `gRPC` lines of `main.ts`, `core/tracing/start-tracing.ts`,
   `core/config/load-config.ts`, its spec and `turbo.json`, with their imports,
   and `core/config/grpc-reflection*`. If tRPC is gone too, delete
-  `AuthenticationModule` from `notes.module.ts` and `expiry` of
+  `CORE_MODULES` from `notes.module.ts` and `expiry` of
   `src/core/auth/request-grants.ts`. In the tests, delete
   `test/notes-grpc*.e2e-spec.ts`, `test/grpc-app.ts`, `test/database-proxy.ts`
   and the `gRPC` lines and cases of `test/traced-process.ts`,
@@ -1085,9 +1119,9 @@ delete then [what both share](#what-the-messages-and-the-jobs-share).
    - `src/core/database/messaging-entities.constants.ts`
    - `test/messaging.e2e-spec.ts`
    - `dist/`
-3. In `src/app.module.ts`, delete the `Messaging` lines: the imports of
-   `MessagingModule` and `ActivityModule`, `redisUrl`,
-   `MessagingModule.forRoot` and `ActivityModule` in `imports`. The jobs use
+3. In `src/contexts/contexts.module.ts`, delete `ActivityModule` with its import. In
+   `src/core/core.module.ts`, delete the `Messaging` lines: the import of
+   `MessagingModule`, `redisUrl` and `MessagingModule.forRoot`. The jobs use
    `resolveRedisUrl` too: keep its import while you have them.
 4. Take the entities out of MikroORM: in `src/core/database/database.module.ts`,
    delete the `MESSAGING_ENTITIES` import and the `entities` line. In
@@ -1118,8 +1152,8 @@ The integration events also need Redis. If you remove them too, delete then
    `test/authentication.e2e-spec.ts`, delete the cases of the report and the
    imports that only they use, and
    [write the document again](#openapi-document).
-2. In `src/app.module.ts`, delete `JobsModule.forRootAsync` and
-   `NoteReportsModule`, with their imports. [gRPC](#grpc) also imports
+2. Delete `JobsModule.forRootAsync` from `src/core/core.module.ts` and
+   `NoteReportsModule` from `src/contexts/contexts.module.ts`, with their imports. [gRPC](#grpc) also imports
    `@repo/contracts`: if you keep it, keep what `turbo.json` waits for (`^build`)
    and the dependency, and skip step 3.
 3. In `turbo.json`, delete the lines under `// Jobs`, and remove
@@ -1127,7 +1161,7 @@ The integration events also need Redis. If you remove them too, delete then
 4. In the worker, delete `src/contexts/note-reports/`,
    `test/note-reports.e2e-spec.ts`,
    `test/traces.e2e-spec.ts` (it runs that job), the
-   `NoteReportsModule` lines of `app.module.ts` and `@repo/contracts` of
+   `NoteReportsModule` lines of `src/contexts/contexts.module.ts` and `@repo/contracts` of
    `package.json`.
 5. Delete `dist/` of both apps, which still has the deleted files.
 6. Its table: if its migration was never applied, delete the file that creates
@@ -1142,7 +1176,7 @@ The integration events also need Redis. If you remove them too, delete then
 Delete it only when you have removed both. It leaves the api without Redis and
 BullMQ:
 
-- `src/core/config/redis-url.ts` and its spec, its import in `src/app.module.ts`,
+- `src/core/config/redis-url.ts` and its spec, its import in `src/core/core.module.ts`,
   and `test/redis-proxy.ts`.
 - The lines under `// Jobs and messaging` in `eslint.config.mjs`, `turbo.json` and
   `test/setup-env.ts`.
@@ -1168,7 +1202,8 @@ The `.proto` and `src/core/grpc/` are those of the notes:
    `test/authentication.e2e-spec.ts` and `test/session.e2e-spec.ts`, replace the
    requests to `notes` with the ones of your contexts, and its permissions also
    in `test/fake-provider.ts`.
-2. Remove the `NotesModule` and `ActivityModule` lines from `app.module.ts`, and
+2. Remove the `NotesModule` and `ActivityModule` lines from
+   `src/contexts/contexts.module.ts`, and
    `notes` with its import from `src/app-router.constants.ts`.
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and
    leave `"tables": []` in the snapshot. Do not delete the snapshot: without it,

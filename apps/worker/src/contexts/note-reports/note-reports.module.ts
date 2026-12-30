@@ -15,23 +15,44 @@ import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-o
 import { NoteReportWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-report-write-mikro-orm/note-report-write-mikro-orm.repository";
 import { NoteReportConsumer } from "./transport/bullmq/consumers/note-report/note-report.consumer";
 
+const COMMAND_HANDLERS = [NoteReportCreateHandler];
+
+const APPLICATION_SERVICES = [AssertNoteReportNotExistsService];
+
+const DOMAIN_BUILDERS = [
+  {
+    provide: NOTE_REPORT_BUILDER_FACTORY_TOKEN,
+    useClass: NoteReportBuilderFactory,
+  },
+];
+
+const INFRASTRUCTURE_ENTITIES = [NoteEntity, NoteReportEntity];
+
+const INFRASTRUCTURE_MODULES = [
+  MikroOrmModule.forFeature(INFRASTRUCTURE_ENTITIES),
+];
+
+const INFRASTRUCTURE_MAPPERS = [NoteReportMapper];
+
+const INFRASTRUCTURE_REPOSITORIES = [
+  {
+    provide: NOTE_REPORT_WRITE_REPOSITORY_TOKEN,
+    useClass: NoteReportWriteMikroOrmRepository,
+  },
+  { provide: NOTE_COUNTER_PORT_TOKEN, useClass: NoteReadMikroOrmRepository },
+];
+
+const BULLMQ_PROVIDERS = [NoteReportConsumer];
+
 @Module({
-  imports: [MikroOrmModule.forFeature([NoteEntity, NoteReportEntity])],
+  imports: [...INFRASTRUCTURE_MODULES],
   providers: [
-    AssertNoteReportNotExistsService,
-    NoteReportCreateHandler,
-    {
-      provide: NOTE_REPORT_BUILDER_FACTORY_TOKEN,
-      useClass: NoteReportBuilderFactory,
-    },
-    NoteReportMapper,
-    {
-      provide: NOTE_REPORT_WRITE_REPOSITORY_TOKEN,
-      useClass: NoteReportWriteMikroOrmRepository,
-    },
-    { provide: NOTE_COUNTER_PORT_TOKEN, useClass: NoteReadMikroOrmRepository },
-    // BullMQ
-    NoteReportConsumer,
+    ...COMMAND_HANDLERS,
+    ...APPLICATION_SERVICES,
+    ...DOMAIN_BUILDERS,
+    ...INFRASTRUCTURE_MAPPERS,
+    ...INFRASTRUCTURE_REPOSITORIES,
+    ...BULLMQ_PROVIDERS,
   ],
 })
 export class NoteReportsModule {}
