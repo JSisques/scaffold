@@ -11,6 +11,7 @@
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
+    "graphql": "graphql-codegen --config codegen.yml",
     "openapi": "swagger-typescript-api generate --path ../api/openapi.json --output src/core/api --name api.types.ts --no-client --extract-request-body --silent"
   },
   "dependencies": {
@@ -29,6 +30,8 @@
     "zustand": "5.1.1"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "8.0.1",
+    "@graphql-codegen/typescript-operations": "7.0.5",
     "@repo/api": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
@@ -43,6 +46,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",
+    "graphql": "16.15.0",
     "jsdom": "31.3.0",
     "storybook": "11.1.0",
     "swagger-typescript-api": "13.15.0",

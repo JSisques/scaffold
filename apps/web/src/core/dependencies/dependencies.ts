@@ -12,6 +12,7 @@ export interface IDependencies {
   // Each module of `api/` has its own.
   readonly http?: IHttpClient;
   readonly trpc?: typeof trpcClient;
+  readonly graphql?: Pick<IHttpClient, "graphql">;
 }
 
 export const [DependenciesProvider, useDependencies] =
