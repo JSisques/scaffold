@@ -5,8 +5,8 @@ server. The images are built on that server.
 
 ## Deploy
 
-You need Git and Docker with the Compose plugin. From the repository root on the
-server:
+You need Git, Docker with the Compose plugin and an
+[OpenID Connect provider](#the-provider). From the repository root on the server:
 
 1. Create `infra/compose/.env` with the database password. Git ignores the file.
 
@@ -18,13 +18,16 @@ server:
    so changing the file later locks the API out. The password is part of a URL;
    if you choose your own, use only letters and digits.
 
-2. Build and start everything:
+2. [Register the app in your provider](#the-provider), and add its settings to
+   the same file.
+
+3. Build and start everything:
 
    ```sh
    docker compose -f infra/compose/compose.yml up -d --build --wait
    ```
 
-3. Check it:
+4. Check it:
 
    ```sh
    curl http://localhost:3000/health/ready
@@ -36,11 +39,40 @@ server:
 If a migration fails, its app does not start. See why with
 `docker compose -f infra/compose/compose.yml logs migrate worker-migrate`.
 
+## The provider
+
+The app stores no users or passwords: they sign in at your provider, which has to
+serve HTTPS. In it, create a confidential client for the web app:
+
+- Authorization code flow with PKCE, and refresh tokens.
+- Redirect URI: the address of the web app followed by `/auth/callback`.
+- An API, or audience, whose access tokens are JWT and carry the
+  [permissions](../../apps/api/README.md#permissions).
+
+Then add to `infra/compose/.env`:
+
+```sh
+AUTH_ISSUER=https://your-provider.example
+AUTH_AUDIENCE=scaffold-api
+AUTH_CLIENT_ID=your-client
+AUTH_CLIENT_SECRET=your-secret
+AUTH_REDIRECT_URI=https://app.example/auth/callback
+```
+
+The users can only use the web app at the address of `AUTH_REDIRECT_URI`. With the
+[SSH tunnel](#reach-the-web-app-and-the-api), it is
+`http://localhost:8080/auth/callback`.
+
+The optional `AUTH_SCOPE`, `AUTH_PERMISSIONS_CLAIM` and `AUTH_TENANT_CLAIM`
+depend on the provider: see
+[the claims](../../apps/api/README.md#claims).
+
 ## Reach the web app and the API
 
-There is no authentication yet, so they only listen on the server's `127.0.0.1`,
-and PostgreSQL, Redis and the worker are not published at all. From your computer,
-open an SSH tunnel:
+They serve plain HTTP, which would send tokens in the clear, so they only listen
+on the server's `127.0.0.1`. PostgreSQL, Redis and the worker are not published
+at all. To open them to others, put a proxy with HTTPS in front of `web`. To try
+them from your computer, open an SSH tunnel:
 
 ```sh
 ssh -L 8080:localhost:8080 -L 3000:localhost:3000 user@server
