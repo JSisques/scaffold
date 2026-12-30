@@ -11,7 +11,7 @@ import { ActivityRecordHandler } from "./activity-record.handler";
 const input = {
   id: "01890a5d-ac96-774b-bcce-b302099a8057",
   subjectId: "2ed6657d-e927-568b-95e1-2665a8aea6a2",
-  occurredAt: new Date("2026-01-02T03:04:05.000Z"),
+  occurredAt: "2026-01-02T03:04:05.000Z",
 };
 
 describe("ActivityRecordHandler", () => {

@@ -26,7 +26,7 @@ export class NoteCreatedConsumer implements IIntegrationEventHandler<NoteCreated
         new ActivityRecordCommand({
           id: event.eventId,
           subjectId: event.payload.noteId,
-          occurredAt: event.occurredAt,
+          occurredAt: event.occurredAt.toISOString(),
         }),
       );
     } catch (error) {

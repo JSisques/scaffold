@@ -14,6 +14,6 @@ export class ActivityRecordCommand extends Command<IActivityRecordResult> {
     super();
     this.activityId = new ActivityIdValueObject(input.id);
     this.subjectId = new UuidValueObject(input.subjectId);
-    this.occurredAt = new DateValueObject(input.occurredAt);
+    this.occurredAt = new DateValueObject(new Date(input.occurredAt));
   }
 }

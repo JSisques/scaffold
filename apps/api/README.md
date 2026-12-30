@@ -1050,6 +1050,20 @@ export class NotesModule {}
    [`NoteUpdateCommand`](src/contexts/notes/application/commands/note-update/note-update.command.ts).
    No field of a command can be called `id`, which `Command` already has: that
    one calls it `noteId`, and its input keeps `id`.
+   Do not write again the fields of the aggregate: take the ones of an input from
+   its primitives, and the ones of a method of the aggregate from its props, the
+   only type that its file may declare. For an update, whose fields may be
+   missing:
+
+   ```ts
+   // note-update.input.ts
+   export type INoteUpdateInput = Pick<INotePrimitives, "id"> &
+     Partial<Pick<INotePrimitives, "title" | "content">>;
+
+   // note.aggregate.ts
+   update(changes: Partial<Pick<INoteProps, "title" | "content">>): void {
+   ```
+
 2. Declare its `<name>.module.ts`, with [a constant for each group](#structure):
    the entities in `INFRASTRUCTURE_ENTITIES`, registered with
    `MikroOrmModule.forFeature` in `INFRASTRUCTURE_MODULES`; the handlers in
