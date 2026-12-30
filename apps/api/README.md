@@ -755,7 +755,7 @@ rejects `../`.
   `test/openapi.e2e-spec.ts`, the `openapi` script of `package.json` and the
   `REST` task of `turbo.json`. In the rest of the repository, delete the
   `openapi` script and task of the root, its step in `.github/workflows/ci.yml`
-  and its two lines of `.prettierignore`, and
+  its two lines of `.prettierignore` and `@scarf/scarf` in `pnpm-workspace.yaml`, and
   [remove REST from the web app](../web/README.md#remove-rest).
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts`, `app.module.ts` and `core/http/configure-app.ts`

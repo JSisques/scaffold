@@ -36,3 +36,4 @@ Publishes the REST transport as an OpenAPI document, and generates the types of 
 - L2 (evidence): renaming `title` in the response and writing the files again makes `pnpm run check` fail in `@repo/web`. Renaming `content` does not: the web app does not read it from a response. Both make the CI step fail.
 - L3 (evidence): changing `jobId` in `openapi.json` by hand makes `test/openapi.e2e-spec.ts` fail.
 - L4 (decision): the generated types keep the `eslint-disable` that the generator writes. Nobody edits that file.
+- L5 (evidence): `check`, `test`, the e2e of the api (174) and the ones in a browser (3) pass. The native review of the first commit was approved (tier high, due for the CI file); its five advisories are corrected in the second one.

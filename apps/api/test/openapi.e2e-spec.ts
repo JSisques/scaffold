@@ -90,8 +90,16 @@ describe("OpenAPI document (e2e)", () => {
   });
 
   it("describes the list of notes and its errors", async () => {
-    const found = await http().get("/v1/notes?pageSize=1").expect(200);
-    expect(found.body.items).toHaveLength(1);
+    // The document says that `in` repeats the parameter for each value.
+    const titles = ["a", "b"].map((title) => `openapi-${Date.now()} ${title}`);
+    for (const title of titles) {
+      await http().post("/v1/notes").send({ title, content: "" }).expect(201);
+    }
+    const query = new URLSearchParams(
+      titles.map((title) => ["filter[title][in]", title]),
+    );
+    const found = await http().get(`/v1/notes?${query}`);
+    expect(found.body.items).toHaveLength(2);
     expectDocumented(found, "get", "/v1/notes", 200);
     expectDocumented(
       await http().get("/v1/notes?filter[createdAt][gt]=yesterday"),
@@ -118,8 +126,11 @@ describe("OpenAPI document (e2e)", () => {
       else if (name === "sort" && schema && "items" in schema) {
         const { items } = schema;
         if (items && "enum" in items) {
-          // Each field once.
-          query.set(name, (items.enum ?? []).filter((_, i) => i % 2).join());
+          // The api rejects a field that is given twice.
+          query.set(
+            name,
+            (items.enum ?? []).filter((field) => field.startsWith("-")).join(),
+          );
         }
       } else if (schema && "default" in schema) {
         query.set(name, String(schema.default));
