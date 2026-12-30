@@ -8,17 +8,19 @@ export interface IAuthConfig {
 
 const LOOPBACK = /^(localhost|\[::1\]|127\.\d+\.\d+\.\d+)$/;
 
-// Without TLS, anyone on the way could give the app keys of their own.
-function isIssuer(value: string): boolean {
+/** Without TLS, anyone on the way could give the app keys of their own. */
+export function isProtected(value: string): boolean {
   if (!URL.canParse(value)) return false;
-  const { protocol, hostname, username, password } = new URL(value);
+  const { protocol, hostname } = new URL(value);
   return (
-    (protocol === "https:" ||
-      (protocol === "http:" && LOOPBACK.test(hostname))) &&
-    !username &&
-    !password &&
-    !/[?#]/.test(value)
+    protocol === "https:" || (protocol === "http:" && LOOPBACK.test(hostname))
   );
+}
+
+function isIssuer(value: string): boolean {
+  if (!isProtected(value)) return false;
+  const { username, password } = new URL(value);
+  return !username && !password && !/[?#]/.test(value);
 }
 
 /**

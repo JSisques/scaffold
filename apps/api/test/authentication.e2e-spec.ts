@@ -406,6 +406,39 @@ describe("Provider with several keys (e2e)", () => {
   });
 });
 
+describe("Subscription with a token that expires (e2e)", () => {
+  it("ends with a 401 when the token expires", async () => {
+    const app = await startApp();
+    const token = await (await testProvider()).sign({}, { expires: "2s" });
+
+    // It resolves when the server ends the subscription.
+    const answer = await SUBSCRIPTION(app, `Bearer ${token}`, run);
+
+    expect(statusOf(answer)).toBe(401);
+    await app.close();
+  }, 10_000);
+});
+
+describe("Provider that publishes its keys without TLS (e2e)", () => {
+  it("answers 503, and asks for no key", async () => {
+    const provider = await testProvider();
+    const app = await startApp();
+    provider.jwksUri = "http://keys.example/jwks";
+    const fetched = vi.spyOn(globalThis, "fetch");
+
+    try {
+      await (await signedIn(app)).get("/v1/notes").expect(503);
+      expect(fetched.mock.calls.map(([url]) => String(url))).not.toContain(
+        provider.jwksUri,
+      );
+    } finally {
+      provider.jwksUri = undefined;
+      fetched.mockRestore();
+      await app.close();
+    }
+  });
+});
+
 describe("Provider that never answers (e2e)", () => {
   it("answers 503 in a few seconds", async () => {
     const provider = await testProvider();
@@ -465,11 +498,35 @@ describe("Provider that does not answer (e2e)", () => {
     log.mockRestore();
   });
 
+  it("keeps accepting the tokens of the keys that it has", async () => {
+    const provider = await testProvider();
+    const header = `Bearer ${await provider.sign({}, { expires: "1h" })}`;
+    await send(app, "get", "/v1/notes", header).expect(200);
+    later(11 * 60);
+    provider.down = true;
+
+    await send(app, "get", "/v1/notes", header).expect(200);
+
+    provider.down = false;
+    vi.restoreAllMocks();
+  });
+
+  it("refuses the tokens of a key that the provider withdrew", async () => {
+    const provider = await testProvider();
+    const header = `Bearer ${await provider.sign({}, { expires: "1h" })}`;
+    await send(app, "get", "/v1/notes", header).expect(200);
+    await provider.rotate();
+    later(30 * 60);
+
+    await send(app, "get", "/v1/notes", header).expect(401);
+    vi.restoreAllMocks();
+  });
+
   it("asks for the new keys after the provider changes them", async () => {
     const provider = await testProvider();
     await provider.rotate();
     const header = `Bearer ${await provider.sign()}`;
-    later(60);
+    later(60 * 60);
     provider.down = true;
 
     const answer = await send(app, "get", "/v1/notes", header).expect(503);

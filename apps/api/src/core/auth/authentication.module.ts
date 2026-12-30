@@ -29,7 +29,7 @@ import { TokenAuthorizer } from "./token-authorizer";
     // MCP
     { provide: AUTHENTICATOR, useExisting: JwtAuthenticator },
   ],
-  exports: [AUTH_CONFIG_TOKEN, IdentityProvider],
+  exports: [AUTH_CONFIG_TOKEN, IdentityProvider, RequestGrants],
 })
 export class AuthenticationModule {
   constructor(host: HttpAdapterHost, grants: RequestGrants) {

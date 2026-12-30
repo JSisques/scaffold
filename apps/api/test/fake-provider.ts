@@ -84,6 +84,8 @@ export async function startFakeProvider() {
     refreshTokens,
     /** Public keys that it publishes besides its own. */
     extraKeys: [] as object[],
+    /** Where it says that its keys are, if not in the usual place. */
+    jwksUri: undefined as string | undefined,
     /** The paths that were asked for. */
     requests: [] as string[],
 
@@ -193,7 +195,7 @@ export async function startFakeProvider() {
           authorization_endpoint: `${issuer}/authorize`,
           token_endpoint: `${issuer}/token`,
           revocation_endpoint: `${issuer}/revoke`,
-          jwks_uri: `${issuer}/jwks`,
+          jwks_uri: provider.jwksUri ?? `${issuer}/jwks`,
           response_types_supported: ["code"],
           subject_types_supported: ["public"],
           id_token_signing_alg_values_supported: ["RS256"],

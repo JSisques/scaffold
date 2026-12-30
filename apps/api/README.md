@@ -362,7 +362,8 @@ curl -N -H "authorization: Bearer $TOKEN" http://localhost:3000/trpc/notes.creat
 `notes.created` sends each note when it is created, with any transport, over
 server-sent events. The `EventSource` of browsers sends no headers, so a client
 needs [one that does](https://trpc.io/docs/client/links/httpSubscriptionLink#custom-headers-through-ponyfill).
-The token is checked when the subscription opens. **It only gets the notes created in its own replica**: with
+The subscription ends with a 401 when the token expires, and in any case after 15
+minutes: subscribe again with a new token. **It only gets the notes created in its own replica**: with
 more than one, a client misses the notes created in the others. Neither does it
 send the ones created while a client was disconnected: load the list again after
 a reconnection.
@@ -408,7 +409,10 @@ Over GraphQL the HTTP status is 200, and the error has that `status` in its
 `extensions`. Over MCP, a missing permission is a failed call of the tool.
 GraphQL operations that run no resolver, such as `{ __typename }`, need no token.
 
-The app keeps the keys of the provider for 10 minutes. With a key that it does
+The app checks the keys of the provider every 10 minutes. If the provider does not
+answer, it keeps the ones that it has, so the tokens that people already have still
+work; signing in, renewing and a replica that has just started do not. It waits 5
+seconds at most. The keys have to be on https, as the issuer. With a key that it does
 not know, it asks again at most every 30 seconds: a token signed with a new key
 can get 401 for that long.
 
@@ -489,6 +493,9 @@ An MCP tool with no permission is open to any user with a token. `@Public()`, or
 `trpc.publicProcedure`, lets in anyone. In a REST controller, add also
 `@ApiBearerAuth()` and the errors 401, 403 and 503 to `@ApiProblems`, for the
 [OpenAPI document](#openapi-document).
+
+A subscription outlives its token: end it with `RequestGrants.expiry()` of
+`src/core/auth/`, as `NoteRouter` does.
 
 Handlers of commands, queries and events read who calls from the execution
 context:
@@ -941,7 +948,8 @@ rejects `../`.
 - **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts`,
   `app.module.ts` and `core/auth/authentication.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
 - **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
-  lines of `notes.module.ts` and `app.module.ts` with their imports,
+  lines of `notes.module.ts` and `app.module.ts` with their imports, `expiry` of
+  `src/core/auth/request-grants.ts`,
   the `test/notes-trpc*.e2e-spec.ts` files and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 

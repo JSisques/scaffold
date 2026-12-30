@@ -16,7 +16,7 @@ import {
   tokenRevocation,
 } from "openid-client";
 import { IdentityProvider } from "@/core/auth/identity-provider";
-import { PROVIDER_TIMEOUT_SECONDS } from "@/core/auth/provider-timeout.constants";
+import { PROVIDER_TIMEOUT } from "@/core/auth/provider-timeout.constants";
 import { ProviderUnavailableException } from "@/core/auth/provider-unavailable.exception";
 import type { IAuthConfig } from "@/core/config/auth-config";
 import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
@@ -110,7 +110,7 @@ export class ProviderSession {
       // Every provider has to accept it.
       ClientSecretBasic(this.config.clientSecret),
     );
-    client.timeout = PROVIDER_TIMEOUT_SECONDS;
+    client.timeout = PROVIDER_TIMEOUT;
     // The configuration only accepts http for a loopback host.
     if (this.auth.issuer.startsWith("http:")) allowInsecureRequests(client);
     return client;

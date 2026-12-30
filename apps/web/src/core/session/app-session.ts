@@ -1,3 +1,4 @@
+import type { ILogger } from "@jsisques/ddd-kit/application";
 import { ProblemDetailsError } from "@jsisques/ddd-kit/presentation";
 import type { IHttpClient } from "@jsisques/react-kit/http";
 import { createSession, type ISession } from "@jsisques/react-kit/session";
@@ -50,6 +51,7 @@ export interface IAppSessionOptions {
   /** A client without `onUnauthorized`. */
   readonly http: IHttpClient;
   readonly browser: IBrowser;
+  readonly logger: ILogger;
 }
 
 // Each session request waits for the one before, so none can hang.
@@ -69,6 +71,7 @@ export function createAppSession({
   queryClient,
   http,
   browser,
+  logger,
 }: IAppSessionOptions): IAppSession {
   const session = createSession<SessionControllerSignInV1Payload>({
     queryClient,
@@ -97,6 +100,7 @@ export function createAppSession({
     try {
       await action();
     } catch (error) {
+      logger.log("warn", "The session failed", { error });
       failure.setState({
         error,
         retry: () => void attempt(retry),

@@ -5,6 +5,8 @@ export interface IGrant {
   userId: string;
   tenantId: string | null;
   permissions: ReadonlySet<string>;
+  /** When the token expires, in milliseconds. */
+  expiresAt: number;
 }
 
 /**
@@ -27,5 +29,12 @@ export class RequestGrants {
 
   current(): IGrant | undefined {
     return this.requests.getStore()?.grant;
+  }
+
+  /** Aborts when the token expires, for what stays open after the answer. */
+  expiry(): AbortSignal {
+    const left = (this.current()?.expiresAt ?? Date.now()) - Date.now();
+    // A longer delay would run at once.
+    return AbortSignal.timeout(Math.min(Math.max(left, 0), 2 ** 31 - 1));
   }
 }

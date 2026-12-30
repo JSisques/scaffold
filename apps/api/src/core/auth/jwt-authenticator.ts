@@ -24,10 +24,15 @@ const TOKEN_FAULTS = [
   errors.JOSENotSupported,
 ];
 
+// A key that the provider withdrew is accepted for this long at most, unless the
+// provider does not answer.
+const KEYS_MAX_AGE_MS = 10 * 60 * 1000;
+
 /** Verifies the access tokens (JWT) of the provider, with its public keys. */
 @Injectable()
 export class JwtAuthenticator implements IAuthenticator {
   private keys: ReturnType<typeof createRemoteJWKSet> | undefined;
+  private keysCheckedAt = 0;
 
   constructor(
     @Inject(AUTH_CONFIG_TOKEN) private readonly config: IAuthConfig,
@@ -38,7 +43,7 @@ export class JwtAuthenticator implements IAuthenticator {
   async authenticate(token: string) {
     const { jwks_uri } = await this.provider.metadata();
     const payload = await this.verify(token, jwks_uri);
-    const { sub: userId } = payload;
+    const { sub: userId, exp } = payload;
     if (typeof userId !== "string" || !userId) {
       throw new UnauthenticatedException();
     }
@@ -47,14 +52,27 @@ export class JwtAuthenticator implements IAuthenticator {
       userId,
       tenantId,
       permissions: permissionsOf(payload, this.config.permissionsClaim),
+      expiresAt: exp! * 1000,
     });
     return { userId, tenantId };
   }
 
+  /** In an outage of the provider, the ones that it had. */
+  private async keysOf(jwksUri: string) {
+    this.keys ??= createRemoteJWKSet(new URL(jwksUri), {
+      // It would stop using them. For an unknown key, it still asks again.
+      cacheMaxAge: Infinity,
+    });
+    if (Date.now() - this.keysCheckedAt > KEYS_MAX_AGE_MS && this.keys.jwks()) {
+      this.keysCheckedAt = Date.now();
+      await this.keys.reload().catch(() => undefined);
+    }
+    return this.keys;
+  }
+
   private async verify(token: string, jwksUri: string | undefined) {
     try {
-      this.keys ??= createRemoteJWKSet(new URL(jwksUri!));
-      const { payload } = await jwtVerify(token, this.keys, {
+      const { payload } = await jwtVerify(token, await this.keysOf(jwksUri!), {
         issuer: this.config.issuer,
         audience: this.config.audience,
         requiredClaims: ["sub", "exp"],

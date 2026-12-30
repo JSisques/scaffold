@@ -34,15 +34,17 @@ function setup(
   const post = vi.fn<
     (path: string, options?: { body?: unknown }) => Promise<unknown>
   >(async (path) => answers[path]?.());
+  const log = vi.fn();
   const session = createAppSession({
     queryClient: createQueryClient(),
     http: { post } as unknown as IHttpClient,
     browser,
+    logger: { log },
   });
   const paths = () => post.mock.calls.map(([path]) => path);
   const status = () => session.store.getState().status;
   const failure = () => session.failure.getState();
-  return { session, browser, storage, post, paths, status, failure };
+  return { session, browser, storage, post, paths, status, failure, log };
 }
 
 const token = () => ({ accessToken: "token" });
@@ -82,12 +84,13 @@ describe("createAppSession", () => {
         throw error;
       })
       .mockImplementation(token);
-    const { session, status, failure } = setup(`${ORIGIN}/`, {
+    const { session, status, failure, log } = setup(`${ORIGIN}/`, {
       "/v1/auth/refresh": refresh,
     });
 
     await session.start();
     expect(failure().error).toBe(error);
+    expect(log.mock.calls).toEqual([["warn", "The session failed", { error }]]);
 
     failure().retry!();
     await vi.waitFor(() => expect(status()).toBe("signed-in"));

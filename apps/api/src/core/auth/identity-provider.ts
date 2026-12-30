@@ -5,8 +5,8 @@ import {
   type ServerMetadata,
 } from "openid-client";
 import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
-import type { IAuthConfig } from "@/core/config/auth-config";
-import { PROVIDER_TIMEOUT_SECONDS } from "./provider-timeout.constants";
+import { type IAuthConfig, isProtected } from "@/core/config/auth-config";
+import { PROVIDER_TIMEOUT } from "./provider-timeout.constants";
 import { ProviderUnavailableException } from "./provider-unavailable.exception";
 
 /** What the provider says about itself, asked for when it is first needed. */
@@ -38,9 +38,13 @@ export class IdentityProvider {
       // The configuration only accepts http for a loopback host.
       {
         execute: issuer.protocol === "http:" ? [allowInsecureRequests] : [],
-        timeout: PROVIDER_TIMEOUT_SECONDS,
+        timeout: PROVIDER_TIMEOUT,
       },
     );
-    return found.serverMetadata();
+    const metadata = found.serverMetadata();
+    if (!isProtected(metadata.jwks_uri ?? "")) {
+      throw new Error("The jwks_uri of the provider is not https");
+    }
+    return metadata;
   }
 }
