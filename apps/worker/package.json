@@ -5,14 +5,14 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && check-dist-aliases",
     "dev": "nest-dev",
-    "start": "node dist/main.js",
+    "start": "node --env-file-if-exists=.env dist/main.js",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "vitest run --project unit",
     "test:e2e": "pnpm run build && vitest run --project e2e",
-    "db:migrate": "pnpm run build && mikro-orm migration:up",
-    "db:migration:check": "pnpm run build && mikro-orm migration:check",
-    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations"
+    "db:migrate": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:up",
+    "db:migration:check": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:check",
+    "db:migration:create": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:create --path src/core/database/migrations"
   },
   "dependencies": {
     "@jsisques/ddd-kit": "0.8.0",
