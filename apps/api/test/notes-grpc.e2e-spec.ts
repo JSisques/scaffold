@@ -9,7 +9,7 @@ import {
   type ServiceError,
   status,
 } from "@grpc/grpc-js";
-import { loadSync } from "@grpc/proto-loader";
+import { loadFileDescriptorSetFromBuffer, loadSync } from "@grpc/proto-loader";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INote } from "@repo/contracts/notes";
 import { service as healthService } from "grpc-health-check";
@@ -87,8 +87,8 @@ const healthOf = (port: number) => {
   };
 };
 
-/** The services that reflection lists. */
-const servicesOf = async (port: number): Promise<string[]> => {
+/** The answer of the reflection to one request. */
+const reflect = async (port: number, request: object) => {
   const proto = path.join(
     path.dirname(createRequire(__filename).resolve("@grpc/reflection")),
     "../proto/grpc/reflection/v1/reflection.proto",
@@ -106,16 +106,19 @@ const servicesOf = async (port: number): Promise<string[]> => {
   );
   const call = client["ServerReflectionInfo"]!();
   try {
-    call.end({ listServices: "" });
+    call.end(request);
     for await (const answer of call) {
-      return answer.listServicesResponse.service.map(
-        ({ name }: { name: string }) => name,
-      );
+      return answer;
     }
-    return [];
   } finally {
     client.close();
   }
+};
+
+/** The services that reflection lists. */
+const servicesOf = async (port: number): Promise<string[]> => {
+  const { listServicesResponse } = await reflect(port, { listServices: "" });
+  return listServicesResponse.service.map(({ name }: { name: string }) => name);
 };
 
 describe("Notes over gRPC (e2e)", () => {
@@ -314,6 +317,22 @@ describe("gRPC with reflection (e2e)", () => {
       "notes.v1.NotesService",
     );
   });
+
+  // The reflection leaves out the imports of a file, and then grpcurl lists the
+  // service but cannot call it.
+  it("describes the service with no type of another file", async () => {
+    const { fileDescriptorResponse } = await reflect(grpc.port, {
+      fileContainingSymbol: "notes.v1.NotesService",
+    });
+    const [file] = fileDescriptorResponse.fileDescriptorProto as [Buffer];
+    // A `FileDescriptorSet` with that file: the tag of its field and the length.
+    const length = [(file.length & 0x7f) | 0x80, file.length >> 7];
+    const set = Buffer.concat([Buffer.from([0x0a, ...length]), file]);
+
+    expect(loadFileDescriptorSetFromBuffer(set)).toHaveProperty([
+      "notes.v1.NotesService",
+    ]);
+  });
 });
 
 describe("gRPC without a database (e2e)", () => {
@@ -348,7 +367,8 @@ async function startBuilt(env: Record<string, string>) {
     env: { ...process.env, NODE_ENV: "production", ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  const exited = once(child, "exit");
+  // Not `exit`, which can come before the last output.
+  const exited = once(child, "close");
   let output = "";
   const started = new Promise<void>((resolve) => {
     const read = (chunk: Buffer) => {
