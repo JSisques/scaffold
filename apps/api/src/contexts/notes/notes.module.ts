@@ -1,9 +1,13 @@
+import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 // tRPC
 import { AuthenticationModule } from "@/core/auth/authentication.module";
 import { NoteCreateHandler } from "./application/commands/note-create/note-create.handler";
+import { NoteDeleteHandler } from "./application/commands/note-delete/note-delete.handler";
+import { NoteUpdateHandler } from "./application/commands/note-update/note-update.handler";
 import { NoteFindByCriteriaHandler } from "./application/queries/note-find-by-criteria/note-find-by-criteria.handler";
+import { AssertNoteExistsService } from "./application/services/write/assert-note-exists/assert-note-exists.service";
 import {
   NOTE_BUILDER_FACTORY_TOKEN,
   NoteBuilderFactory,
@@ -19,15 +23,23 @@ import { NoteGrpcMapper } from "./transport/grpc/mappers/note-grpc/note-grpc.map
 import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
 import { NoteMcpMapper } from "./transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { NoteCreateTool } from "./transport/mcp/tools/note-create/note-create.tool";
+import { NoteDeleteTool } from "./transport/mcp/tools/note-delete/note-delete.tool";
+import { NoteUpdateTool } from "./transport/mcp/tools/note-update/note-update.tool";
 import { NoteFindByCriteriaTool } from "./transport/mcp/tools/note-find-by-criteria/note-find-by-criteria.tool";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
 import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.mapper";
 import { NoteTrpcMapper } from "./transport/trpc/mappers/note-trpc/note-trpc.mapper";
 import { NoteRouter } from "./transport/trpc/routers/note/note.router";
 
-const COMMAND_HANDLERS = [NoteCreateHandler];
+const COMMAND_HANDLERS = [
+  NoteCreateHandler,
+  NoteUpdateHandler,
+  NoteDeleteHandler,
+];
 
 const QUERY_HANDLERS = [NoteFindByCriteriaHandler];
+
+const APPLICATION_SERVICES = [AssertNoteExistsService];
 
 const DOMAIN_BUILDERS = [
   { provide: NOTE_BUILDER_FACTORY_TOKEN, useClass: NoteBuilderFactory },
@@ -52,8 +64,12 @@ const INFRASTRUCTURE_REPOSITORIES = [
   },
 ];
 
-// tRPC and gRPC
-const CORE_MODULES = [AuthenticationModule];
+const CORE_MODULES = [
+  // The status of each exception, for all the transports.
+  HttpErrorsModule.forFeature({ NOTE_NOT_FOUND: 404 }),
+  // tRPC and gRPC
+  AuthenticationModule,
+];
 
 const REST_CONTROLLERS = [NoteController];
 const REST_PROVIDERS = [NoteRestMapper];
@@ -64,7 +80,12 @@ const GRPC_CONTROLLERS = [NoteGrpcController];
 const GRPC_PROVIDERS = [NoteGrpcMapper];
 
 const MCP_PROVIDERS = [NoteMcpMapper];
-const MCP_TOOLS = [NoteCreateTool, NoteFindByCriteriaTool];
+const MCP_TOOLS = [
+  NoteCreateTool,
+  NoteUpdateTool,
+  NoteDeleteTool,
+  NoteFindByCriteriaTool,
+];
 
 const TRPC_PROVIDERS = [NoteTrpcMapper, NoteRouter];
 
@@ -75,6 +96,7 @@ const TRPC_PROVIDERS = [NoteTrpcMapper, NoteRouter];
   providers: [
     ...COMMAND_HANDLERS,
     ...QUERY_HANDLERS,
+    ...APPLICATION_SERVICES,
     ...DOMAIN_BUILDERS,
     ...INFRASTRUCTURE_MAPPERS,
     ...INFRASTRUCTURE_REPOSITORIES,

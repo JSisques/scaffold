@@ -17,7 +17,7 @@ import { REDIRECT_URI, testProvider } from "./fake-provider";
 import { signedIn, startApp } from "./start-app";
 
 // `core.module.ts` reads it when it is imported.
-const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "30")));
+const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "50")));
 
 const file = path.resolve(__dirname, "../openapi.json");
 
@@ -43,7 +43,7 @@ describe("OpenAPI document (e2e)", () => {
 
   function expectDocumented(
     response: Response,
-    method: "get" | "post",
+    method: "get" | "post" | "patch" | "delete",
     route: string,
     status: number,
   ): void {
@@ -84,6 +84,40 @@ describe("OpenAPI document (e2e)", () => {
       201,
     );
     expectDocumented(await create({ title: "" }), "post", "/v1/notes", 400);
+  });
+
+  it("describes the update and the delete of a note and their errors", async () => {
+    const route = "/v1/notes/{id}";
+    const created = await http()
+      .post("/v1/notes")
+      .send({ title: "openapi", content: "" });
+    const url = `/v1/notes/${created.body.id}`;
+    const unknown = "/v1/notes/019a0000-0000-7000-8000-000000000000";
+
+    expectDocumented(
+      await http().patch(url).send({ title: "other" }),
+      "patch",
+      route,
+      200,
+    );
+    expectDocumented(
+      await http().patch(url).send({ title: "" }),
+      "patch",
+      route,
+      400,
+    );
+    expectDocumented(await http().patch(unknown).send({}), "patch", route, 404);
+    expect(document.paths[route]?.patch?.responses).toHaveProperty("409");
+    expect(document.paths[route]?.delete?.responses).toHaveProperty("409");
+    expectDocumented(await http().delete(unknown), "delete", route, 404);
+    expectDocumented(
+      await http().delete("/v1/notes/nope"),
+      "delete",
+      route,
+      400,
+    );
+    expect(document.paths[route]?.delete?.responses).toHaveProperty("204");
+    await http().delete(url).expect(204);
   });
 
   // The api reads the body before it knows the endpoint.
@@ -216,6 +250,8 @@ describe("OpenAPI document (e2e)", () => {
     for (const [method, route] of [
       ["get", "/v1/notes"],
       ["post", "/v1/notes"],
+      ["patch", "/v1/notes/{id}"],
+      ["delete", "/v1/notes/{id}"],
       ["post", "/v1/notes/reports"],
     ] as const) {
       expectDocumented(await anonymous()[method](route), method, route, 401);

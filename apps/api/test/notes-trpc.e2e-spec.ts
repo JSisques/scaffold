@@ -1,5 +1,6 @@
 // Needs the migrations applied. Uses the real tRPC client.
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
 import {
@@ -81,6 +82,58 @@ describe("Notes over tRPC (e2e)", () => {
       pageSize: 20,
     });
   });
+
+  const createNote = async (title: string) =>
+    (await client.notes.create.mutate({ title, content: "content" })).id;
+
+  it("updates only the field that it receives", async () => {
+    const title = `${run}-edit`;
+    const id = await createNote(title);
+
+    await expect(
+      client.notes.update.mutate({ id, content: "other" }),
+    ).resolves.toEqual({ id });
+
+    expect((await find(title)).items).toMatchObject([
+      { id, title, content: "other", version: 2 },
+    ]);
+  });
+
+  it("deletes a note", async () => {
+    const title = `${run}-gone`;
+    const id = await createNote(title);
+
+    await expect(client.notes.delete.mutate({ id })).resolves.toEqual({ id });
+
+    expect((await find(title)).total).toBe(0);
+  });
+
+  it.each(["update", "delete"] as const)(
+    "answers NOTE_NOT_FOUND to the %s of a note that does not exist",
+    async (procedure) => {
+      await expect(
+        client.notes[procedure].mutate({ id: generateUuidV7() }),
+      ).rejects.toMatchObject({
+        data: { problem: { status: 404, code: "NOTE_NOT_FOUND" } },
+      });
+    },
+  );
+
+  it.each([{ title: "" }, { title: null }, { content: null }])(
+    "answers 400 to the update %j and changes nothing",
+    async (changes) => {
+      const title = `${run}-kept-${generateUuidV7()}`;
+      const id = await createNote(title);
+
+      await expect(
+        client.notes.update.mutate({ id, ...(changes as object) }),
+      ).rejects.toMatchObject({ data: { httpStatus: 400 } });
+
+      expect((await find(title)).items).toMatchObject([
+        { id, content: "content", version: 1 },
+      ]);
+    },
+  );
 
   // PostgreSQL rejects these values.
   it.each([

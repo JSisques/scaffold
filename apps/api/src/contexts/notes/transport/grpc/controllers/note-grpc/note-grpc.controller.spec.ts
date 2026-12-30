@@ -4,6 +4,8 @@ import { InMemoryEventBus } from "@jsisques/ddd-kit/infrastructure";
 import { firstValueFrom } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NoteDeleteCommand } from "@/contexts/notes/application/commands/note-delete/note-delete.command";
+import { NoteUpdateCommand } from "@/contexts/notes/application/commands/note-update/note-update.command";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteGrpcMapper } from "@/contexts/notes/transport/grpc/mappers/note-grpc/note-grpc.mapper";
@@ -11,6 +13,7 @@ import { RequestGrants } from "@/core/auth/request-grants";
 import { NoteGrpcController } from "./note-grpc.controller";
 
 describe("NoteGrpcController", () => {
+  const id = "01890a5d-ac96-774b-bcce-b302099a8057";
   const dispatch = vi.fn().mockResolvedValue({ id: "1" });
   const ask = vi.fn().mockResolvedValue(new PaginatedResult([], 0, 1, 20));
   const events = new InMemoryEventBus();
@@ -67,5 +70,31 @@ describe("NoteGrpcController", () => {
     ]);
 
     await expect(next).resolves.toMatchObject({ title: "t", version: 1 });
+  });
+
+  it("dispatches the update with the fields it receives", async () => {
+    dispatch.mockResolvedValueOnce({ id });
+
+    await expect(controller.update({ id, content: "" })).resolves.toEqual({
+      id,
+    });
+
+    const [command] = dispatch.mock.calls[0]!;
+    expect(command).toBeInstanceOf(NoteUpdateCommand);
+    expect(command).toMatchObject({
+      noteId: { value: id },
+      title: undefined,
+      content: { value: "" },
+    });
+  });
+
+  it("dispatches the delete", async () => {
+    dispatch.mockResolvedValueOnce({ id });
+
+    await expect(controller.delete({ id })).resolves.toEqual({ id });
+
+    const [command] = dispatch.mock.calls[0]!;
+    expect(command).toBeInstanceOf(NoteDeleteCommand);
+    expect(command).toMatchObject({ noteId: { value: id } });
   });
 });

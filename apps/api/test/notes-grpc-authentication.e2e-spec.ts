@@ -1,6 +1,7 @@
 // Needs the migrations applied. Uses a real client of gRPC.
 import { Metadata, type ServiceError, status } from "@grpc/grpc-js";
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INote } from "@repo/contracts/notes";
 import type { JWTPayload } from "jose";
@@ -46,6 +47,21 @@ const find = (client: Client, headers: Headers, title = run) =>
     headers,
   );
 
+// On notes that do not exist: these calls are refused, or answer NOT_FOUND.
+const update = (client: Client, headers: Headers, title: string) =>
+  unary(
+    (metadata, done) =>
+      client.updateNote({ id: generateUuidV7(), title }, metadata, done),
+    headers,
+  );
+
+const remove = (client: Client, headers: Headers) =>
+  unary(
+    (metadata, done) =>
+      client.deleteNote({ id: generateUuidV7() }, metadata, done),
+    headers,
+  );
+
 /** The stream, what it receives and the error that ends it. */
 const watch = (client: Client, headers: Headers) => {
   const metadata = new Metadata();
@@ -67,6 +83,8 @@ const METHODS: [
   (client: Client, headers: Headers, title: string) => Promise<unknown>,
 ][] = [
   ["CreateNote", "notes.write", "notes.read", create],
+  ["UpdateNote", "notes.write", "notes.read", update],
+  ["DeleteNote", "notes.write", "notes.read", remove],
   ["FindNotesByCriteria", "notes.read", "notes.write", find],
   [
     "WatchCreatedNotes",
@@ -136,7 +154,18 @@ describe("Authentication over gRPC (e2e)", () => {
     },
   );
 
-  it.each(METHODS.slice(0, 2))(
+  it.each(METHODS.slice(1, 3))(
+    "lets %s reach its handler with its permission alone",
+    async (name, permission, _other, call) => {
+      const headers = await bearer({ scope: permission });
+
+      await expect(
+        call(client, headers, `${run}-ok-${name}`),
+      ).rejects.toMatchObject({ code: status.NOT_FOUND });
+    },
+  );
+
+  it.each(METHODS.filter(([name]) => /^(Create|FindNotes)/.test(name)))(
     "lets %s in with its permission alone",
     async (name, permission, _other, call) => {
       const headers = await bearer({ scope: permission });

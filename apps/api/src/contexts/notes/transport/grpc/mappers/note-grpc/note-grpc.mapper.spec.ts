@@ -3,8 +3,8 @@ import {
   PaginatedResult,
   SORT_DIRECTION,
 } from "@jsisques/ddd-kit/domain";
-import { loadSync } from "@grpc/proto-loader";
-import { NOTES_PROTO_PATH } from "@repo/contracts/notes";
+import { loadSync, type ServiceDefinition } from "@grpc/proto-loader";
+import { NOTES_LOADER_OPTIONS, NOTES_PROTO_PATH } from "@repo/contracts/notes";
 import { describe, expect, it } from "vitest";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
@@ -100,5 +100,31 @@ describe("NoteGrpcMapper", () => {
         value,
       },
     ]);
+  });
+
+  it("builds the response of an updated note", () => {
+    expect(
+      mapper.toUpdatedResponse({ id: fields.id, ...{ secret: "s" } }),
+    ).toEqual({ id: fields.id });
+  });
+
+  it("builds the response of a deleted note", () => {
+    expect(
+      mapper.toDeletedResponse({ id: fields.id, ...{ secret: "s" } }),
+    ).toEqual({ id: fields.id });
+  });
+
+  it("leaves out the fields that an update does not send", () => {
+    const { UpdateNote } = loadSync(NOTES_PROTO_PATH, NOTES_LOADER_OPTIONS)[
+      "notes.v1.NotesService"
+    ] as ServiceDefinition;
+    const received = (request: object) =>
+      UpdateNote!.requestDeserialize(UpdateNote!.requestSerialize(request));
+
+    expect(received({ id: "1" })).toEqual({ id: "1" });
+    expect(received({ id: "1", content: "" })).toEqual({
+      id: "1",
+      content: "",
+    });
   });
 });

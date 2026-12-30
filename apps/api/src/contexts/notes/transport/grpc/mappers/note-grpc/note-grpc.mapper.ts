@@ -3,11 +3,15 @@ import type { ICriteriaInput } from "@jsisques/ddd-kit/transport";
 import { Injectable } from "@nestjs/common";
 import type {
   ICreateNoteResponse,
+  IDeleteNoteResponse,
   IFindNotesByCriteriaRequest,
   IFindNotesByCriteriaResponse,
   INote,
+  IUpdateNoteResponse,
 } from "@repo/contracts/notes";
 import type { INoteCreateResult } from "@/contexts/notes/application/commands/note-create/note-create.result";
+import type { INoteDeleteResult } from "@/contexts/notes/application/commands/note-delete/note-delete.result";
+import type { INoteUpdateResult } from "@/contexts/notes/application/commands/note-update/note-update.result";
 import type { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
 
@@ -76,6 +80,14 @@ export class NoteGrpcMapper {
   }
 
   toCreatedResponse(result: INoteCreateResult): ICreateNoteResponse {
+    return { id: result.id };
+  }
+
+  toUpdatedResponse(result: INoteUpdateResult): IUpdateNoteResponse {
+    return { id: result.id };
+  }
+
+  toDeletedResponse(result: INoteDeleteResult): IDeleteNoteResponse {
     return { id: result.id };
   }
 }

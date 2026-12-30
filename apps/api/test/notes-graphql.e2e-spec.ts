@@ -14,6 +14,7 @@ import {
 } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
+import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { signedIn, startApp } from "./start-app";
@@ -193,4 +194,82 @@ describe("Notes over GraphQL (e2e)", () => {
     expect(response.text).not.toContain("secret");
     expect(log).toHaveBeenCalled();
   });
+
+  const UPDATE = `mutation ($input: NoteUpdateInput!) {
+    updateNote(input: $input) { id }
+  }`;
+  const DELETE = `mutation ($input: NoteDeleteInput!) {
+    deleteNote(input: $input) { id }
+  }`;
+  const createNote = async (title: string): Promise<string> => {
+    const { body } = await send(
+      "mutation ($input: NoteCreateInput!) { createNote(input: $input) { id } }",
+      { input: { title, content: "content" } },
+    );
+    return body.data.createNote.id;
+  };
+  const read = async (title: string) => {
+    const { body } = await send(
+      NOTES,
+      where({ field: "title", operator: "eq", value: title }),
+    );
+    return body.data.notes.items;
+  };
+
+  it("updates only the field that it receives", async () => {
+    const id = await createNote(`${run} edit`);
+
+    const updated = await send(UPDATE, { input: { id, content: "other" } });
+
+    expect(updated.body.data.updateNote).toEqual({ id });
+    await expect(read(`${run} edit`)).resolves.toMatchObject([
+      { id, content: "other", version: 2 },
+    ]);
+  });
+
+  it("deletes a note", async () => {
+    const id = await createNote(`${run} gone`);
+
+    const deleted = await send(DELETE, { input: { id } });
+
+    expect(deleted.body.data.deleteNote).toEqual({ id });
+    await expect(read(`${run} gone`)).resolves.toEqual([]);
+  });
+
+  it.each([UPDATE, DELETE])(
+    "answers NOTE_NOT_FOUND to a note that does not exist (%#)",
+    async (mutation) => {
+      const response = await send(mutation, {
+        input: { id: generateUuidV7() },
+      });
+
+      expect(response.body.errors[0].extensions).toMatchObject({
+        code: "NOTE_NOT_FOUND",
+        status: 404,
+      });
+    },
+  );
+
+  it.each([
+    [{ title: "" }, "#/title"],
+    [{ title: null }, "#/title"],
+    [{ content: null }, "#/content"],
+  ])(
+    "answers 400 to the update %j and changes nothing",
+    async (input, pointer) => {
+      const title = `${run} kept ${generateUuidV7()}`;
+      const id = await createNote(title);
+
+      const response = await send(UPDATE, { input: { id, ...input } });
+
+      expect(response.body.errors[0].extensions).toMatchObject({
+        code: "INVALID_REQUEST",
+        status: 400,
+        errors: [{ pointer }],
+      });
+      await expect(read(title)).resolves.toMatchObject([
+        { id, content: "content", version: 1 },
+      ]);
+    },
+  );
 });

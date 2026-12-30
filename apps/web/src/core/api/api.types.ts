@@ -24,6 +24,11 @@ export interface NoteCreatedRestResponseDto {
   id: string;
 }
 
+export interface NoteUpdatedRestResponseDto {
+  /** @format uuid */
+  id: string;
+}
+
 export interface NoteRestResponseDto {
   /** @format uuid */
   id: string;
@@ -74,4 +79,9 @@ export interface SessionControllerSignInV1Payload {
 export interface NoteControllerCreateV1Payload {
   title: string;
   content: string;
+}
+
+export interface NoteControllerUpdateV1Payload {
+  title?: string;
+  content?: string;
 }

@@ -4,6 +4,8 @@ import { ErrorStatusRegistry } from "@jsisques/ddd-kit/transport";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RequestGrants } from "@/core/auth/request-grants";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NoteDeleteCommand } from "@/contexts/notes/application/commands/note-delete/note-delete.command";
+import { NoteUpdateCommand } from "@/contexts/notes/application/commands/note-update/note-update.command";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
@@ -36,6 +38,7 @@ const context = {
 };
 
 describe("NoteRouter", () => {
+  const id = "01890a5d-ac96-774b-bcce-b302099a8057";
   const dispatch = vi.fn().mockResolvedValue({ id: "1" });
   const ask = vi.fn().mockResolvedValue(new PaginatedResult([note], 1, 1, 20));
   const noteRouter = new NoteRouter(
@@ -68,6 +71,30 @@ describe("NoteRouter", () => {
       code: "BAD_REQUEST",
     });
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("dispatches the update and answers its result", async () => {
+    dispatch.mockResolvedValueOnce({ id, secret: "s" });
+
+    await expect(caller.update({ id, title: "t" })).resolves.toEqual({ id });
+
+    const [command] = dispatch.mock.calls[0]!;
+    expect(command).toBeInstanceOf(NoteUpdateCommand);
+    expect(command).toMatchObject({
+      noteId: { value: id },
+      title: { value: "t" },
+      content: undefined,
+    });
+  });
+
+  it("dispatches the delete and answers its result", async () => {
+    dispatch.mockResolvedValueOnce({ id, secret: "s" });
+
+    await expect(caller.delete({ id })).resolves.toEqual({ id });
+
+    const [command] = dispatch.mock.calls[0]!;
+    expect(command).toBeInstanceOf(NoteDeleteCommand);
+    expect(command).toMatchObject({ noteId: { value: id } });
   });
 
   it("asks with the criteria of its input", async () => {

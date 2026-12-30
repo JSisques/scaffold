@@ -1,6 +1,7 @@
 // Needs the migrations applied and, for the last tests, the app built. Uses a
 // real client of gRPC.
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import {
   credentials,
   makeGenericClientConstructor,
@@ -54,6 +55,19 @@ const byTitle = (title: string) => ({
   ],
   sorts: [{ field: "title", direction: "SORT_DIRECTION_ASC" as const }],
 });
+
+const update = (
+  grpc: GrpcApp,
+  request: { id: string; title?: string; content?: string },
+) =>
+  unary<{ id: string }>((metadata, done) =>
+    grpc.client.updateNote(request, metadata, done),
+  );
+
+const remove = (grpc: GrpcApp, id: string) =>
+  unary<{ id: string }>((metadata, done) =>
+    grpc.client.deleteNote({ id }, metadata, done),
+  );
 
 /** The `ErrorInfo` reason of the trailers of a failed call. */
 const failureOf = async (call: Promise<unknown>) => {
@@ -167,6 +181,60 @@ describe("Notes over gRPC (e2e)", () => {
     expect(failure.code).toBe(status.INVALID_ARGUMENT);
     expect(failure.details).toContain("INVALID_REQUEST");
     expect(failure.details).toContain("#/title");
+  });
+
+  it("updates only the field that it receives", async () => {
+    const title = `${run}-edit`;
+    const { id } = await create(grpc, title);
+
+    // No title: it must not arrive as an empty one.
+    await expect(update(grpc, { id, content: "other" })).resolves.toEqual({
+      id,
+    });
+    expect((await find(grpc, byTitle(title))).items).toMatchObject([
+      { id, title, content: "other", version: 2 },
+    ]);
+
+    // An empty content is a value.
+    await update(grpc, { id, content: "" });
+    expect((await find(grpc, byTitle(title))).items).toMatchObject([
+      { id, title, content: "", version: 3 },
+    ]);
+  });
+
+  it("deletes a note", async () => {
+    const title = `${run}-gone`;
+    const { id } = await create(grpc, title);
+
+    await expect(remove(grpc, id)).resolves.toEqual({ id });
+
+    expect((await find(grpc, byTitle(title))).total).toBe(0);
+  });
+
+  it.each([
+    ["update", (id: string) => update(grpc, { id, title: "t" })],
+    ["delete", (id: string) => remove(grpc, id)],
+  ])(
+    "answers NOT_FOUND to the %s of a note that does not exist",
+    async (_name, call) => {
+      const failure = await failureOf(call(generateUuidV7()));
+
+      expect(failure.code).toBe(status.NOT_FOUND);
+      expect(failure.details).toContain("NOTE_NOT_FOUND");
+    },
+  );
+
+  it("refuses an empty title and changes nothing", async () => {
+    const title = `${run}-kept`;
+    const { id } = await create(grpc, title);
+
+    const failure = await failureOf(update(grpc, { id, title: "" }));
+
+    expect(failure.code).toBe(status.INVALID_ARGUMENT);
+    expect(failure.details).toContain("#/title");
+    expect((await find(grpc, byTitle(title))).items).toMatchObject([
+      { id, title, content: "c", version: 1 },
+    ]);
   });
 
   it("filters with a list, and by date", async () => {

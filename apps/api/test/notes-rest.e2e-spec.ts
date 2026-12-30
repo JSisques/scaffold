@@ -2,13 +2,23 @@
 // its own notes and deletes nothing.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
+import type { InMemoryEventBus } from "@jsisques/ddd-kit/infrastructure";
+import { EVENT_BUS } from "@jsisques/nestjs-kit/cqrs";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
+import { MikroORM } from "@mikro-orm/core";
 import type { INestApplication } from "@nestjs/common";
+import { NOTE_WRITE_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-write/note-write.repository";
+import { NoteDeletedEvent } from "../src/contexts/notes/domain/events/note-deleted/note-deleted.event";
+import { NoteUpdatedEvent } from "../src/contexts/notes/domain/events/note-updated/note-updated.event";
+import type { NoteWriteMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { signedIn, startApp } from "./start-app";
 
 const run = `rest-${Date.now()}`;
+// Not part of `run`: the list tests count the notes that contain it.
+const changes = `changes-${Date.now()}`;
 
 describe("Notes over REST (e2e)", () => {
   let app: INestApplication;
@@ -184,4 +194,204 @@ describe("Notes over REST (e2e)", () => {
 
     expect(response.headers["x-correlation-id"]).toBe(run);
   });
+
+  const createNote = async (title: string): Promise<string> => {
+    const { body } = await http()
+      .post("/v1/notes")
+      .send({ title, content: "content" })
+      .expect(201);
+    return body.id;
+  };
+  const rows = (id: string): Promise<Record<string, unknown>[]> =>
+    app
+      .get(MikroORM)
+      .em.getConnection()
+      .execute<Record<string, unknown>[]>(
+        "select title, content, version from note where id = ?",
+        [id],
+      );
+
+  it("updates only the field that it receives", async () => {
+    const id = await createNote(`${changes} title`);
+
+    const updated = await http()
+      .patch(`/v1/notes/${id}`)
+      .send({ title: `${changes} other` })
+      .expect(200);
+
+    expect(updated.body).toEqual({ id });
+    await expect(rows(id)).resolves.toEqual([
+      { title: `${changes} other`, content: "content", version: 2 },
+    ]);
+
+    await http().patch(`/v1/notes/${id}`).send({ content: "" }).expect(200);
+
+    await expect(rows(id)).resolves.toEqual([
+      { title: `${changes} other`, content: "", version: 3 },
+    ]);
+  });
+
+  it("deletes a note", async () => {
+    const id = await createNote(`${changes} gone`);
+
+    const deleted = await http().delete(`/v1/notes/${id}`).expect(204);
+
+    expect(deleted.text).toBe("");
+    const found = await http()
+      .get(`/v1/notes?filter[title][eq]=${changes}%20gone`)
+      .expect(200);
+    expect(found.body.total).toBe(0);
+    await expect(rows(id)).resolves.toEqual([]);
+  });
+
+  it.each(["patch", "delete"] as const)(
+    "answers 404 to the %s of a note that does not exist",
+    async (method) => {
+      const response = await http()
+        [method](`/v1/notes/${generateUuidV7()}`)
+        .send({ title: changes })
+        .expect(404);
+
+      expect(response.body).toMatchObject({
+        status: 404,
+        code: "NOTE_NOT_FOUND",
+      });
+    },
+  );
+
+  it.each(["patch", "delete"] as const)(
+    "answers 400 to the %s of an id that is not one",
+    async (method) => {
+      const response = await http()
+        [method]("/v1/notes/nope")
+        .send({ title: changes })
+        .expect(400);
+
+      expect(response.body).toMatchObject({
+        code: "INVALID_REQUEST",
+        errors: [{ pointer: "#/id" }],
+      });
+    },
+  );
+
+  it.each([
+    [{ title: "" }, "#/title"],
+    [{ title: null }, "#/title"],
+    [{ content: null }, "#/content"],
+    [{ title: `${changes} valid`, content: "a\0b" }, "#/content"],
+  ])(
+    "answers 400 to the update %j and changes nothing",
+    async (body, pointer) => {
+      const id = await createNote(`${changes} kept`);
+
+      const response = await http()
+        .patch(`/v1/notes/${id}`)
+        .send(body)
+        .expect(400);
+
+      expect(response.body).toMatchObject({
+        code: "INVALID_REQUEST",
+        errors: [{ pointer }],
+      });
+      await expect(rows(id)).resolves.toEqual([
+        { title: `${changes} kept`, content: "content", version: 1 },
+      ]);
+    },
+  );
+
+  it("saves one of two updates from the same version, and answers 409 to the other", async () => {
+    const id = await createNote(`${changes} race`);
+    const orm = app.get(MikroORM);
+
+    // Holds the row, so both read version 1 before either of them writes.
+    const { sent } = await orm.em.fork().transactional(async (em) => {
+      await em
+        .getConnection()
+        .execute(
+          "select id from note where id = ? for update",
+          [id],
+          "all",
+          em.getTransactionContext(),
+        );
+      // A request is only sent when it is awaited.
+      const sent = Promise.all(
+        ["first", "second"].map((title) =>
+          http()
+            .patch(`/v1/notes/${id}`)
+            .send({ title })
+            .then((response) => response),
+        ),
+      );
+      await vi.waitFor(
+        async () => {
+          const waiting = await orm.em
+            .getConnection()
+            .execute<unknown[]>(
+              "select pid from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike ?",
+              [`update%note%${id}%`],
+            );
+          expect(waiting).toHaveLength(2);
+        },
+        { timeout: 10_000, interval: 50 },
+      );
+      // In an object: the transaction would wait for the promise itself.
+      return { sent };
+    });
+    const responses = await sent;
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const lost = responses.find(({ status }) => status === 409)!;
+    expect(lost.body).toMatchObject({ code: "VERSION_CONFLICT" });
+    const winner = responses[0]!.status === 200 ? "first" : "second";
+    await expect(rows(id)).resolves.toEqual([
+      { title: winner, content: "content", version: 2 },
+    ]);
+  }, 20_000);
+
+  it.each([
+    [NoteUpdatedEvent, "save", "patch", 200, [{ title: "after" }]],
+    [NoteDeletedEvent, "delete", "delete", 204, []],
+  ] as const)(
+    "publishes %o only after the commit",
+    async (event, operation, method, status, committed) => {
+      const id = await createNote(`${changes} event`);
+      const before = await rows(id);
+      const published: unknown[] = [];
+      // What another connection reads when the event arrives.
+      app.get<InMemoryEventBus>(EVENT_BUS).subscribe(event, {
+        handle: async ({ data }: InstanceType<typeof event>) => {
+          if (data.id !== id) return;
+          const stored = await rows(id);
+          published.push(stored.map(({ title }) => ({ title })));
+        },
+      });
+      const repository = app.get<NoteWriteMikroOrmRepository>(
+        NOTE_WRITE_REPOSITORY_TOKEN,
+        { strict: false },
+      );
+      const write = repository[operation].bind(repository);
+      const spy = vi
+        .spyOn(repository, operation)
+        .mockImplementationOnce(async (note) => {
+          await write(note);
+          throw new Error("fails after the write");
+        });
+      vi.spyOn(app.get<ILogger>(LOGGER), "log").mockImplementation(
+        () => undefined,
+      );
+      const send = () =>
+        http()[method](`/v1/notes/${id}`).send({ title: "after" });
+
+      await send().expect(500);
+
+      expect(spy).toHaveBeenCalledOnce();
+      expect(published).toEqual([]);
+      await expect(rows(id)).resolves.toEqual(before);
+
+      await send().expect(status);
+
+      await vi.waitFor(() => expect(published).toEqual([committed]));
+      vi.restoreAllMocks();
+    },
+  );
 });

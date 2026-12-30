@@ -4,6 +4,9 @@ package notes.v1;
 
 service NotesService {
   rpc CreateNote(CreateNoteRequest) returns (CreateNoteResponse);
+  // Changes only the fields that are sent.
+  rpc UpdateNote(UpdateNoteRequest) returns (UpdateNoteResponse);
+  rpc DeleteNote(DeleteNoteRequest) returns (DeleteNoteResponse);
   rpc FindNotesByCriteria(FindNotesByCriteriaRequest)
       returns (FindNotesByCriteriaResponse);
   // Each note created from now on.
@@ -26,6 +29,24 @@ message CreateNoteRequest {
 }
 
 message CreateNoteResponse {
+  string id = 1;
+}
+
+message UpdateNoteRequest {
+  string id = 1;
+  optional string title = 2;
+  optional string content = 3;
+}
+
+message UpdateNoteResponse {
+  string id = 1;
+}
+
+message DeleteNoteRequest {
+  string id = 1;
+}
+
+message DeleteNoteResponse {
   string id = 1;
 }
 

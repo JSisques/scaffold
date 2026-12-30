@@ -36,7 +36,7 @@ type Call = (
 
 const send = (
   app: INestApplication,
-  method: "get" | "post",
+  method: "get" | "post" | "patch" | "delete",
   url: string,
   authorization: string | undefined,
   body?: object,
@@ -82,7 +82,7 @@ const mcp =
 
 const rest =
   (
-    method: "get" | "post",
+    method: "get" | "post" | "patch" | "delete",
     url: string,
     body?: (title: string) => object,
   ): Call =>
@@ -98,6 +98,28 @@ const rest =
   };
 
 const note = (title: string) => ({ title, content: "" });
+
+let targets = 0;
+/**
+ * Calls an update or a delete on a new note. A refused one leaves the note as it
+ * was: the title of the update is not there, and the note still is.
+ */
+const onNote =
+  (call: (id: string) => Call): Call =>
+  async (app, authorization, title) => {
+    const user = await signedIn(app);
+    const target = `${run}-target-${targets++}`;
+    const { body } = await user.post("/v1/notes").send(note(target));
+    const answer = await call(body.id)(app, authorization, title);
+    if (statusOf(answer) >= 300) {
+      const found = await user.get(`/v1/notes?filter[title][eq]=${target}`);
+      expect(found.body.total).toBe(1);
+    }
+    return answer;
+  };
+
+const mutation = (name: string, input: string) =>
+  graphql(() => `mutation { ${name}(input: ${input}) { id } }`);
 
 const READS: [string, Call][] = [
   ["REST list", rest("get", "/v1/notes")],
@@ -117,6 +139,36 @@ const WRITES: [string, Call][] = [
   ],
   ["MCP create", mcp("note-create", note)],
   ["tRPC mutation", rest("post", "/trpc/notes.create", note)],
+  [
+    "REST update",
+    onNote((id) => rest("patch", `/v1/notes/${id}`, (title) => ({ title }))),
+  ],
+  ["REST delete", onNote((id) => rest("delete", `/v1/notes/${id}`))],
+  [
+    "GraphQL update",
+    onNote((id) =>
+      graphql(
+        (title) =>
+          `mutation { updateNote(input: { id: "${id}", title: "${title}" }) { id } }`,
+      ),
+    ),
+  ],
+  ["GraphQL delete", onNote((id) => mutation("deleteNote", `{ id: "${id}" }`))],
+  [
+    "MCP update",
+    onNote((id) => mcp("note-update", (title) => ({ id, title }))),
+  ],
+  ["MCP delete", onNote((id) => mcp("note-delete", () => ({ id })))],
+  [
+    "tRPC update",
+    onNote((id) =>
+      rest("post", "/trpc/notes.update", (title) => ({ id, title })),
+    ),
+  ],
+  [
+    "tRPC delete",
+    onNote((id) => rest("post", "/trpc/notes.delete", () => ({ id }))),
+  ],
 ];
 
 // A subscription that is let in stays open: only the refused ones are called.
