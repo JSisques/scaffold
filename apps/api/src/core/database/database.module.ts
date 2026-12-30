@@ -17,7 +17,7 @@ const CORE_MODULES = [
       entities: [...MESSAGING_ENTITIES],
       autoLoadEntities: true,
       // A database that stops answering must fail requests, not hang them.
-      // The migrations CLI has no limit.
+      // The migrations have no limit.
       driverOptions: {
         connectionTimeoutMillis: 5_000,
         // PostgreSQL cancels the statement and frees its locks...

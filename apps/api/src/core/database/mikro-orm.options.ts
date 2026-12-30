@@ -2,7 +2,7 @@ import { Migrator } from "@mikro-orm/migrations";
 import { defineConfig } from "@mikro-orm/postgresql";
 import { EntityNamingStrategy } from "./entity-naming-strategy";
 
-/** The options the app and the migrations CLI share. */
+/** The options that the app, `migrate.ts` and the migrations CLI share. */
 export function mikroOrmOptions(clientUrl: string) {
   return defineConfig({
     clientUrl,

@@ -5,7 +5,7 @@
 services:
   migrate:
     build: !reset null
-    image: ${IMAGE_PREFIX:?set it in .env}-migrate:${IMAGE_VERSION:?set it in .env}
+    image: ${IMAGE_PREFIX:?set it in .env}-api:${IMAGE_VERSION:?set it in .env}
 
   api:
     build: !reset null
@@ -17,7 +17,7 @@ services:
 
   worker-migrate:
     build: !reset null
-    image: ${IMAGE_PREFIX}-worker-migrate:${IMAGE_VERSION}
+    image: ${IMAGE_PREFIX}-worker:${IMAGE_VERSION}
 
   worker:
     build: !reset null

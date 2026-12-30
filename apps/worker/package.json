@@ -10,7 +10,7 @@
     "check-types": "tsc --noEmit",
     "test": "vitest run --project unit",
     "test:e2e": "pnpm run build && vitest run --project e2e",
-    "db:migrate": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:up",
+    "db:migrate": "pnpm run build && node --env-file-if-exists=.env dist/migrate.js",
     "db:migration:check": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:check",
     "db:migration:create": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:create --path src/core/database/migrations"
   },

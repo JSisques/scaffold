@@ -176,19 +176,19 @@ command finds it by that suffix. It exports a `seed` function of the type `Seed`
 them with the write repository, as `notes.seed.ts` does, so that the rules of the
 domain apply. Give them fixed ids, and skip the ones that exist.
 
-## Container images
+## Container image
 
-`Dockerfile` has two targets, both running as a non-root user. The build context
+`Dockerfile` builds one image, which runs as a non-root user. The build context
 is the repository root:
 
 ```sh
-docker build -f apps/api/Dockerfile --target api -t scaffold-api .
-docker build -f apps/api/Dockerfile --target migrate -t scaffold-migrate .
+docker build -f apps/api/Dockerfile -t scaffold-api .
 ```
 
-`api` holds the compiled app and its production dependencies. `migrate` applies
-the pending migrations and exits; it is much larger because it keeps the
-development dependencies, where the MikroORM CLI lives.
+It holds the compiled app and its production dependencies. With the command
+`node dist/migrate.js`, instead of its own, it applies the pending migrations and
+exits. Run it before you start a new version: if it fails, the earlier one is still
+running.
 
 ## Endpoints
 
