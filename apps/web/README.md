@@ -238,6 +238,6 @@ client of its module, unless a spec or a story gives another one.
 1. Delete `apps/web/`.
 2. [Remove the tests in a browser](../e2e/README.md#remove-the-tests).
 3. [Take it out of the deployment](../../infra/compose/README.md#the-web-app).
-4. Delete its lines from the READMEs of the root, `infra/` and `infra/compose/`,
-   and from `AGENTS.md`.
+4. Delete its lines from the READMEs of the root, `apps/api/`, `infra/` and
+   `infra/compose/`, and from `AGENTS.md`.
 5. Run `pnpm install`.
