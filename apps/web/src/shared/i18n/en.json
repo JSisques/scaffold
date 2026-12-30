@@ -6,6 +6,7 @@
     "retry": "Try again"
   },
   "errors": {
+    "NOTE_NOT_FOUND": "This note no longer exists.",
     "PROVIDER_UNAVAILABLE": "The sign in service does not answer. Try again later.",
     "SIGN_IN_FAILED": "The sign in did not finish."
   },

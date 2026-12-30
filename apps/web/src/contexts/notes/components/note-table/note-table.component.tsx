@@ -1,10 +1,13 @@
 import { translateError } from "@jsisques/react-kit/i18n";
 import { DataTable, Empty, type IDataTableProps } from "@jsisques/ui-kit";
 import { useTranslation } from "react-i18next";
+import { NoteDeleteDialog } from "@/contexts/notes/components/note-delete-dialog/note-delete-dialog.component";
+import { NoteUpdateDialog } from "@/contexts/notes/components/note-update-dialog/note-update-dialog.component";
 
 export interface INoteTableRow {
   readonly id: string;
   readonly title: string;
+  readonly content: string;
   /** The date as the api writes it. */
   readonly createdAt: string;
 }
@@ -35,6 +38,16 @@ export function NoteTable({ list, query }: INoteTableProps) {
           sortField: "createdAt",
           cell: (note) =>
             new Date(note.createdAt).toLocaleDateString(i18n.resolvedLanguage),
+        },
+        {
+          id: "actions",
+          header: t("notes.noteList.columns.actions"),
+          cell: (note) => (
+            <div className="flex gap-2">
+              <NoteUpdateDialog note={note} />
+              <NoteDeleteDialog note={note} />
+            </div>
+          ),
         },
       ]}
       empty={<Empty title={t("notes.noteList.empty")} />}

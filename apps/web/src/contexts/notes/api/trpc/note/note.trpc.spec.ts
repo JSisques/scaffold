@@ -2,7 +2,13 @@ import { Criteria } from "@jsisques/ddd-kit/domain";
 import { ProblemDetailsError } from "@jsisques/ddd-kit/presentation";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IDependencies } from "@/core/dependencies/dependencies";
-import { createNote, findNotes, type INote } from "./note.trpc";
+import {
+  createNote,
+  deleteNote,
+  findNotes,
+  type INote,
+  updateNote,
+} from "./note.trpc";
 
 // Typed with the response of the api: a field that changes there fails here.
 const note: INote = {
@@ -70,6 +76,34 @@ describe("createNote", () => {
     );
 
     expect(mutate).toHaveBeenCalledWith({ title: "Hello", content: "World" });
+    expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("updateNote", () => {
+  it("sends only the fields that it gets", async () => {
+    const mutate = vi.fn().mockResolvedValue({ id: "1" });
+
+    const result = await updateNote(
+      { trpc: trpc({ update: { mutate } }) },
+      { id: "1", title: "Bye" },
+    );
+
+    expect(mutate.mock.calls).toStrictEqual([[{ id: "1", title: "Bye" }]]);
+    expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("deleteNote", () => {
+  it("sends the id of the note", async () => {
+    const mutate = vi.fn().mockResolvedValue({ id: "1" });
+
+    const result = await deleteNote(
+      { trpc: trpc({ delete: { mutate } }) },
+      { id: "1" },
+    );
+
+    expect(mutate.mock.calls).toStrictEqual([[{ id: "1" }]]);
     expect(result).toEqual({ id: "1" });
   });
 });

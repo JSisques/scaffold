@@ -1,7 +1,7 @@
 import { Criteria } from "@jsisques/ddd-kit/domain";
 import type { IHttpClient } from "@jsisques/react-kit/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createNote, findNotes } from "./note.rest";
+import { createNote, deleteNote, findNotes, updateNote } from "./note.rest";
 
 describe("findNotes", () => {
   it("sends the criteria as a query string, with the signal", async () => {
@@ -40,6 +40,37 @@ describe("createNote", () => {
     expect(post).toHaveBeenCalledWith("/v1/notes", {
       body: { title: "Hello", content: "World" },
     });
+    expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("updateNote", () => {
+  it("patches only the fields that it gets", async () => {
+    const patch = vi.fn().mockResolvedValue({ id: "1" });
+
+    const result = await updateNote(
+      { http: { patch } as unknown as IHttpClient },
+      { id: "1", title: "Bye" },
+    );
+
+    expect(patch.mock.calls).toStrictEqual([
+      ["/v1/notes/1", { body: { title: "Bye" } }],
+    ]);
+    expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("deleteNote", () => {
+  it("deletes the note, and answers its id as the other clients", async () => {
+    // A 204 has no body.
+    const remove = vi.fn().mockResolvedValue(undefined);
+
+    const result = await deleteNote(
+      { http: { delete: remove } as unknown as IHttpClient },
+      { id: "1" },
+    );
+
+    expect(remove.mock.calls).toEqual([["/v1/notes/1"]]);
     expect(result).toEqual({ id: "1" });
   });
 });

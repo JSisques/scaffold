@@ -10,6 +10,9 @@ interface IFakeNotes {
   /** Gets the criteria as a query string, whatever the client. */
   readonly find?: (query: string, signal?: AbortSignal) => Promise<unknown>;
   readonly create?: (note: unknown) => Promise<unknown>;
+  readonly update?: (note: unknown) => Promise<unknown>;
+  /** Deletes a note. */
+  readonly remove?: (note: unknown) => Promise<unknown>;
 }
 
 type ITrpcClient = NonNullable<IDependencies["trpc"]>;
@@ -21,6 +24,8 @@ type ITrpcClient = NonNullable<IDependencies["trpc"]>;
 export function fakeNoteClients({
   find = async () => ({ items: [], total: 0, page: 1, pageSize: 20 }),
   create = async () => ({ id: "1" }),
+  update = async () => ({ id: "1" }),
+  remove = async () => ({ id: "1" }),
 }: IFakeNotes): Pick<IDependencies, "http" | "trpc" | "graphql"> {
   return {
     // REST
@@ -28,6 +33,10 @@ export function fakeNoteClients({
       get: (url: string, options: { signal?: AbortSignal }) =>
         find(url.slice(url.indexOf("?") + 1), options.signal),
       post: (_url: string, options: { body: unknown }) => create(options.body),
+      patch: (url: string, options: { body: object }) =>
+        update({ id: url.slice(url.lastIndexOf("/") + 1), ...options.body }),
+      delete: (url: string) =>
+        remove({ id: url.slice(url.lastIndexOf("/") + 1) }),
     } as unknown as IHttpClient,
     // tRPC
     trpc: {
@@ -40,6 +49,8 @@ export function fakeNoteClients({
             ),
         },
         create: { mutate: create },
+        update: { mutate: update },
+        delete: { mutate: remove },
       },
     } as unknown as ITrpcClient,
     // GraphQL
@@ -47,17 +58,26 @@ export function fakeNoteClients({
       graphql: async (
         document: string,
         { variables, signal }: IGraphQLRequestOptions,
-      ) =>
-        /^\s*mutation\b/.test(document)
-          ? { createNote: await create(variables?.["input"]) }
-          : {
-              notes: await find(
-                criteriaToQueryString(
-                  new Criteria(variables?.["criteria"] as never),
-                ),
-                signal,
-              ),
-            },
+      ) => {
+        const input = variables?.["input"];
+        if (document.includes("createNote(")) {
+          return { createNote: await create(input) };
+        }
+        if (document.includes("updateNote(")) {
+          return { updateNote: await update(input) };
+        }
+        if (document.includes("deleteNote(")) {
+          return { deleteNote: await remove(input) };
+        }
+        return {
+          notes: await find(
+            criteriaToQueryString(
+              new Criteria(variables?.["criteria"] as never),
+            ),
+            signal,
+          ),
+        };
+      },
     } as unknown as IHttpClient,
   };
 }
