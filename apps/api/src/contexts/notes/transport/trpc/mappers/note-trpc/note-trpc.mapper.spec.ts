@@ -1,4 +1,7 @@
-import { PaginatedResult } from "@jsisques/ddd-kit/domain";
+import {
+  generateEventMetadata,
+  PaginatedResult,
+} from "@jsisques/ddd-kit/domain";
 import { describe, expect, it } from "vitest";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
 import { NoteViewModel } from "@/contexts/notes/domain/view-models/note/note.view-model";
@@ -26,16 +29,19 @@ describe("NoteTrpcMapper", () => {
   });
 
   it("builds the response of a note from its creation event", () => {
-    const event = new NoteCreatedEvent({
-      aggregateType: "NoteAggregate",
-      aggregateVersion: fields.version,
-      occurredAt: new Date(createdAt),
-      data: {
+    const event = new NoteCreatedEvent(
+      generateEventMetadata({
+        aggregateId: fields.id,
+        aggregateType: "NoteAggregate",
+        aggregateVersion: fields.version,
+        occurredAt: new Date(createdAt),
+      }),
+      {
         ...{ id: fields.id, title: fields.title, content: fields.content },
         createdAt,
         ...{ secret: "secret" },
       },
-    });
+    );
 
     expect(mapper.toEventResponse(event)).toEqual(response);
   });

@@ -9,6 +9,7 @@ describe("AssertHeartbeatNotExistsService", () => {
   const service = new AssertHeartbeatNotExistsService({
     findById,
     save: vi.fn(),
+    delete: vi.fn(),
   });
 
   it("accepts an id with no heartbeat", async () => {

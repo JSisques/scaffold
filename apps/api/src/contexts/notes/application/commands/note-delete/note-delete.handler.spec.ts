@@ -1,5 +1,4 @@
 import { DateValueObject } from "@jsisques/ddd-kit/domain";
-import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
 import { InvalidRequestException } from "@jsisques/ddd-kit/application";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AssertNoteExistsService } from "@/contexts/notes/application/services/write/assert-note-exists/assert-note-exists.service";
@@ -14,7 +13,6 @@ import { NoteDeleteCommand } from "./note-delete.command";
 import { NoteDeleteHandler } from "./note-delete.handler";
 
 const id = "01890a5d-ac96-774b-bcce-b302099a8057";
-const now = new Date("2026-02-03T04:05:06.000Z");
 
 describe("NoteDeleteHandler", () => {
   let note: NoteAggregate;
@@ -25,7 +23,6 @@ describe("NoteDeleteHandler", () => {
   const handler = new NoteDeleteHandler(
     new AssertNoteExistsService(notes),
     notes,
-    new FixedClock(now),
   );
 
   beforeEach(() => {
@@ -48,7 +45,6 @@ describe("NoteDeleteHandler", () => {
     expect(findById).toHaveBeenCalledWith(new NoteIdValueObject(id));
     expect(remove).toHaveBeenCalledExactlyOnceWith(note);
     expect(note.peekDomainEvents()).toEqual([expect.any(NoteDeletedEvent)]);
-    expect(note.peekDomainEvents()[0]!.occurredAt).toEqual(now);
   });
 
   it("deletes nothing if the note does not exist", async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DateValueObject } from "@jsisques/ddd-kit/domain";
 import { NoteBuilder } from "@/contexts/notes/domain/builders/note/note.builder";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
@@ -23,9 +23,12 @@ const buildNote = (version?: number) =>
     .withCreatedAt(new DateValueObject(new Date(primitives.createdAt)))
     .withVersion(version ?? 0)
     .build();
-const now = new DateValueObject(new Date("2026-02-03T04:05:06.000Z"));
+const now = new Date("2026-02-03T04:05:06.000Z");
 
 describe("NoteAggregate", () => {
+  beforeAll(() => void vi.useFakeTimers({ now }));
+  afterAll(() => void vi.useRealTimers());
+
   it("records NoteCreatedEvent with all its data when it is created", () => {
     const note = buildNote();
     note.create();
@@ -39,7 +42,7 @@ describe("NoteAggregate", () => {
       aggregateId: primitives.id,
       aggregateType: "NoteAggregate",
       aggregateVersion: 1,
-      occurredAt: new Date(primitives.createdAt),
+      occurredAt: now,
     });
   });
 
@@ -61,7 +64,7 @@ describe("NoteAggregate", () => {
     ],
   ])("changes only the fields of the update %#", (changes, data) => {
     const note = buildNote(3);
-    note.update(changes, now);
+    note.update(changes);
 
     expect(note.toPrimitives()).toEqual(data);
     const [event, ...others] = note.peekDomainEvents();
@@ -72,13 +75,13 @@ describe("NoteAggregate", () => {
       aggregateId: primitives.id,
       aggregateType: "NoteAggregate",
       aggregateVersion: 4,
-      occurredAt: now.value,
+      occurredAt: now,
     });
   });
 
   it("records NoteDeletedEvent with its last data when it is deleted", () => {
     const note = buildNote(3);
-    note.delete(now);
+    note.delete();
 
     const [event, ...others] = note.peekDomainEvents();
     expect(others).toEqual([]);
@@ -88,7 +91,7 @@ describe("NoteAggregate", () => {
       aggregateId: primitives.id,
       aggregateType: "NoteAggregate",
       aggregateVersion: 4,
-      occurredAt: now.value,
+      occurredAt: now,
     });
   });
 

@@ -11,6 +11,7 @@ describe("AssertNoteReportNotExistsService", () => {
   const service = new AssertNoteReportNotExistsService({
     findById,
     save: vi.fn(),
+    delete: vi.fn(),
   });
 
   it("accepts an id with no report", async () => {

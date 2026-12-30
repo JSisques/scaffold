@@ -38,43 +38,19 @@ export class NoteAggregate extends AggregateRoot<NoteIdValueObject> {
 
   /** Records the creation of a new note; a stored one is only built. */
   create(): void {
-    this.record(
-      new NoteCreatedEvent({
-        aggregateType: NoteAggregate.name,
-        aggregateVersion: this.version + 1,
-        occurredAt: this.createdAt.value,
-        data: this.toPrimitives(),
-      }),
-    );
+    this.record(NoteCreatedEvent, this.toPrimitives());
   }
 
   /** A field left out keeps its value. */
-  update(
-    changes: Partial<Pick<INoteProps, "title" | "content">>,
-    updatedAt: DateValueObject,
-  ): void {
+  update(changes: Partial<Pick<INoteProps, "title" | "content">>): void {
     this._title = changes.title ?? this._title;
     this._content = changes.content ?? this._content;
-    this.record(
-      new NoteUpdatedEvent({
-        aggregateType: NoteAggregate.name,
-        aggregateVersion: this.version + 1,
-        occurredAt: updatedAt.value,
-        data: this.toPrimitives(),
-      }),
-    );
+    this.record(NoteUpdatedEvent, this.toPrimitives());
   }
 
   /** Records the deletion; the repository removes the row. */
-  delete(deletedAt: DateValueObject): void {
-    this.record(
-      new NoteDeletedEvent({
-        aggregateType: NoteAggregate.name,
-        aggregateVersion: this.version + 1,
-        occurredAt: deletedAt.value,
-        data: this.toPrimitives(),
-      }),
-    );
+  delete(): void {
+    this.record(NoteDeletedEvent, this.toPrimitives());
   }
 
   toPrimitives(): INotePrimitives {

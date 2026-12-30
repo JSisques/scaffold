@@ -1,5 +1,8 @@
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
-import { PaginatedResult } from "@jsisques/ddd-kit/domain";
+import {
+  generateEventMetadata,
+  PaginatedResult,
+} from "@jsisques/ddd-kit/domain";
 import { ErrorStatusRegistry } from "@jsisques/ddd-kit/transport";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RequestGrants } from "@/core/auth/request-grants";
@@ -23,12 +26,15 @@ const note = new NoteViewModel({
   ...response,
   createdAt: new Date(response.createdAt),
 });
-const event = new NoteCreatedEvent({
-  aggregateType: "NoteAggregate",
-  aggregateVersion: 1,
-  occurredAt: new Date(response.createdAt),
-  data: { id: "1", title: "t", content: "c", createdAt: response.createdAt },
-});
+const event = new NoteCreatedEvent(
+  generateEventMetadata({
+    aggregateId: "1",
+    aggregateType: "NoteAggregate",
+    aggregateVersion: 1,
+    occurredAt: new Date(response.createdAt),
+  }),
+  { id: "1", title: "t", content: "c", createdAt: response.createdAt },
+);
 const context = {
   kit: {
     errors: new ErrorStatusRegistry(),

@@ -20,6 +20,7 @@ describe("HeartbeatRecordHandler", () => {
     },
     findById: async (wanted) =>
       saved.find((heartbeat) => heartbeat.id.equals(wanted)) ?? null,
+    delete: async () => undefined,
   };
   const handler = new HeartbeatRecordHandler(
     new AssertHeartbeatNotExistsService(repository),
