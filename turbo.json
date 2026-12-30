@@ -17,6 +17,9 @@
     "openapi": {
       "cache": false
     },
+    "graphql": {
+      "cache": false
+    },
     "proto": {
       "cache": false
     },

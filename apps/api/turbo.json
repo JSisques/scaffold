@@ -19,6 +19,10 @@
     "openapi": {
       "dependsOn": ["^build"]
     },
+    // GraphQL
+    "graphql": {
+      "dependsOn": ["^build"]
+    },
     "dev": {
       // Jobs
       "dependsOn": ["^build"],

@@ -19,6 +19,7 @@
     "db:migration:check": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:check",
     "db:migration:create": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:create --path src/core/database/migrations",
     "openapi": "pnpm run build && REDIS_URL=redis://unused node dist/openapi.js",
+    "graphql": "pnpm run build && REDIS_URL=redis://unused node dist/graphql-schema.js",
     "db:seed": "tsc -p tsconfig.seed.json && tsc-alias -p tsconfig.seed.json && node --env-file-if-exists=.env dist/seed/seed.js"
   },
   "dependencies": {

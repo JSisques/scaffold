@@ -121,6 +121,21 @@ come from the code.
 `test/openapi.e2e-spec.ts` checks that the real answers match the document. Add
 the ones of each new endpoint. The API does not serve the document.
 
+## GraphQL schema
+
+`schema.graphql` is the schema that the resolvers define. The
+[web app](../web/README.md#graphql-documents) generates its types from it. After a
+change in a resolver or in its DTOs, write both files again, from the root of the
+repository:
+
+```sh
+pnpm run graphql
+```
+
+It needs no database. CI runs it too, and fails if a file is different. Do not edit
+the file. `test/graphql-schema.e2e-spec.ts` checks that it is the schema that the api
+serves.
+
 ## Migrations
 
 The app never changes the schema at startup. These commands build first and need
@@ -1023,7 +1038,8 @@ export class NotesModule {}
    without them it does not compile. Use `DEFAULT_PAGE_SIZE` and
    `MAX_PAGE_SIZE` of `src/core/pagination/`; a context that needs other limits
    declares its own in its `application/constants/`.
-   Describe its REST endpoints in the [OpenAPI document](#openapi-document).
+   Describe its REST endpoints in the [OpenAPI document](#openapi-document). With
+   GraphQL, write the [schema](#graphql-schema) again.
    The table comes from the name of the entity, which is the one of its file:
    `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
    `tableName`.
@@ -1069,7 +1085,12 @@ and their imports.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GRAPHQL`
   constant of `notes.module.ts`, the `GraphQL` lines of `core/core.module.ts` and
   `core/http/configure-app.ts` with their imports, and
-  `test/notes-graphql.e2e-spec.ts`.
+  `test/notes-graphql.e2e-spec.ts`. Delete also the schema: `schema.graphql`,
+  `src/graphql-schema.ts`, `test/graphql-schema.e2e-spec.ts`, the `graphql` script of `package.json` and the `GraphQL`
+  task of `turbo.json`. In the rest of the repository, delete the `graphql` script
+  and task of the root, its step in `.github/workflows/ci.yml`, its two lines of
+  `.prettierignore`, and
+  [remove GraphQL from the web app](../web/README.md#remove-graphql).
 - **MCP:** delete `transport/mcp/`, the `MCP` constants of `notes.module.ts` and
   `core/auth/authentication.module.ts`, the `MCP` lines of `core/core.module.ts`
   with their imports, and `test/notes-mcp.e2e-spec.ts`.
@@ -1182,8 +1203,9 @@ BullMQ:
   `test/setup-env.ts`.
 - `REDIS_URL` of `api`, under `# Jobs and messaging`, in
   `infra/compose/compose.yml`. The `redis` service stays for the worker.
-- `REDIS_URL` in the `openapi` script of `package.json`, with the comment about it
-  in `src/openapi.ts`, and in `.env.example`.
+- `REDIS_URL` in the `openapi` and `graphql` scripts of `package.json`, with the
+  comments about it in `src/openapi.ts` and `src/graphql-schema.ts`, and in
+  `.env.example`.
 - `bullmq` and `ioredis` in `package.json`. Keep `ioredis` if you share the
   [rate limit](#with-several-replicas) counts.
 
