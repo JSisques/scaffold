@@ -815,7 +815,8 @@ BullMQ:
 ## Remove the example
 
 The report of the [jobs](#jobs) counts the notes, so
-[remove the jobs](#remove-the-jobs) too.
+[remove the jobs](#remove-the-jobs) too. The web app shows them: remove also
+[its example](../web/README.md#remove-the-example).
 
 1. Delete `src/contexts/notes/`, `src/contexts/activity/`, which listens to it,
    the `test/notes-*.e2e-spec.ts` files, `test/traced-process.ts` and

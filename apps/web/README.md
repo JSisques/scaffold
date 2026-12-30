@@ -31,6 +31,8 @@ pnpm --filter @repo/web check-types  # TypeScript type-check
 pnpm --filter @repo/web test         # unit tests, no API
 ```
 
+The tests with the real API, in a browser, are in [`apps/e2e`](../e2e/README.md).
+
 `check-types` and `lint` read the compiled types of the API. From the root,
 `pnpm run check` builds them first. To run one of these two alone, build the API
 before: `pnpm --filter "@repo/api..." build`.
@@ -229,3 +231,13 @@ client of its module, unless a spec or a story gives another one.
 2. Remove the route of `app.tsx` and the `notes` texts of `src/i18n.ts`, with
    their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
    `notes`.
+3. Delete `apps/e2e/tests/notes.spec.ts`.
+
+## Remove the app
+
+1. Delete `apps/web/`.
+2. [Remove the tests in a browser](../e2e/README.md#remove-the-tests).
+3. [Take it out of the deployment](../../infra/compose/README.md#the-web-app).
+4. Delete its lines from the READMEs of the root, `apps/api/`, `infra/` and
+   `infra/compose/`, and from `AGENTS.md`.
+5. Run `pnpm install`.

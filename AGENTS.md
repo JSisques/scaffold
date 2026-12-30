@@ -22,6 +22,7 @@ get wrong.
 | `apps/api`                   | NestJS API, DDD and CQRS ([README](apps/api/README.md))                          |
 | `apps/web`                   | React single page application ([README](apps/web/README.md))                     |
 | `apps/worker`                | NestJS worker, scheduled tasks and jobs ([README](apps/worker/README.md))        |
+| `apps/e2e`                   | Tests of the web app and the API in a browser ([README](apps/e2e/README.md))     |
 | `packages/contracts`         | The jobs that the API asks the worker for                                        |
 | `packages/eslint-config`     | The lint rules that the apps extend                                              |
 | `packages/nest-scripts`      | The `dev` command of the NestJS apps ([README](packages/nest-scripts/README.md)) |
@@ -84,8 +85,15 @@ pnpm --filter @repo/api test:e2e
 pnpm --filter @repo/worker test:e2e
 ```
 
+The tests in a browser need Docker too, and start what they need. Run them when you
+change the web app, or what it uses of the API:
+
+```sh
+pnpm --filter @repo/e2e test:e2e
+```
+
 A change is done when `check` and `test` pass, and the end-to-end tests too when
-they apply. CI runs the three.
+they apply. CI runs all of them.
 
 ## Usual tasks
 

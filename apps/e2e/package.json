@@ -1,0 +1,19 @@
+{
+  "name": "@repo/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "test:e2e": "turbo run build --filter=@repo/api --filter=@repo/web && playwright install chromium && playwright test --pass-with-no-tests"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "typescript": "7.1.2"
+  }
+}
