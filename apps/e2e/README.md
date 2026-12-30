@@ -1,7 +1,8 @@
 # @repo/e2e
 
 Tests of the [web app](../web/README.md) and the [API](../api/README.md) together,
-with [Playwright](https://playwright.dev/) in a real browser and PostgreSQL. They
+with [Playwright](https://playwright.dev/) in a real browser, PostgreSQL and the
+[local provider](../api/README.md#local-provider). They
 fail when both apps pass their own tests but do not understand each other: another
 path, another field or an error that is not shown.
 
@@ -18,9 +19,13 @@ pnpm --filter @repo/e2e test:e2e
 ```
 
 The command builds both apps, downloads Chromium the first time, starts the
-PostgreSQL of [`apps/api/docker-compose.yml`](../api/docker-compose.yml), applies
-the migrations and runs the tests. Then it stops the apps, and leaves PostgreSQL
-running with the notes that it created.
+PostgreSQL and the provider of
+[`apps/api/docker-compose.yml`](../api/docker-compose.yml), applies the migrations
+and runs the tests. Then it stops the apps, and leaves both containers running,
+with the notes that it created.
+
+The variables of the API are in `playwright.config.ts`, and win over the ones of
+its `.env`.
 
 - **Stop `pnpm dev` first.** The tests run against the builds, on the ports 3000 and
   4173, and fail if something else uses them.
@@ -48,6 +53,8 @@ pnpm --filter @repo/e2e exec playwright show-trace /absolute/path/to/trace.zip
 
 Add it to `tests/<context>.spec.ts`, following `notes.spec.ts`:
 
+- Sign in with `signIn` of `tests/session.ts`. Each test has its own session, so
+  one that signs out does not break the others. The user `reader` can only read.
 - Find the elements by role and text (`getByRole`, `getByText`), as a person does.
 - Do not wait a fixed time: `await expect(...)` waits for what has to happen.
 - Create the data that the test needs, with a random text in it, and filter by that
@@ -55,7 +62,7 @@ Add it to `tests/<context>.spec.ts`, following `notes.spec.ts`:
 
 ## Remove the example
 
-Delete `tests/notes.spec.ts`. Without tests, the command still passes.
+Delete `tests/notes.spec.ts`. The tests of sign in and out stay.
 
 ## Remove the tests
 

@@ -23,9 +23,15 @@ export default defineConfig({
         REDIS_URL: "redis://localhost:6379",
         // All the tests are the same client.
         RATE_LIMIT: "10000",
+        // The provider of the compose file, which accepts any secret.
+        AUTH_ISSUER: "http://localhost:8090/default",
+        AUTH_AUDIENCE: "scaffold-api",
+        AUTH_CLIENT_ID: "scaffold-web",
+        AUTH_CLIENT_SECRET: "local-secret",
+        AUTH_REDIRECT_URI: `${WEB_URL}/auth/callback`,
       },
       reuseExistingServer: false,
-      // The first time it downloads PostgreSQL.
+      // The first time it downloads the images.
       timeout: 180_000,
     },
     {

@@ -8,8 +8,6 @@ A [React](https://react.dev/) app for the `scaffold` monorepo: a
 and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 
-> **There is no session yet: the app has no sign in** ([#37](https://github.com/JSisques/scaffold/issues/37)).
-
 ## Quick start
 
 Start the API first, as [its README](../api/README.md#quick-start) says. Then,
@@ -18,6 +16,9 @@ from the repository root:
 ```sh
 pnpm --filter @repo/web dev   # http://localhost:5173
 ```
+
+Press "Sign in" and type any user in the page of the
+[local provider](../api/README.md#local-provider).
 
 ## Commands
 
@@ -43,6 +44,29 @@ The browser calls `/api/...`, and Vite (`dev` and `preview`) sends it to
 `http://localhost:3000` without the `/api` prefix, so the API needs no CORS.
 
 In production, [the image](#container-image) does the same.
+
+## Sign in and out
+
+The app signs in through the
+[session endpoints of the API](../api/README.md#session-endpoints), with
+[`/session` of react-kit](https://github.com/JSisques/react-kit#session). It has
+no setting of the provider: the API has them all.
+
+- The access token is only in memory. The refresh token is in a cookie that
+  JavaScript cannot read.
+- "Sign in" sends the user to the provider, which sends them back to
+  `/auth/callback`. They then return to the page where they were.
+- A reload restores the session. After a 401, the clients get a new access token
+  and repeat the call. If the API cannot give one, the app asks to sign in again.
+- A 403 does not sign out: the screen says that the user has no permission.
+
+`src/core/session/` has the session, which is in `useDependencies`. The specs
+and the stories use `core/testing/fake-session.ts`. `SessionGate`, in the root
+layout, shows the pages only to a user who signed in. It is not what protects the
+data: the API is.
+
+To call the API, use `httpClient` or `trpcClient`: they send the token. A client
+of your own needs `authorizationHeaders` and `session.refresh`, as they do.
 
 ## Container image
 
@@ -141,7 +165,7 @@ The specs and the stories of `notes` fake both clients with
 
 1. If the hooks import `note.trpc`, change them back to `note.rest`.
 2. Delete `src/contexts/notes/api/trpc/` and
-   `src/core/dependencies/trpc-client.ts`.
+   `src/core/dependencies/trpc-client*.ts`.
 3. Remove `trpc` and its import from `src/core/dependencies/dependencies.ts`.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// tRPC` lines,
    `ITrpcClient` and the imports that only they use.
@@ -150,15 +174,15 @@ The specs and the stories of `notes` fake both clients with
 
 ### Remove REST
 
+The [session](#sign-in-and-out) is REST only, so `src/core/api/`, its types and
+the `openapi` script stay.
+
 1. Change the hooks to `note.trpc`, as above.
-2. Delete `src/contexts/notes/api/rest/`, `src/core/api/` and
-   `src/core/dependencies/http-client.ts`.
+2. Delete `src/contexts/notes/api/rest/` and
+   `src/core/dependencies/http-client*.ts`.
 3. Remove `http` and its import from `src/core/dependencies/dependencies.ts`.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
    the import of `IHttpClient`.
-5. Remove the `openapi` script and `swagger-typescript-api` from `package.json`,
-   the `REST` task from `turbo.json`, and the line of `api.types.ts` from the
-   `.prettierignore` of the root. Run `pnpm install`.
 
 ## Theme
 
@@ -204,7 +228,7 @@ src/
   main.tsx      builds the dependencies and renders the app
   app.tsx       providers and routes
   i18n.ts       starts the languages and joins the texts
-  core/         dependencies, logger, the theme and test providers
+  core/         dependencies, the session, logger, the theme and test providers
   shared/       components, hooks, the root layout and texts
   contexts/
     notes/      the example bounded context
@@ -238,6 +262,9 @@ client of its module, unless a spec or a story gives another one.
    their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
    `notes`.
 3. Delete `apps/e2e/tests/notes.spec.ts`.
+
+The specs of `core/dependencies/` call the endpoints of the notes on a fake
+server, so they keep passing.
 
 ## Remove the app
 

@@ -5,8 +5,17 @@
   "errorMessage": {
     "retry": "Try again"
   },
+  "errors": {
+    "PROVIDER_UNAVAILABLE": "The sign in service does not answer. Try again later.",
+    "SIGN_IN_FAILED": "The sign in did not finish."
+  },
   "languageSelect": {
     "label": "Language"
+  },
+  "session": {
+    "restoring": "Signing in…",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
   },
   "themeToggle": {
     "dark": "Dark theme",

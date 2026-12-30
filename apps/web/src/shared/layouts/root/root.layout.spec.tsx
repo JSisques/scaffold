@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { fakeSession } from "@/core/testing/fake-session";
 import { TestProviders } from "@/core/testing/test-providers";
 import { RootLayout } from "./root.layout";
 
@@ -34,5 +35,22 @@ describe("RootLayout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(screen.getByText("The page")).toBeDefined();
+  });
+
+  it("offers to sign out only with a session", async () => {
+    const signOut = vi.fn(async () => {});
+    const view = (session: ReturnType<typeof fakeSession>) => (
+      <TestProviders dependencies={{ session }}>
+        <RootLayout />
+      </TestProviders>
+    );
+    const signedIn = render(view(fakeSession({ signOut })));
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalledOnce();
+
+    signedIn.unmount();
+    render(view(fakeSession({ status: "signed-out" })));
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 });

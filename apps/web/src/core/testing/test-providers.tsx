@@ -6,6 +6,7 @@ import {
   DependenciesProvider,
   type IDependencies,
 } from "@/core/dependencies/dependencies";
+import { fakeSession } from "@/core/testing/fake-session";
 
 export interface ITestProvidersProps {
   readonly dependencies?: Partial<IDependencies> | undefined;
@@ -23,7 +24,12 @@ export function TestProviders({
     createQueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
   const [value] = useState(
-    () => ({ logger: { log() {} }, ...dependencies }) as IDependencies,
+    () =>
+      ({
+        logger: { log() {} },
+        session: fakeSession(),
+        ...dependencies,
+      }) as IDependencies,
   );
 
   return (

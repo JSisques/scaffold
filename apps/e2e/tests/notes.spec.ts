@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { signIn } from "./session.js";
 
 const filter = (page: Page) =>
   page.getByRole("textbox", { name: "Filter by title" });
@@ -22,7 +23,10 @@ async function createNote(page: Page, title: string) {
 
 // The database can have notes of other runs, so each test filters the list by a
 // text that only its notes have.
-test.beforeEach(({ page }) => page.goto("/"));
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+});
 
 test("creates a note and shows it in the list", async ({ page }) => {
   const title = `Created ${randomUUID()}`;
@@ -45,6 +49,45 @@ test("shows the error of the server in its field", async ({ page }) => {
   await expect(
     dialog.getByRole("textbox", { name: "Content" }),
   ).toHaveAccessibleDescription("");
+});
+
+test("renews the access token after a 401", async ({ page }) => {
+  // The api gets a token that it rejects, once, as when it expires.
+  await page.route(
+    "**/api/v1/notes?*",
+    (route) =>
+      route.continue({
+        headers: {
+          ...route.request().headers(),
+          authorization: "Bearer expired",
+        },
+      }),
+    { times: 1 },
+  );
+  const renewed = page.waitForResponse("**/api/v1/auth/refresh");
+
+  const title = `Renewed ${randomUUID()}`;
+  await filter(page).fill(title);
+
+  expect((await renewed).status()).toBe(200);
+  await expect(page.getByText("No notes found")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+});
+
+test("tells a user without permission, who stays signed in", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await signIn(page, "reader");
+  const dialog = await openNewNote(page);
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Not allowed");
+  await dialog.getByRole("button", { name: "Create" }).click();
+
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "You do not have permission to do this.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
 test("keeps the filter after reloading the page", async ({ page }) => {
