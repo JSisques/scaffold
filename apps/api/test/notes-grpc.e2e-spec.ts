@@ -26,7 +26,7 @@ import { databaseProxy } from "./database-proxy";
 import { freePort } from "./free-port";
 import { notesClient, startGrpcApp, unary } from "./grpc-app";
 
-// `app.module.ts` reads it when it is imported: these tests send many calls.
+// `core.module.ts` reads it when it is imported: these tests send many calls.
 vi.hoisted(() => (process.env["RATE_LIMIT"] = "10000"));
 
 const run = `grpc-${Date.now()}`;

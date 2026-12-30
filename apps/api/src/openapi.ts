@@ -11,7 +11,7 @@ import { problemResponse } from "./core/openapi/problem-response";
 
 async function writeDocument(): Promise<void> {
   // The preview creates no provider, so it needs neither PostgreSQL nor Redis.
-  // `app.module.ts` still reads `REDIS_URL` when it is imported: the script of
+  // `core.module.ts` still reads `REDIS_URL` when it is imported: the script of
   // `package.json` gives it one that nothing connects to.
   const app = await NestFactory.create(AppModule, {
     preview: true,

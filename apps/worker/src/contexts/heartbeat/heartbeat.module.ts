@@ -12,22 +12,43 @@ import { HeartbeatMapper } from "./infrastructure/persistence/mikro-orm/mappers/
 import { HeartbeatWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/heartbeat-write-mikro-orm/heartbeat-write-mikro-orm.repository";
 import { HeartbeatRecordJob } from "./transport/cron/jobs/heartbeat-record/heartbeat-record.job";
 
+const COMMAND_HANDLERS = [HeartbeatRecordHandler];
+
+const APPLICATION_SERVICES = [AssertHeartbeatNotExistsService];
+
+const DOMAIN_BUILDERS = [
+  {
+    provide: HEARTBEAT_BUILDER_FACTORY_TOKEN,
+    useClass: HeartbeatBuilderFactory,
+  },
+];
+
+const INFRASTRUCTURE_ENTITIES = [HeartbeatEntity];
+
+const INFRASTRUCTURE_MODULES = [
+  MikroOrmModule.forFeature(INFRASTRUCTURE_ENTITIES),
+];
+
+const INFRASTRUCTURE_MAPPERS = [HeartbeatMapper];
+
+const INFRASTRUCTURE_REPOSITORIES = [
+  {
+    provide: HEARTBEAT_WRITE_REPOSITORY_TOKEN,
+    useClass: HeartbeatWriteMikroOrmRepository,
+  },
+];
+
+const CRON_PROVIDERS = [HeartbeatRecordJob];
+
 @Module({
-  imports: [MikroOrmModule.forFeature([HeartbeatEntity])],
+  imports: [...INFRASTRUCTURE_MODULES],
   providers: [
-    AssertHeartbeatNotExistsService,
-    HeartbeatRecordHandler,
-    {
-      provide: HEARTBEAT_BUILDER_FACTORY_TOKEN,
-      useClass: HeartbeatBuilderFactory,
-    },
-    HeartbeatMapper,
-    {
-      provide: HEARTBEAT_WRITE_REPOSITORY_TOKEN,
-      useClass: HeartbeatWriteMikroOrmRepository,
-    },
-    // Cron
-    HeartbeatRecordJob,
+    ...COMMAND_HANDLERS,
+    ...APPLICATION_SERVICES,
+    ...DOMAIN_BUILDERS,
+    ...INFRASTRUCTURE_MAPPERS,
+    ...INFRASTRUCTURE_REPOSITORIES,
+    ...CRON_PROVIDERS,
   ],
 })
 export class HeartbeatModule {}

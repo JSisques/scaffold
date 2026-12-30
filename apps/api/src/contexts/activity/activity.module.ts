@@ -22,6 +22,10 @@ const DOMAIN_BUILDERS = [
 
 const INFRASTRUCTURE_ENTITIES = [ActivityEntity];
 
+const INFRASTRUCTURE_MODULES = [
+  MikroOrmModule.forFeature(INFRASTRUCTURE_ENTITIES),
+];
+
 const INFRASTRUCTURE_MAPPERS = [ActivityMapper];
 
 const INFRASTRUCTURE_REPOSITORIES = [
@@ -31,17 +35,17 @@ const INFRASTRUCTURE_REPOSITORIES = [
   },
 ];
 
-const BULLMQ_CONSUMERS = [NoteCreatedConsumer];
+const BULLMQ_PROVIDERS = [NoteCreatedConsumer];
 
 @Module({
-  imports: [MikroOrmModule.forFeature(INFRASTRUCTURE_ENTITIES)],
+  imports: [...INFRASTRUCTURE_MODULES],
   providers: [
     ...COMMAND_HANDLERS,
     ...APPLICATION_SERVICES,
     ...DOMAIN_BUILDERS,
     ...INFRASTRUCTURE_MAPPERS,
     ...INFRASTRUCTURE_REPOSITORIES,
-    ...BULLMQ_CONSUMERS,
+    ...BULLMQ_PROVIDERS,
   ],
 })
 export class ActivityModule {}

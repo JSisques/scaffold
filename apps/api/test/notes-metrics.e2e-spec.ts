@@ -6,7 +6,7 @@ import request from "supertest";
 import { startGrpcApp, unary } from "./grpc-app";
 import { signedIn, startApp } from "./start-app";
 
-// `app.module.ts` reads it when it is imported.
+// `core.module.ts` reads it when it is imported.
 const TOKEN = vi.hoisted(
   () => (process.env["METRICS_TOKEN"] = "e2e-metrics-token"),
 );

@@ -16,7 +16,7 @@ import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/reposit
 import { REDIRECT_URI, testProvider } from "./fake-provider";
 import { signedIn, startApp } from "./start-app";
 
-// `app.module.ts` reads it when it is imported.
+// `core.module.ts` reads it when it is imported.
 const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "30")));
 
 const file = path.resolve(__dirname, "../openapi.json");

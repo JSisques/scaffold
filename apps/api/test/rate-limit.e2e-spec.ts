@@ -7,7 +7,7 @@ import { status } from "@grpc/grpc-js";
 import { startGrpcApp, unary } from "./grpc-app";
 import { startApp } from "./start-app";
 
-// One request for each transport. `app.module.ts` reads it when it is imported.
+// One request for each transport. `core.module.ts` reads it when it is imported.
 const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "4")));
 
 type Http = ReturnType<typeof request>;
