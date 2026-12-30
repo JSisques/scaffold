@@ -68,7 +68,7 @@ REST, under `/v1/auth`, `@Public()`, only `POST`, in `src/core/session/`:
 - [x] T4 (S10, S16): the local provider, and the tests in a browser. Route: worker, with T3.
 - [x] T5 (S11): READMEs, `infra/`, each with the unit that it describes. Route: worker.
 - [x] T7 (S17): the example files of the api and the worker, what loads them, and the quick starts of both READMEs. Without a new dependency: `--env-file-if-exists` of Node.js. After T4, which decides the values of the local provider. Route: inline.
-- [ ] T6: verification of S1-S17 and review. Route: independent verifier.
+- [x] T6: verification of S1-S17 and review. Route: independent verifier.
 
 ## Log
 
@@ -85,4 +85,5 @@ REST, under `/v1/auth`, `@Public()`, only `POST`, in `src/core/session/`:
 - L12 (review): the whole range did not fit in one native review, so the commits were reorganized, with the same final content. The three with risk (tokens and permissions, session, web app) were approved. Of their advisories, corrected: 5 seconds at most for the provider, the redirect URI in its normal form, a test of a sign in without refresh token, and what to change in the browser test when REST is removed. The rest, after L13: the keys only over https, the last keys while the provider does not answer, a log of what fails in the session of the web app, and a subscription that ends with its token.
 - L14 (review): the two commits of corrections were approved too. Of their advisories, corrected: an `exp` with decimals, and a check of the keys that fails is logged and tried again in 30 seconds. Left: a provider that rotates the refresh token and takes over 5 seconds to answer can sign the user out, as with any lost answer.
 - L13 (user, verbatim): "Lo que has anotado habría que corregirlo no crees?"
+- L15 (evidence): `check`, `test` (api 217, worker 97, web 48) and the e2e of the api (255), the worker (27) and the browser (7) pass over e8acf87. The user started the api and the web app with only the `.env` files ("Todo arrancado"). PR [#139](https://github.com/JSisques/scaffold/pull/139).
 - L3 (evidence): JSisques/nestjs-kit#75 is closed and in 0.4.0, the version that the api has. No upgrade is needed; 0.5.0 breaks `MessagingModule` and is out of scope.
