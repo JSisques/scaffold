@@ -1086,10 +1086,10 @@ and their imports.
   constant of `notes.module.ts`, the `GraphQL` lines of `core/core.module.ts` and
   `core/http/configure-app.ts` with their imports, and
   `test/notes-graphql.e2e-spec.ts`. Delete also the schema: `schema.graphql`,
-  `src/graphql-schema.ts`, `test/graphql-schema.e2e-spec.ts`, the `graphql` script of `package.json` and the `GraphQL`
-  task of `turbo.json`. In the rest of the repository, delete the `graphql` script
-  and task of the root, its step in `.github/workflows/ci.yml`, its two lines of
-  `.prettierignore`, and
+  `src/graphql-schema.ts`, `test/graphql-schema.e2e-spec.ts`, the `graphql` script
+  of `package.json` and the `GraphQL` task of `turbo.json`. In the rest of the
+  repository, delete the `graphql` script and task of the root, its step in
+  `.github/workflows/ci.yml`, its two lines of `.prettierignore`, and
   [remove GraphQL from the web app](../web/README.md#remove-graphql).
 - **MCP:** delete `transport/mcp/`, the `MCP` constants of `notes.module.ts` and
   `core/auth/authentication.module.ts`, the `MCP` lines of `core/core.module.ts`

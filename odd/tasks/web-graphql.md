@@ -26,12 +26,17 @@ The web app can call the notes over GraphQL, with the same functions as REST and
 
 ## Tasks
 
-- [ ] T1 (S12): the api writes `schema.graphql`, with a test that it is the schema that it serves, and its README. Route: inline.
-- [ ] T2 (S2, S3, S5, S8, S9, S12): the client, the generated types, the functions of the notes and the fake. Route: inline.
-- [ ] T3 (S10, S12): CI and READMEs. Route: inline.
-- [ ] T4 (S1, S2, S4, S6, S7): checks in a browser, of the build and of each removal. Route: inline.
+- [x] T1 (S12): the api writes `schema.graphql`, with a test that it is the schema that it serves, and its README. Route: worker. Commit: 29f7e39.
+- [x] T2 (S2, S3, S5, S8, S9, S12): the client, the generated types, the functions of the notes and the fake. Route: worker. Commit: 73dab57.
+- [x] T3 (S10, S12): CI and READMEs. Route: inline. Commit: 73dab57, and 29f7e39 for the api.
+- [x] T4 (S1, S2, S4, S6, S7): checks in a browser, of the build and of each removal. Route: inline.
 
 ## Log
 
 - L1 (user, verbatim): "Tenemos que hacer esta issue https://github.com/JSisques/scaffold/issues/109"
 - L2 (user): asked where the types come from, chose "Generados desde el esquema (recomendado)".
+- L3 (decision): the documents are `String(/* GraphQL */ `...`)`. The lint does not accept a template literal alone, and the generator does not find it in `String.raw`.
+- L4 (evidence, S6, S4): in a copy for each of the six combinations of clients, with the steps of the README, `check-types`, `lint`, `test` and `build` of the web app pass. The build has only the client that the hooks import.
+- L5 (evidence, S1, S2, S5): with the hooks on GraphQL, the 7 tests in a browser pass, also the one of the error in its field, and a temporary one that filters, sorts and changes page, where every call of the notes goes to `/api/graphql`.
+- L6 (evidence, S12): renaming a field of `schema.graphql` makes `pnpm run graphql` fail: `Cannot query field "content" on type "Note"`.
+- L7 (decision): `ignoreNoDocuments`, because without it `pnpm run graphql`, and so CI, failed after removing the example.
