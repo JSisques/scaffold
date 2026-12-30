@@ -53,14 +53,16 @@ async function runJob(env: Record<string, string>) {
     async () => expect(await queue.getJobState(jobId)).toBe("completed"),
     { timeout: 15_000, interval: 100 },
   );
+  const stoppedAt = performance.now();
   app.child.kill("SIGTERM");
   const exit = await app.exit;
+  const stopMs = performance.now() - stoppedAt;
   const logs = app
     .output()
     .split("\n")
     .filter((line) => line.includes(jobId))
     .map((line) => JSON.parse(line) as Record<string, unknown>);
-  return { jobId, exit, logs };
+  return { jobId, exit, logs, stopMs };
 }
 
 describe("Traces (e2e)", () => {
@@ -117,6 +119,63 @@ describe("Traces (e2e)", () => {
     });
 
     expect(exit).toBe(0);
+  }, 30_000);
+
+  it("stops in a few seconds when the destination never answers", async () => {
+    const server = createServer(() => undefined);
+    await once(server.listen(0, "127.0.0.1"), "listening");
+    onTestFinished(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    const { port } = server.address() as AddressInfo;
+
+    const { exit, stopMs } = await runJob({
+      OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+    });
+
+    expect(exit).toBe(0);
+    // Docker kills an app that takes 10 seconds.
+    expect(stopMs).toBeLessThan(8_000);
+  }, 30_000);
+
+  it("sends no data of a job that fails, also in PostgreSQL", async () => {
+    const { url, bodies } = await startCollector();
+    const { queue, remove } = openQueue(NOTE_REPORT_JOB.queue);
+    onTestFinished(remove);
+    const add = async (data: object) => {
+      const jobId = randomUUID();
+      await queue.add(NOTE_REPORT_JOB.name, data, { jobId, attempts: 2 });
+      return jobId;
+    };
+    const invalid = await add({ requestedAt: "s3cret" });
+    // It matches the contract, but PostgreSQL has no year 0.
+    const rejected = await add({ requestedAt: "0000-01-01T00:00:00.123Z" });
+
+    const app = runApp({
+      OTEL_EXPORTER_OTLP_ENDPOINT: url,
+      WORKER_PORT: `${await freePort()}`,
+    });
+    await vi.waitFor(
+      async () => {
+        expect(await queue.getJobState(invalid)).toBe("failed");
+        expect(await queue.getJobState(rejected)).toBe("failed");
+      },
+      { timeout: 15_000, interval: 100 },
+    );
+    app.child.kill("SIGTERM");
+    await app.exit;
+
+    await expect(queue.getJob(rejected)).resolves.toMatchObject({
+      attemptsMade: 2,
+      failedReason: expect.stringContaining("0000-01-01"),
+    });
+    expect(bodies.join()).toContain("note-report");
+    // The span of the query that failed.
+    expect(bodies.join()).toMatch(/"code":2/);
+    for (const value of ["s3cret", "0000-01-01", invalid, rejected]) {
+      expect(bodies.join()).not.toContain(value);
+    }
   }, 30_000);
 
   it("does not trace without an endpoint", async () => {

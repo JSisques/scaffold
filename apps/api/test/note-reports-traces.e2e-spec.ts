@@ -28,6 +28,7 @@ describe("Traces of the note reports (e2e)", () => {
     connection,
     prefix: NOTE_REPORT_JOB.prefix,
   });
+  const closers: (() => unknown)[] = [];
   let bodies: string[];
   let jobId: string;
   let trace: ISpan[];
@@ -35,13 +36,16 @@ describe("Traces of the note reports (e2e)", () => {
 
   beforeAll(async () => {
     const { collector, port, ...received } = await startCollector();
+    closers.push(() => collector.close());
     bodies = received.bodies;
     const env = {
       REDIS_URL: redisUrl.href,
       OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
     };
     const api = await startProcess(env);
+    closers.push(api.stop);
     const worker = await startProcess(env, WORKER);
+    closers.push(worker.stop);
     const response = await vi.waitFor(
       () =>
         api.http
@@ -57,16 +61,17 @@ describe("Traces of the note reports (e2e)", () => {
     );
     await api.stop();
     await worker.stop();
-    collector.close();
     workerOutput = worker.output();
     const spans = spansOf(bodies);
-    const { traceId } = spans.find(
-      ({ name }) => name === "NoteReportRequestHandler",
-    )!;
+    // Not the first one: a request that found no Redis has its own trace.
+    const { traceId } = spans
+      .filter(({ name }) => name === "NoteReportRequestHandler")
+      .at(-1)!;
     trace = spans.filter((span) => span.traceId === traceId);
   }, 60_000);
 
   afterAll(async () => {
+    for (const close of closers) await close();
     await queue.obliterate({ force: true });
     await queue.close();
     connection.disconnect();
