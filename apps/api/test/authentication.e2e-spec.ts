@@ -409,12 +409,17 @@ describe("Provider with several keys (e2e)", () => {
 describe("Subscription with a token that expires (e2e)", () => {
   it("ends with a 401 when the token expires", async () => {
     const app = await startApp();
-    const token = await (await testProvider()).sign({}, { expires: "2s" });
+    // `exp` may have decimals.
+    const token = await (
+      await testProvider()
+    ).sign({ exp: Date.now() / 1000 + 2.0001 }, { expires: null });
+    const opened = performance.now();
 
     // It resolves when the server ends the subscription.
     const answer = await SUBSCRIPTION(app, `Bearer ${token}`, run);
 
     expect(statusOf(answer)).toBe(401);
+    expect(performance.now() - opened).toBeGreaterThan(1_000);
     await app.close();
   }, 10_000);
 });
@@ -502,13 +507,30 @@ describe("Provider that does not answer (e2e)", () => {
     const provider = await testProvider();
     const header = `Bearer ${await provider.sign({}, { expires: "1h" })}`;
     await send(app, "get", "/v1/notes", header).expect(200);
+    const log = vi
+      .spyOn(app.get<ILogger>(LOGGER), "log")
+      .mockImplementation(() => undefined);
     later(11 * 60);
     provider.down = true;
 
-    await send(app, "get", "/v1/notes", header).expect(200);
+    try {
+      await send(app, "get", "/v1/notes", header).expect(200);
+      expect(log).toHaveBeenCalledWith(
+        "warn",
+        "The keys of the provider were not checked",
+        { error: expect.any(String) },
+      );
 
-    provider.down = false;
-    vi.restoreAllMocks();
+      // It asks again soon, not in another 10 minutes.
+      provider.down = false;
+      await provider.rotate();
+      vi.mocked(Date.now).mockRestore();
+      later(11 * 60 + 31);
+      await send(app, "get", "/v1/notes", header).expect(401);
+    } finally {
+      provider.down = false;
+      vi.restoreAllMocks();
+    }
   });
 
   it("refuses the tokens of a key that the provider withdrew", async () => {

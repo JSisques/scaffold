@@ -1,7 +1,9 @@
+import type { ILogger } from "@jsisques/ddd-kit/application";
 import {
   type IAuthenticator,
   UnauthenticatedException,
 } from "@jsisques/ddd-kit/transport";
+import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { Inject, Injectable } from "@nestjs/common";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import { AUTH_CONFIG_TOKEN } from "@/core/config/auth-config-token.constants";
@@ -27,17 +29,19 @@ const TOKEN_FAULTS = [
 // A key that the provider withdrew is accepted for this long at most, unless the
 // provider does not answer.
 const KEYS_MAX_AGE_MS = 10 * 60 * 1000;
+const KEYS_RETRY_MS = 30 * 1000;
 
 /** Verifies the access tokens (JWT) of the provider, with its public keys. */
 @Injectable()
 export class JwtAuthenticator implements IAuthenticator {
   private keys: ReturnType<typeof createRemoteJWKSet> | undefined;
-  private keysCheckedAt = 0;
+  private checkKeysAt = 0;
 
   constructor(
     @Inject(AUTH_CONFIG_TOKEN) private readonly config: IAuthConfig,
     private readonly provider: IdentityProvider,
     private readonly grants: RequestGrants,
+    @Inject(LOGGER) private readonly logger: ILogger,
   ) {}
 
   async authenticate(token: string) {
@@ -63,9 +67,16 @@ export class JwtAuthenticator implements IAuthenticator {
       // It would stop using them. For an unknown key, it still asks again.
       cacheMaxAge: Infinity,
     });
-    if (Date.now() - this.keysCheckedAt > KEYS_MAX_AGE_MS && this.keys.jwks()) {
-      this.keysCheckedAt = Date.now();
-      await this.keys.reload().catch(() => undefined);
+    if (Date.now() > this.checkKeysAt && this.keys.jwks()) {
+      this.checkKeysAt = Date.now() + KEYS_MAX_AGE_MS;
+      try {
+        await this.keys.reload();
+      } catch (error) {
+        this.checkKeysAt = Date.now() + KEYS_RETRY_MS;
+        this.logger.log("warn", "The keys of the provider were not checked", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
     return this.keys;
   }

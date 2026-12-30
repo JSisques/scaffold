@@ -35,6 +35,7 @@ export class RequestGrants {
   expiry(): AbortSignal {
     const left = (this.current()?.expiresAt ?? Date.now()) - Date.now();
     // A longer delay would run at once.
-    return AbortSignal.timeout(Math.min(Math.max(left, 0), 2 ** 31 - 1));
+    const delay = Math.min(Math.max(Math.ceil(left), 0), 2 ** 31 - 1);
+    return AbortSignal.timeout(delay);
   }
 }
