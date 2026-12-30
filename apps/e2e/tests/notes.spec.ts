@@ -13,6 +13,26 @@ async function openNewNote(page: Page) {
   return page.getByRole("dialog", { name: "New note" });
 }
 
+async function openNoteAction(
+  page: Page,
+  action: "Edit" | "Delete",
+  title: string,
+) {
+  await noteRow(page, title)
+    .getByRole("button", { name: `${action} ${title}` })
+    .click();
+  return action === "Edit"
+    ? page.getByRole("dialog", { name: "Edit note" })
+    : page.getByRole("alertdialog", { name: "Delete note" });
+}
+
+async function deleteNote(page: Page, title: string) {
+  const dialog = await openNoteAction(page, "Delete", title);
+  await expect(dialog).toContainText(title);
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog).toBeHidden();
+}
+
 async function createNote(page: Page, title: string) {
   const dialog = await openNewNote(page);
   await dialog.getByRole("textbox", { name: "Title" }).fill(title);
@@ -36,6 +56,60 @@ test("creates a note and shows it in the list", async ({ page }) => {
   await createNote(page, title);
 
   await expect(noteRow(page, title)).toBeVisible();
+});
+
+test("edits the title of a note and keeps its content", async ({ page }) => {
+  const run = randomUUID();
+  await filter(page).fill(run);
+  await expect(page.getByText("No notes found")).toBeVisible();
+  await createNote(page, `${run} before`);
+
+  const dialog = await openNoteAction(page, "Edit", `${run} before`);
+  await dialog.getByRole("textbox", { name: "Title" }).fill(`${run} after`);
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(noteRow(page, `${run} after`)).toBeVisible();
+  await expect(noteRow(page, `${run} before`)).toBeHidden();
+  await openNoteAction(page, "Edit", `${run} after`);
+  await expect(dialog.getByRole("textbox", { name: "Content" })).toHaveValue(
+    "Some content",
+  );
+});
+
+test("deletes a note after a confirmation", async ({ page }) => {
+  const title = `Deleted ${randomUUID()}`;
+  await filter(page).fill(title);
+  await expect(page.getByText("No notes found")).toBeVisible();
+  await createNote(page, title);
+
+  await deleteNote(page, title);
+
+  await expect(page.getByText("No notes found")).toBeVisible();
+});
+
+test("tells that another client deleted the note that is edited", async ({
+  page,
+  browser,
+}) => {
+  const title = `Gone ${randomUUID()}`;
+  await filter(page).fill(title);
+  await expect(page.getByText("No notes found")).toBeVisible();
+  await createNote(page, title);
+  const dialog = await openNoteAction(page, "Edit", title);
+
+  const other = await browser.newPage();
+  await other.goto("/");
+  await signIn(other);
+  await filter(other).fill(title);
+  await deleteNote(other, title);
+  await other.close();
+  await dialog.getByRole("textbox", { name: "Title" }).fill(`${title} again`);
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "This note no longer exists.",
+  );
 });
 
 test("shows the error of the server in its field", async ({ page }) => {

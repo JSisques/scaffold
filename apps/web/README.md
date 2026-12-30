@@ -139,7 +139,7 @@ one is in use:
 | tRPC               | `api/trpc/note/note.trpc.ts`       | `core/dependencies/trpc-client.ts`    |
 | GraphQL            | `api/graphql/note/note.graphql.ts` | `core/dependencies/graphql-client.ts` |
 
-To use another one, change the import in the two hooks of `notes`, and nothing
+To use another one, change the import in the four hooks of `notes`, and nothing
 else:
 
 ```diff
@@ -279,8 +279,8 @@ src/
   contexts/
     notes/      the example bounded context
       api/             calls to the API (REST, tRPC and GraphQL) and their types
-      components/      note table and create dialog
-      hooks/           the list and the creation
+      components/      note table, its form and the create, edit and delete dialogs
+      hooks/           the list, the creation, the update and the delete
       screens/         note list
       i18n/            its texts
 ```
@@ -306,7 +306,7 @@ client of its module, unless a spec or a story gives another one.
    `src/core/testing/fake-note-clients.ts`.
 2. Remove the route of `app.tsx` and the `notes` texts of `src/i18n.ts`, with
    their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
-   `notes`.
+   `notes`. Remove `errors.NOTE_NOT_FOUND` from `src/shared/i18n/`.
 3. Delete `apps/e2e/tests/notes.spec.ts`.
 4. Run `pnpm run graphql` from the root, to write the
    [types of GraphQL](#graphql-documents) again.

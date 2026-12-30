@@ -16,6 +16,15 @@ export type INewNote = Inputs["create"];
 
 export type INoteCreated = Outputs["create"];
 
+/** The fields that are not here stay as they are. */
+export type INoteUpdate = Inputs["update"];
+
+export type INoteUpdated = Outputs["update"];
+
+export type INoteDelete = Inputs["delete"];
+
+export type INoteDeleted = Outputs["delete"];
+
 // The api reads the values as text, and a date as ISO 8601.
 const toText = (value: unknown) =>
   value instanceof Date ? value.toISOString() : String(value);
@@ -42,4 +51,18 @@ export function createNote(
   note: INewNote,
 ): Promise<INoteCreated> {
   return trpc.notes.create.mutate(note);
+}
+
+export function updateNote(
+  { trpc = trpcClient }: Pick<IDependencies, "trpc">,
+  note: INoteUpdate,
+): Promise<INoteUpdated> {
+  return trpc.notes.update.mutate(note);
+}
+
+export function deleteNote(
+  { trpc = trpcClient }: Pick<IDependencies, "trpc">,
+  note: INoteDelete,
+): Promise<INoteDeleted> {
+  return trpc.notes.delete.mutate(note);
 }

@@ -18,9 +18,9 @@ Issue: https://github.com/JSisques/scaffold/issues/119. Two pull requests: the A
 
 - [x] T1. Domain, application and persistence (S1-S6). Inline.
 - [x] T2. REST, GraphQL, MCP, tRPC and gRPC, with their documents and READMEs (S1-S7). Inline.
-- [ ] T3. Pull request of the API.
-- [ ] T4. Web clients, hooks, dialogs, table and texts (S8, S9). Inline.
-- [ ] T5. Browser tests and pull request of the web app (S8, S9).
+- [x] T3. Pull request of the API.
+- [x] T4. Web clients, hooks, dialogs, table and texts (S8, S9). Inline.
+- [x] T5. Browser tests and pull request of the web app (S8, S9).
 
 ## Log
 
@@ -30,4 +30,7 @@ Issue: https://github.com/JSisques/scaffold/issues/119. Two pull requests: the A
 - L4. T1 done: 249 unit tests, and `notes-persistence` against PostgreSQL checks the SQL of an update. `Command` already has an `id`, so the commands call theirs `noteId`; the input keeps `id`, for the pointer `#/id`.
 - L5. Every operation answers `{ id }`, as `createNote` does, except `DELETE /notes/:id`, which answers 204 with no body.
 - L6. T2 done: 273 unit tests of the api and 372 end to end, all with PostgreSQL and Redis. An update without fields is accepted: it adds one to the version and publishes its event.
-- L7. Review of the user on the API: "por qué hacer un tipo cuando literal podemos usar la interfaz del agregado [...] con un partial y un pick". `INoteChanges` is now `Partial<Pick<INoteProps, "title" | "content">>`. The envelope of the events, `IDeleteRepository` and the lint rules go in issues of the kits.
+- L7. T3 done: https://github.com/JSisques/scaffold/pull/147, with its CI in green.
+- L8. T4 and T5 done: 76 tests of the web app, and 10 in a browser with REST. With tRPC and with GraphQL 9 of 10 pass: the other one intercepts the path of REST, as "Remove REST" of the README says.
+- L9. Seen once in 12 runs, not caused by this change and not fixed: a note created while a filtered list loads for the first time can leave the list on "No notes found".
+- L10. Review of the user on the API: "por qué hacer un tipo cuando literal podemos usar la interfaz del agregado [...] con un partial y un pick". `INoteChanges` is now `Partial<Pick<INoteProps, "title" | "content">>`. The envelope of the events, `IDeleteRepository` and the lint rules go in issues of the kits.

@@ -2,9 +2,17 @@ import { Criteria } from "@jsisques/ddd-kit/domain";
 import { ProblemDetailsError } from "@jsisques/ddd-kit/presentation";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NOTE_CREATE_MUTATION } from "@/contexts/notes/api/graphql/mutations/note-create/note-create.graphql-mutation";
+import { NOTE_DELETE_MUTATION } from "@/contexts/notes/api/graphql/mutations/note-delete/note-delete.graphql-mutation";
+import { NOTE_UPDATE_MUTATION } from "@/contexts/notes/api/graphql/mutations/note-update/note-update.graphql-mutation";
 import { NOTE_FIND_BY_CRITERIA_QUERY } from "@/contexts/notes/api/graphql/queries/note-find-by-criteria/note-find-by-criteria.graphql-query";
 import type { IDependencies } from "@/core/dependencies/dependencies";
-import { createNote, findNotes, type INote } from "./note.graphql";
+import {
+  createNote,
+  deleteNote,
+  findNotes,
+  type INote,
+  updateNote,
+} from "./note.graphql";
 
 // Typed with the schema of the api: a field that changes there fails here.
 const note: INote = {
@@ -57,6 +65,38 @@ describe("createNote", () => {
 
     expect(graphql).toHaveBeenCalledWith(NOTE_CREATE_MUTATION, {
       variables: { input: { title: "Hello", content: "World" } },
+    });
+    expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("updateNote", () => {
+  it("sends only the fields that it gets", async () => {
+    const graphql = vi.fn().mockResolvedValue({ updateNote: { id: "1" } });
+
+    const result = await updateNote(
+      { graphql: client(graphql) },
+      { id: "1", title: "Bye" },
+    );
+
+    expect(graphql.mock.calls).toStrictEqual([
+      [
+        NOTE_UPDATE_MUTATION,
+        { variables: { input: { id: "1", title: "Bye" } } },
+      ],
+    ]);
+    expect(result).toEqual({ id: "1" });
+  });
+});
+
+describe("deleteNote", () => {
+  it("sends the id of the note as the input", async () => {
+    const graphql = vi.fn().mockResolvedValue({ deleteNote: { id: "1" } });
+
+    const result = await deleteNote({ graphql: client(graphql) }, { id: "1" });
+
+    expect(graphql).toHaveBeenCalledWith(NOTE_DELETE_MUTATION, {
+      variables: { input: { id: "1" } },
     });
     expect(result).toEqual({ id: "1" });
   });

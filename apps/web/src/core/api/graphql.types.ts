@@ -29,6 +29,16 @@ export interface INoteCreateInput {
   title: string;
 }
 
+export interface INoteDeleteInput {
+  id: string;
+}
+
+export interface INoteUpdateInput {
+  content?: string | null | undefined;
+  id: string;
+  title?: string | null | undefined;
+}
+
 export interface IPaginationInput {
   page?: number | null | undefined;
   pageSize?: number | null | undefined;
@@ -51,6 +61,20 @@ export type INoteCreateMutationVariables = Exact<{
 
 
 export interface INoteCreateMutation { createNote: { id: string } }
+
+export type INoteDeleteMutationVariables = Exact<{
+  input: INoteDeleteInput;
+}>;
+
+
+export interface INoteDeleteMutation { deleteNote: { id: string } }
+
+export type INoteUpdateMutationVariables = Exact<{
+  input: INoteUpdateInput;
+}>;
+
+
+export interface INoteUpdateMutation { updateNote: { id: string } }
 
 export type INoteFindByCriteriaQueryVariables = Exact<{
   criteria?: ICriteriaInput | null | undefined;

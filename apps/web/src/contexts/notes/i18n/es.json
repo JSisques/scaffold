@@ -1,17 +1,28 @@
 {
   "noteCreate": {
     "close": "Cerrar",
+    "open": "Nueva nota",
+    "submit": "Crear"
+  },
+  "noteDelete": {
+    "cancel": "Cancelar",
+    "description": "Se eliminará la nota “{{title}}”. No se puede deshacer.",
+    "open": "Eliminar",
+    "openNote": "Eliminar {{title}}",
+    "submit": "Eliminar",
+    "title": "Eliminar nota"
+  },
+  "noteForm": {
     "fields": {
       "content": "Contenido",
       "title": "Título"
     },
     "maxLength": "Máximo {{max}} caracteres",
-    "open": "Nueva nota",
-    "submit": "Crear",
     "titleRequired": "Escribe un título"
   },
   "noteList": {
     "columns": {
+      "actions": "Acciones",
       "createdAt": "Creada",
       "title": "Título"
     },
@@ -27,5 +38,12 @@
     "table": "Notas",
     "title": "Notas",
     "updating": "Actualizando notas…"
+  },
+  "noteUpdate": {
+    "close": "Cerrar",
+    "open": "Editar",
+    "openNote": "Editar {{title}}",
+    "submit": "Guardar",
+    "title": "Editar nota"
   }
 }

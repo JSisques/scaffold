@@ -1,17 +1,28 @@
 {
   "noteCreate": {
     "close": "Close",
+    "open": "New note",
+    "submit": "Create"
+  },
+  "noteDelete": {
+    "cancel": "Cancel",
+    "description": "The note “{{title}}” will be deleted. This cannot be undone.",
+    "open": "Delete",
+    "openNote": "Delete {{title}}",
+    "submit": "Delete",
+    "title": "Delete note"
+  },
+  "noteForm": {
     "fields": {
       "content": "Content",
       "title": "Title"
     },
     "maxLength": "At most {{max}} characters",
-    "open": "New note",
-    "submit": "Create",
     "titleRequired": "Write a title"
   },
   "noteList": {
     "columns": {
+      "actions": "Actions",
       "createdAt": "Created",
       "title": "Title"
     },
@@ -27,5 +38,12 @@
     "table": "Notes",
     "title": "Notes",
     "updating": "Updating notes…"
+  },
+  "noteUpdate": {
+    "close": "Close",
+    "open": "Edit",
+    "openNote": "Edit {{title}}",
+    "submit": "Save",
+    "title": "Edit note"
   }
 }

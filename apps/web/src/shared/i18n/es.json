@@ -6,6 +6,7 @@
     "retry": "Reintentar"
   },
   "errors": {
+    "NOTE_NOT_FOUND": "Esta nota ya no existe.",
     "PROVIDER_UNAVAILABLE": "El servicio de inicio de sesión no responde. Inténtalo más tarde.",
     "SIGN_IN_FAILED": "No se ha completado el inicio de sesión."
   },
