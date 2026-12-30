@@ -2,11 +2,11 @@
 // so it goes away with either of them.
 import type { INestApplication } from "@nestjs/common";
 import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AppRouter } from "../src/app-router.constants";
 import { NoteRouter } from "../src/contexts/notes/transport/trpc/routers/note/note.router";
-import { startApp } from "./start-app";
+import { accessToken } from "./fake-provider";
+import { signedIn, startApp } from "./start-app";
 
 const run = `trpc-rest-${Date.now()}`;
 
@@ -14,12 +14,18 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
   let app: INestApplication;
   let url: string;
   let client: ReturnType<typeof createTRPCClient<AppRouter>>;
-  const http = () => request(app.getHttpServer());
+  let user: Awaited<ReturnType<typeof signedIn>>;
+  let headers: { authorization: string };
+  const http = () => user;
 
   beforeAll(async () => {
     app = await startApp();
+    user = await signedIn(app);
+    headers = { authorization: `Bearer ${await accessToken()}` };
     url = `${await app.getUrl()}/trpc`.replace("[::1]", "localhost");
-    client = createTRPCClient<AppRouter>({ links: [httpBatchLink({ url })] });
+    client = createTRPCClient<AppRouter>({
+      links: [httpBatchLink({ url, headers })],
+    });
   });
 
   afterAll(async () => {
@@ -152,6 +158,7 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
     const leave = new AbortController();
     const response = await fetch(`${url}/notes.created`, {
       signal: leave.signal,
+      headers,
     });
     await vi.waitFor(() => expect(events.listenerCount("created")).toBe(1));
 

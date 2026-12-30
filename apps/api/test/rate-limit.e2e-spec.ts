@@ -1,12 +1,15 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 // One request for each transport. `app.module.ts` reads it when it is imported.
 const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "4")));
 
 type Http = ReturnType<typeof request>;
+
+let token: string;
 
 const TRANSPORTS: [string, number, (http: Http) => request.Test][] = [
   // REST
@@ -24,6 +27,7 @@ const TRANSPORTS: [string, number, (http: Http) => request.Test][] = [
     (http) =>
       http
         .post("/mcp")
+        .auth(token, { type: "bearer" })
         .set("accept", "application/json, text/event-stream")
         .send({ jsonrpc: "2.0", id: 1, method: "ping" }),
   ],
@@ -37,6 +41,7 @@ describe("Rate limit (e2e)", () => {
 
   beforeEach(async () => {
     app = await startApp();
+    token = await accessToken();
     http = request(app.getHttpServer());
   });
 

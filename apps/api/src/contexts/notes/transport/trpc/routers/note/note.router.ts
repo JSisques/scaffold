@@ -10,10 +10,11 @@ import {
   EventHandler,
   QUERY_BUS,
 } from "@jsisques/nestjs-kit/cqrs";
-import { trpc } from "@jsisques/nestjs-kit/trpc";
+import { requirePermissions, trpc } from "@jsisques/nestjs-kit/trpc";
 import { Inject } from "@nestjs/common";
 import { EventEmitter, on } from "node:events";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NOTE_PERMISSIONS } from "@/contexts/notes/application/constants/note-permissions/note-permissions.constants";
 import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
 import { MAX_PAGE_SIZE } from "@/core/pagination/max-page-size.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
@@ -39,7 +40,9 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
   };
 
   readonly router = trpc.router({
+    // Before `.input()`, so only who may call it learns what is wrong with it.
     create: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.write))
       .input(noteCreateSchema)
       .mutation(async ({ input }) =>
         this.mapper.toCreatedResponse(
@@ -47,6 +50,7 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
         ),
       ),
     findByCriteria: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.read))
       .input(noteFindByCriteriaSchema)
       .query(async ({ input }) =>
         this.mapper.toPageResponse(
@@ -57,7 +61,9 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
           ),
         ),
       ),
-    created: trpc.procedure.subscription(({ signal }) => this.created(signal)),
+    created: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.read))
+      .subscription(({ signal }) => this.created(signal)),
   });
 
   constructor(

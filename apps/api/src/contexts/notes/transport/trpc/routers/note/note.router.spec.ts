@@ -29,7 +29,7 @@ const event = new NoteCreatedEvent({
 const context = {
   kit: {
     errors: new ErrorStatusRegistry(),
-    authorize: undefined,
+    authorize: async () => undefined,
     openSubscription: () => undefined,
   },
 };

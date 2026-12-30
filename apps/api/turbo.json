@@ -23,6 +23,15 @@
       // Jobs
       "dependsOn": ["^build"],
       "passThroughEnv": [
+        // Authentication
+        "AUTH_AUDIENCE",
+        "AUTH_CLIENT_ID",
+        "AUTH_CLIENT_SECRET",
+        "AUTH_ISSUER",
+        "AUTH_PERMISSIONS_CLAIM",
+        "AUTH_REDIRECT_URI",
+        "AUTH_SCOPE",
+        "AUTH_TENANT_CLAIM",
         "DATABASE_URL",
         "METRICS_TOKEN",
         "OTEL_*",

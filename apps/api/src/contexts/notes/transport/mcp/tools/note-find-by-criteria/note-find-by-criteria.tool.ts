@@ -4,8 +4,10 @@ import {
 } from "@jsisques/ddd-kit/domain";
 import type { IMcpTool } from "@jsisques/ddd-kit/mcp";
 import { toCriteria, validateInput } from "@jsisques/ddd-kit/transport";
+import { RequirePermissions } from "@jsisques/nestjs-kit/auth";
 import { McpTool } from "@jsisques/nestjs-kit/mcp";
 import { z } from "zod";
+import { NOTE_PERMISSIONS } from "@/contexts/notes/application/constants/note-permissions/note-permissions.constants";
 import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
 import { MAX_PAGE_SIZE } from "@/core/pagination/max-page-size.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
@@ -14,6 +16,7 @@ import type { NoteViewModel } from "@/contexts/notes/domain/view-models/note/not
 import { NoteMcpMapper } from "@/contexts/notes/transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { noteFindByCriteriaSchema } from "@/contexts/notes/transport/mcp/schemas/note-find-by-criteria/note-find-by-criteria.schema";
 
+@RequirePermissions(NOTE_PERMISSIONS.read)
 @McpTool()
 export class NoteFindByCriteriaTool implements IMcpTool<
   PaginatedResult<NoteViewModel>

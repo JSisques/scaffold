@@ -24,6 +24,15 @@ export default [
             "DATABASE_URL",
             "RATE_LIMIT",
             "TRUST_PROXY",
+            // Authentication
+            "AUTH_AUDIENCE",
+            "AUTH_CLIENT_ID",
+            "AUTH_CLIENT_SECRET",
+            "AUTH_ISSUER",
+            "AUTH_PERMISSIONS_CLAIM",
+            "AUTH_REDIRECT_URI",
+            "AUTH_SCOPE",
+            "AUTH_TENANT_CLAIM",
             // Jobs and messaging
             "REDIS_URL",
           ],

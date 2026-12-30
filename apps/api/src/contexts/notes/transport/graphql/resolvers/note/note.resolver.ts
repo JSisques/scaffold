@@ -1,10 +1,12 @@
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { Criteria, FilterFieldRegistry } from "@jsisques/ddd-kit/domain";
+import { RequirePermissions } from "@jsisques/nestjs-kit/auth";
 import { COMMAND_BUS, QUERY_BUS } from "@jsisques/nestjs-kit/cqrs";
 import { CriteriaArg } from "@jsisques/nestjs-kit/graphql";
 import { Inject } from "@nestjs/common";
 import { Args, Mutation, Query, Resolver } from "@nestjs/graphql";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NOTE_PERMISSIONS } from "@/contexts/notes/application/constants/note-permissions/note-permissions.constants";
 import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
 import { MAX_PAGE_SIZE } from "@/core/pagination/max-page-size.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
@@ -20,6 +22,7 @@ export class NoteResolver {
     @Inject(QUERY_BUS) private readonly queryBus: IQueryBus,
   ) {}
 
+  @RequirePermissions(NOTE_PERMISSIONS.write)
   @Mutation(() => NoteCreatedGraphqlResponseDto)
   createNote(
     @Args("input", { type: () => NoteCreateGraphqlRequestDto })
@@ -28,6 +31,7 @@ export class NoteResolver {
     return this.commandBus.dispatch(new NoteCreateCommand(input));
   }
 
+  @RequirePermissions(NOTE_PERMISSIONS.read)
   @Query(() => NotePageGraphqlResponseDto)
   notes(
     @CriteriaArg({

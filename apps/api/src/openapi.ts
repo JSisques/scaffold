@@ -25,6 +25,7 @@ async function writeDocument(): Promise<void> {
     new DocumentBuilder()
       .setTitle("API")
       .setVersion("1")
+      .addBearerAuth()
       .addGlobalResponse(problemResponse(429), problemResponse(500))
       .build(),
     { extraModels: [ProblemDetails] },

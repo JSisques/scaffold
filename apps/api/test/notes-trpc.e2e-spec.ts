@@ -9,11 +9,13 @@ import {
   splitLink,
   TRPCClientError,
 } from "@trpc/client";
+import { EventSource } from "eventsource";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AppRouter } from "../src/app-router.constants";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { NoteRouter } from "../src/contexts/notes/transport/trpc/routers/note/note.router";
+import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 const run = `trpc-${Date.now()}`;
@@ -26,13 +28,25 @@ describe("Notes over tRPC (e2e)", () => {
   beforeAll(async () => {
     app = await startApp();
     url = `${await app.getUrl()}/trpc`.replace("[::1]", "localhost");
+    const authorization = `Bearer ${await accessToken()}`;
     client = createTRPCClient<AppRouter>({
       links: [
         splitLink({
           condition: (operation) => operation.type === "subscription",
-          true: httpSubscriptionLink({ url }),
+          // The `EventSource` of browsers sends no headers.
+          true: httpSubscriptionLink({
+            url,
+            EventSource,
+            eventSourceOptions: {
+              fetch: (input, init) =>
+                fetch(input, {
+                  ...init,
+                  headers: { ...init.headers, authorization },
+                }),
+            },
+          }),
           // No `maxItems`, so a test can send a batch over the limit.
-          false: httpBatchLink({ url }),
+          false: httpBatchLink({ url, headers: { authorization } }),
         }),
       ],
     });
@@ -180,7 +194,9 @@ describe("Notes over tRPC (e2e)", () => {
       "[::1]",
       "localhost",
     );
-    const response = await fetch(`${address}/notes.created`);
+    const response = await fetch(`${address}/notes.created`, {
+      headers: { authorization: `Bearer ${await accessToken()}` },
+    });
     await vi.waitFor(() => expect(events.listenerCount("created")).toBe(1));
 
     // Apollo waits 10 seconds for the open responses when it stops first.

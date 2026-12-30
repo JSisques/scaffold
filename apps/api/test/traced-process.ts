@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import request from "supertest";
+import { accessToken } from "./fake-provider";
 
 export interface ISpan {
   service: string;
@@ -55,6 +56,8 @@ export async function startCollector() {
 
 /** A built app in its own process, as `pnpm start` runs it: the api by default. */
 export async function startProcess(env: Record<string, string>, app = API) {
+  // Before the process takes the environment: it has the issuer of the tests.
+  const token = await accessToken();
   const port = await freePort();
   const child: ChildProcess = spawn(process.execPath, [app.main], {
     env: {
@@ -79,7 +82,9 @@ export async function startProcess(env: Record<string, string>, app = API) {
   });
   await Promise.race([started, exited]);
   return {
-    http: request(`http://127.0.0.1:${port}`),
+    http: request
+      .agent(`http://127.0.0.1:${port}`)
+      .auth(token, { type: "bearer" }),
     output: () => output,
     stop: async () => {
       child.kill("SIGTERM");

@@ -13,7 +13,7 @@ import {
 } from "../src/contexts/note-reports/application/ports/note-report-queue/note-report-queue.port";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import { QueueUnavailableException } from "../src/core/queue/queue-unavailable.exception";
-import { startApp } from "./start-app";
+import { signedIn, startApp } from "./start-app";
 
 // `app.module.ts` reads it when it is imported.
 const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "30")));
@@ -37,7 +37,8 @@ describe("OpenAPI document (e2e)", () => {
   addFormats.default(ajv);
   let app: INestApplication;
   let document: OpenAPIObject;
-  const http = () => request(app.getHttpServer());
+  let user: Awaited<ReturnType<typeof signedIn>>;
+  const http = () => user;
 
   function expectDocumented(
     response: Response,
@@ -60,6 +61,7 @@ describe("OpenAPI document (e2e)", () => {
   beforeAll(async () => {
     document = (await SwaggerParser.dereference(file)) as OpenAPIObject;
     app = await startApp();
+    user = await signedIn(app);
   });
 
   afterAll(async () => {
@@ -164,6 +166,23 @@ describe("OpenAPI document (e2e)", () => {
     );
 
     await http().get(`/v1/notes?${query}`).expect(200);
+  });
+
+  it("describes the errors of who has no token or permission", async () => {
+    const anonymous = () => request(app.getHttpServer());
+    const reader = await signedIn(app, { scope: "" });
+
+    for (const [method, route] of [
+      ["get", "/v1/notes"],
+      ["post", "/v1/notes"],
+      ["post", "/v1/notes/reports"],
+    ] as const) {
+      expectDocumented(await anonymous()[method](route), method, route, 401);
+      expectDocumented(await reader[method](route), method, route, 403);
+      expect(document.paths[route]?.[method]?.security).toEqual([
+        { bearer: [] },
+      ]);
+    }
   });
 
   // Jobs
