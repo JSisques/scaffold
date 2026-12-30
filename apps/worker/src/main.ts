@@ -7,7 +7,6 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { APP_CONFIG_TOKEN } from "./core/config/app-config-token.constants";
 import type { IAppConfig } from "./core/config/load-config";
-import { QueueJobRunner } from "./core/queue/queue-job.runner";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
@@ -17,8 +16,6 @@ async function bootstrap(): Promise<void> {
   const { port } = app.get<IAppConfig>(APP_CONFIG_TOKEN);
   await app.listen(port);
   Logger.log(`Worker listening on ${port}`, "Bootstrap");
-  // After `listen`, so that the health checks answer while Redis is down.
-  await app.get(QueueJobRunner).start();
 }
 
 void bootstrap();

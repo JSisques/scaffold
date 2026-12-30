@@ -34,7 +34,10 @@ You need Git, Docker with the Compose plugin and an
    curl http://localhost:8080/api/health/ready   # through the web app
    ```
 
-`--wait` also waits for the worker, which has no published port.
+`--wait` also waits for the worker, which has no published port. After a stop of
+more than 5 minutes, the worker is ready once it
+[stores a heartbeat again](../../apps/worker/README.md#health), up to a minute
+later.
 
 If a migration fails, its app does not start. See why with
 `docker compose -f infra/compose/compose.yml logs migrate worker-migrate`.

@@ -2,10 +2,7 @@ import type { INestApplication, Provider } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module";
 
-/**
- * The real app listening on a free port. It takes no jobs until the test starts
- * its `QueueJobRunner`, as `main.ts` does.
- */
+/** The real app listening on a free port, which takes jobs as soon as it can. */
 export async function startApp(
   providers: Provider[] = [],
 ): Promise<INestApplication> {
@@ -14,6 +11,12 @@ export async function startApp(
     providers,
   }).compile();
   const app = moduleRef.createNestApplication();
-  await app.listen(0);
+  try {
+    await app.listen(0);
+  } catch (error) {
+    // A test that expects the failure would leave the app open.
+    await app.close();
+    throw error;
+  }
   return app;
 }

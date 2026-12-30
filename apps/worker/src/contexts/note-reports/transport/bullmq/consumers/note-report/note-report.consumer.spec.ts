@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ICommandBus } from "@jsisques/ddd-kit/application";
 import { NOTE_REPORT_JOB } from "@repo/contracts/note-report";
-import { UnrecoverableError } from "bullmq";
 import { NoteReportCreateCommand } from "@/contexts/note-reports/application/commands/note-report-create/note-report-create.command";
 import { NoteReportAlreadyExistsException } from "@/contexts/note-reports/domain/exceptions/note-report-already-exists/note-report-already-exists.exception";
 import { WORKER_NAME } from "@/core/worker/worker-name.constants";
@@ -41,14 +40,9 @@ describe("NoteReportConsumer", () => {
   });
 
   it.each([undefined, {}, { requestedAt: "yesterday" }, { requestedAt: 1 }])(
-    "fails for good, without a command, with the data %j",
-    async (data) => {
-      dispatch.mockClear();
-
-      await expect(consumer.run({ id, data })).rejects.toThrow(
-        UnrecoverableError,
-      );
-      expect(dispatch).not.toHaveBeenCalled();
+    "has a contract that rejects the data %j",
+    (data) => {
+      expect(NOTE_REPORT_JOB.data.safeParse(data).success).toBe(false);
     },
   );
 });

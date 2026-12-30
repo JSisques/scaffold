@@ -1,14 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import type { JobPublisher } from "@/core/queue/job-publisher";
+import { InMemoryJobPublisher } from "@jsisques/ddd-kit/infrastructure";
 import { NoteReportPublisher } from "./note-report.publisher";
 
 describe("NoteReportPublisher", () => {
   it("publishes the job of the contract with the data of the report", async () => {
     const id = "01890a5d-ac96-774b-bcce-b302099a8057";
-    const publish = vi.fn().mockResolvedValue(undefined);
-    const publisher = new NoteReportPublisher({
-      publish,
-    } as unknown as JobPublisher);
+    const jobs = new InMemoryJobPublisher();
+    const publish = vi.spyOn(jobs, "publish");
+    const publisher = new NoteReportPublisher(jobs);
 
     await publisher.enqueue({
       id,

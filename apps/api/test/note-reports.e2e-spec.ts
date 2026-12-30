@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   afterAll,
   beforeAll,
@@ -20,7 +21,6 @@ import { NOTE_REPORT_JOB } from "@repo/contracts/note-report";
 import { Queue } from "bullmq";
 import { Redis } from "ioredis";
 import request from "supertest";
-import { REDIS_CONNECTION_TOKEN } from "../src/core/queue/redis-connection-token.constants";
 import { redisProxy } from "./redis-proxy";
 import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
@@ -96,11 +96,10 @@ describe("Note reports (e2e)", () => {
   };
 
   beforeAll(async () => {
-    await queue.obliterate({ force: true });
     app = await startApp();
-    await vi.waitFor(() =>
-      expect(app.get<Redis>(REDIS_CONNECTION_TOKEN).status).toBe("ready"),
-    );
+    // Until the first connection opens, the api cannot enqueue.
+    await vi.waitFor(() => post(app).expect(202));
+    await queue.obliterate({ force: true });
   });
 
   afterAll(async () => {
@@ -185,7 +184,7 @@ describe("Note reports without Redis (e2e)", () => {
     const response = await post(app).timeout(5_000).expect(503);
     expect(response.body).toMatchObject({
       status: 503,
-      code: "QUEUE_UNAVAILABLE",
+      code: "JOB_NOT_PUBLISHED",
     });
     expect(JSON.stringify(response.body)).not.toContain("redis://");
     return performance.now() - startedAt;
@@ -268,12 +267,15 @@ describe("Note reports without Redis (e2e)", () => {
     process.env["REDIS_URL"] = proxy.url;
     const app = await startApp();
     process.env["REDIS_URL"] = url;
-    const connection = app.get<Redis>(REDIS_CONNECTION_TOKEN);
+    await vi.waitFor(() => expect(proxy.connections()).toBeGreaterThan(1));
 
     await app.close();
+    const connections = proxy.connections();
 
-    await vi.waitFor(() => expect(connection.status).toBe("end"));
-  });
+    // An open one would try again within 2 seconds.
+    await sleep(2_500);
+    expect(proxy.connections()).toBe(connections);
+  }, 10_000);
 
   it("does not start without REDIS_URL", async () => {
     process.env["REDIS_URL"] = "";

@@ -1,6 +1,7 @@
 // Checks `openapi.json` against the real answers. Needs the migrations applied.
 import path from "node:path";
 import SwaggerParser from "@apidevtools/swagger-parser";
+import { JobNotPublishedException } from "@jsisques/ddd-kit/application";
 import type { INestApplication } from "@nestjs/common";
 import type { OpenAPIObject } from "@nestjs/swagger";
 import { Ajv } from "ajv";
@@ -12,7 +13,6 @@ import {
   NOTE_REPORT_QUEUE_PORT_TOKEN,
 } from "../src/contexts/note-reports/application/ports/note-report-queue/note-report-queue.port";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
-import { QueueUnavailableException } from "../src/core/queue/queue-unavailable.exception";
 import { REDIRECT_URI, testProvider } from "./fake-provider";
 import { signedIn, startApp } from "./start-app";
 
@@ -238,7 +238,7 @@ describe("OpenAPI document (e2e)", () => {
 
     enqueue.mockResolvedValueOnce();
     expectDocumented(await report(), "post", "/v1/notes/reports", 202);
-    enqueue.mockRejectedValueOnce(new QueueUnavailableException());
+    enqueue.mockRejectedValueOnce(new JobNotPublishedException("note-report"));
     expectDocumented(await report(), "post", "/v1/notes/reports", 503);
   });
 

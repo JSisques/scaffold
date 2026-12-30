@@ -13,7 +13,7 @@ Users sign in at an external OpenID Connect provider: see
 
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
 NestJS: request context, JSON logs, buses, problem details, health checks,
-persistence, messaging, MCP, GraphQL and tRPC. The app only configures those
+persistence, messaging, jobs, MCP, GraphQL and tRPC. The app only configures those
 modules, in `src/app.module.ts`.
 
 ## Quick start
@@ -667,18 +667,20 @@ curl -X POST -H "authorization: Bearer $TOKEN" http://localhost:3000/v1/notes/re
   also if it is stopped now, and stores it in `note_report` with that id. The api
   has no endpoint to read it.
 - **503:** the api could not confirm that the job is in the queue: Redis is down,
-  or did not answer in 2 seconds. It answers without waiting for Redis to be back.
-  If Redis stopped answering in the middle, the job may still run later.
+  or did not answer in 2 seconds. The `code` is `JOB_NOT_PUBLISHED`. It answers
+  without waiting for Redis to be back. If Redis stopped answering in the middle,
+  the job may still run later.
 
-The queue, the name of the job and the schema of its data are in
-[`@repo/contracts`](../../packages/contracts/), which both apps import. A command
-asks for the job through a port of `application/`, and its adapter, in
-`infrastructure/messaging/bullmq/`, only turns it into the data of the contract.
-`JobPublisher` of `src/core/queue/` enqueues it, with 3 attempts, and is what
-answers 503. To add another job, follow
-`src/contexts/note-reports/` (import `QueueModule` in your module, and map
-`QueueUnavailableException` to 503) and, in the worker,
-[its consumer](../worker/README.md#add-a-job-that-something-else-enqueues).
+The jobs run on the
+[jobs module of nestjs-kit](https://github.com/JSisques/nestjs-kit#jobs), set in
+`JobsModule.forRootAsync` in `app.module.ts`. The queue, the name of the job and
+the schema of its data are in [`@repo/contracts`](../../packages/contracts/),
+which both apps import. A command asks for the job through a port of
+`application/`, and its adapter, in `infrastructure/messaging/bullmq/`, only turns
+it into the data of the contract and publishes it with `JOB_PUBLISHER`, with 3
+attempts. To add another job, follow `src/contexts/note-reports/` and, in the
+worker, [its consumer](../worker/README.md#add-a-job-that-something-else-enqueues).
+In unit tests, use the `InMemoryJobPublisher` of `@jsisques/ddd-kit/infrastructure`.
 
 ### A job or an integration event
 
@@ -975,8 +977,9 @@ delete then [what both share](#what-the-messages-and-the-jobs-share).
    - `test/messaging.e2e-spec.ts`
    - `dist/`
 3. In `src/app.module.ts`, delete the `Messaging` lines: the imports of
-   `MessagingModule`, `ActivityModule` and `resolveRedisUrl`, `redisUrl`,
-   `MessagingModule.forRoot` and `ActivityModule` in `imports`.
+   `MessagingModule` and `ActivityModule`, `redisUrl`,
+   `MessagingModule.forRoot` and `ActivityModule` in `imports`. The jobs use
+   `resolveRedisUrl` too: keep its import while you have them.
 4. Take the entities out of MikroORM: in `src/core/database/database.module.ts`,
    delete the `MESSAGING_ENTITIES` import and the `entities` line. In
    `src/core/database/mikro-orm.config.ts`, delete its import and
@@ -1001,16 +1004,17 @@ delete then [what both share](#what-the-messages-and-the-jobs-share).
 The integration events also need Redis. If you remove them too, delete then
 [what both share](#what-the-messages-and-the-jobs-share).
 
-1. In the api, delete `src/contexts/note-reports/`, `src/core/queue/` and the
+1. In the api, delete `src/contexts/note-reports/` and the
    `test/note-reports*.e2e-spec.ts` files. In `test/openapi.e2e-spec.ts` and
    `test/authentication.e2e-spec.ts`, delete the cases of the report and the
    imports that only they use, and
    [write the document again](#openapi-document).
-2. Delete the lines under `// Jobs` in `src/app.module.ts` and `turbo.json` (what
-   waits for `^build`).
+2. In `src/app.module.ts`, delete `JobsModule.forRootAsync` and
+   `NoteReportsModule`, with their imports. In `turbo.json`, delete the lines
+   under `// Jobs` (what waits for `^build`).
 3. Remove `@repo/contracts` from `package.json`.
 4. In the worker, delete `src/contexts/note-reports/`,
-   `src/core/queue/parse-job-data*`, `test/note-reports.e2e-spec.ts`,
+   `test/note-reports.e2e-spec.ts`,
    `test/traces.e2e-spec.ts` (it runs that job), the
    `NoteReportsModule` lines of `app.module.ts` and `@repo/contracts` of
    `package.json`.
@@ -1026,12 +1030,14 @@ The integration events also need Redis. If you remove them too, delete then
 Delete it only when you have removed both. It leaves the api without Redis and
 BullMQ:
 
-- `src/core/config/redis-url.ts` and its spec, and `test/redis-proxy.ts`.
+- `src/core/config/redis-url.ts` and its spec, its import in `src/app.module.ts`,
+  and `test/redis-proxy.ts`.
 - The lines under `// Jobs and messaging` in `eslint.config.mjs`, `turbo.json` and
   `test/setup-env.ts`.
 - `REDIS_URL` of `api`, under `# Jobs and messaging`, in
   `infra/compose/compose.yml`. The `redis` service stays for the worker.
-- `REDIS_URL` in the `openapi` script of `package.json`.
+- `REDIS_URL` in the `openapi` script of `package.json`, with the comment about it
+  in `src/openapi.ts`, and in `.env.example`.
 - `bullmq` and `ioredis` in `package.json`. Keep `ioredis` if you share the
   [rate limit](#with-several-replicas) counts.
 

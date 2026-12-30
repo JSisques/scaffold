@@ -6,7 +6,7 @@ export const NOTE_REPORT_JOB = {
   prefix: "worker",
   queue: "note-report",
   name: "note-report",
-  schema: z.object({ requestedAt: z.iso.datetime() }),
+  data: z.object({ requestedAt: z.iso.datetime() }),
 } as const;
 
-export type NoteReportJobData = z.infer<typeof NOTE_REPORT_JOB.schema>;
+export type NoteReportJobData = z.infer<typeof NOTE_REPORT_JOB.data>;

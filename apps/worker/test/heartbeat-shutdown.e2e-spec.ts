@@ -3,7 +3,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { MikroORM } from "@mikro-orm/postgresql";
 import { describe, expect, it, vi } from "vitest";
 import { mikroOrmOptions } from "../src/core/database/mikro-orm.options";
-import { jobUuid } from "../src/core/queue/job-uuid";
 import { freePort, readiness, runApp } from "./child-app";
 import { openQueue } from "./queue";
 import { redisProxy } from "./redis-proxy";
@@ -37,9 +36,11 @@ describe("SIGTERM with a running job (e2e)", () => {
         },
         { timeout: 10_000 },
       );
-      const id = jobUuid(QUEUE, job.id!);
       const connection = orm.em.getConnection();
-      await connection.execute("delete from heartbeat where id = ?", [id]);
+      // The same minute of an earlier run of the tests has the same id.
+      await connection.execute(
+        "delete from heartbeat where recorded_at > now() - interval '2 minutes'",
+      );
 
       // The job waits for the table until the lock is released.
       await connection.transactional(async (transaction) => {
@@ -67,6 +68,11 @@ describe("SIGTERM with a running job (e2e)", () => {
       });
 
       await expect(app.exit).resolves.toBe(0);
+      const completed = app
+        .output()
+        .split("\n")
+        .find((line) => line.includes("Job completed"))!;
+      const { id } = JSON.parse(completed) as { id: string };
       await expect(
         connection.execute("select id from heartbeat where id = ?", [id]),
       ).resolves.toHaveLength(1);

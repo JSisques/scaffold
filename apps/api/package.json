@@ -24,8 +24,8 @@
   "dependencies": {
     "@apollo/server": "5.5.5",
     "@as-integrations/express5": "1.1.2",
-    "@jsisques/ddd-kit": "0.8.0",
-    "@jsisques/nestjs-kit": "0.4.1",
+    "@jsisques/ddd-kit": "0.9.0",
+    "@jsisques/nestjs-kit": "0.6.0",
     "@mikro-orm/core": "7.2.16",
     "@mikro-orm/migrations": "7.2.16",
     "@mikro-orm/nestjs": "7.1.0",
