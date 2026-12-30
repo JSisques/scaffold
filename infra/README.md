@@ -22,7 +22,8 @@ The local development services are not here: PostgreSQL is in
   any order. The apps never change the schema themselves.
 - Time for the worker to finish its running jobs after SIGTERM.
 - `GET /health/live` as the liveness check and `GET /health/ready` as the
-  readiness check.
+  readiness check. After a long stop the worker can take
+  [a minute to be ready](../apps/worker/README.md#health).
 - The web app on one domain with the API, which it calls through `/api`. Its image
   sends that path to `api:3000`.
 - The address of the proxies in front of the API, as

@@ -2,8 +2,10 @@
 
 A [NestJS](https://nestjs.com/) app that runs tasks outside a request: on a
 schedule, or when something puts a job in its queues. It has the DDD/CQRS base
-of [`@repo/api`](../api/README.md), with [BullMQ](https://docs.bullmq.io/) on
-Redis for the queues and PostgreSQL for the data.
+of [`@repo/api`](../api/README.md), with PostgreSQL for the data and the
+[jobs module of nestjs-kit](https://github.com/JSisques/nestjs-kit#jobs), over
+[BullMQ](https://docs.bullmq.io/) on Redis, for the queues. The app only
+configures the module, in `src/app.module.ts`.
 
 ```text
 Schedule -> BullMQ queue -> job -> command -> PostgreSQL
@@ -79,6 +81,10 @@ services. It always uses the Redis database 15, so that it does not take the job
   the middle. Every run gets the same `id`, a UUID, so use it as the id of the row
   you write. An assert service of the command rejects an id that exists, and the job
   takes that exception as done, as `heartbeat` does.
+- **The ids of the scheduled runs changed** with the move to the jobs module of
+  nestjs-kit. A scheduled run that was stored before the update and is delivered
+  again after it gets another `id`, so it writes a second row. A job whose own id
+  is a UUID, as the ones of `note-reports`, keeps the same `id`.
 - **A job that fails is retried** up to 3 times in total, waiting 1 second and
   then 2. After that it stays in the failed jobs of its queue. Redis keeps the last
   100 finished jobs and 1000 failed ones of each queue.
@@ -90,12 +96,36 @@ services. It always uses the Redis database 15, so that it does not take the job
 A task that keeps the CPU busy for more than 30 seconds without an `await` does not
 renew its lock, and another replica starts it again: split it.
 
-Each run writes a log with the name and id of the job, the attempt, the outcome
-and the duration. Its `id` is the `correlationId` of everything that it logs.
+Each run logs `Job completed` or `Job failed` with the queue, the id of the job,
+the attempt and the duration. Its `id` is the `correlationId` of everything that it
+logs. A connection that fails logs `Redis error`.
 
-`GET /health/live` answers 200 while the process runs, and `GET /health/ready`
-503 when PostgreSQL or Redis does not answer. The port is only for that: do not
-publish it.
+## Health
+
+`GET /health/live` answers 200 while the process runs. `GET /health/ready` answers
+503 when one of these is unhealthy. The port is only for that: do not publish it.
+
+- `database`: PostgreSQL does not answer.
+- `jobs`: Redis does not answer.
+- `schedules`: a schedule with `maxSilenceMs` has not finished well for longer
+  than that, or Redis does not answer.
+
+`maxSilenceMs` is an option of the `schedule` of `@QueueJob`. `heartbeat` has 5
+minutes, so the worker is not ready when its row stops being stored:
+
+```ts
+@QueueJob({
+  queue: "heartbeat-record",
+  schedule: { pattern: "* * * * *", maxSilenceMs: 5 * 60 * 1_000 },
+})
+```
+
+Make it longer than the interval plus what a run takes. The date of the last good
+run is in Redis, so a restart does not lose it: after a stop longer than
+`maxSilenceMs`, the worker is not ready until the next run, up to a minute for
+`heartbeat`. `infra/compose` waits for it. A task that fails then takes the
+instance out of service and can stop a deployment: leave the option out of a
+schedule for which that is worse than the silence.
 
 ## Traces
 
@@ -132,10 +162,10 @@ traced: for the second ones, add their instrumentation in
    ```ts
    @QueueJob({ queue: "report-build", schedule: { pattern: "0 * * * *" } })
    @Injectable()
-   export class ReportBuildJob implements IQueueJob {
+   export class ReportBuildJob implements IJobHandler {
      constructor(@Inject(COMMAND_BUS) private readonly commands: ICommandBus) {}
 
-     async run({ id }: IQueueJobRun): Promise<void> {
+     async run({ id }: IJobRun): Promise<void> {
        await this.commands.dispatch(new ReportBuildCommand({ id }));
      }
    }
@@ -143,7 +173,9 @@ traced: for the second ones, add their instrumentation in
 
    The pattern is a cron one, with an optional first field for the seconds, in
    the time zone of the process or in `tz`. The job holds no logic: it only
-   dispatches a command.
+   dispatches a command. `QueueJob` comes from `@jsisques/nestjs-kit/jobs`, and
+   `IJobHandler` and `IJobRun` from `@jsisques/ddd-kit/application`. To watch that
+   it keeps running, add [`maxSilenceMs`](#health).
 
 3. Add it to the providers of the module of the context, and the module to
    `app.module.ts`.
@@ -154,6 +186,8 @@ old queue too, or it leaves a job that nobody takes:
 ```sh
 docker compose -f apps/worker/docker-compose.yml exec redis \
   sh -c 'redis-cli --scan --pattern "worker:report-build:*" | xargs redis-cli del'
+docker compose -f apps/worker/docker-compose.yml exec redis \
+  redis-cli hdel worker:schedules report-build:since report-build:finished
 ```
 
 PostgreSQL cancels a statement that runs for over 30 seconds. If a task needs more,
@@ -165,16 +199,18 @@ It is the same class, without `schedule`, in
 `transport/bullmq/consumers/<task>/<task>.consumer.ts`. The example is
 `note-report.consumer.ts`, whose job [the api asks for](../api/README.md#jobs).
 
-1. Declare the prefix, the queue, the name and the schema of the data in
-   [`@repo/contracts`](../../packages/contracts/), as `note-report.contract.ts`
+1. Declare the prefix, the queue, the name and the schema of the data, in `data`,
+   in [`@repo/contracts`](../../packages/contracts/), as `note-report.contract.ts`
    does, with its line in the `exports` of the package. The prefix is the name of
    the worker.
-2. The data comes from outside the app: check it with `parseJobData` before you
-   dispatch the command. Data that does not match fails the job without retries.
+2. The data comes from outside the app: give the schema to `@QueueJob`, as
+   `schema`, and `run` gets its output. Data that does not match fails the job
+   without retries, and the failed job names the fields.
 
-Whoever enqueues it uses a BullMQ `Queue` with that name and prefix, and chooses
-`attempts` and `backoff` there. If the id of the job is a UUID, the run gets that
-same `id`.
+Whoever enqueues it publishes the contract with `JOB_PUBLISHER`, as
+[the api does](../api/README.md#jobs), or uses a BullMQ `Queue` with that name and
+prefix, and chooses `attempts` and `backoff` there. If the id of the job is a
+UUID, the run gets that same `id`.
 
 ## Read data of the api
 
@@ -211,8 +247,7 @@ can run in any order.
 ```text
 src/
   main.ts, app.module.ts
-  core/         config, clock, database, tracing, the queues and the name of
-                the worker
+  core/         config, clock, database, tracing and the name of the worker
   contexts/
     heartbeat/  the example of a scheduled task
       domain/          aggregate and its builder, value object, repository port
@@ -245,7 +280,9 @@ docker build -f apps/worker/Dockerfile --target worker -t scaffold-worker .
 ## Remove the example
 
 1. Delete `src/contexts/heartbeat/` and the `test/heartbeat*.e2e-spec.ts` files.
-2. Remove the `HeartbeatModule` lines from `app.module.ts`.
+2. Remove the `HeartbeatModule` lines from `app.module.ts`. In
+   `test/app.e2e-spec.ts`, delete the `schedules` indicator: without a
+   `maxSilenceMs` there is none.
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and leave
    `"tables": []` in the snapshot. Do not delete the snapshot: without it, MikroORM
    compares with the database, and the next migration would drop the tables of the

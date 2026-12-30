@@ -4,15 +4,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import {
   currentHandledMessage,
+  type IJobHandler,
+  type IJobRun,
   type ILogger,
 } from "@jsisques/ddd-kit/application";
+import { type IQueueJobOptions, QueueJob } from "@jsisques/nestjs-kit/jobs";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
-import type { IQueueJob, IQueueJobRun } from "../src/core/queue/queue-job";
-import {
-  type IQueueJobOptions,
-  QueueJob,
-} from "../src/core/queue/queue-job.decorator";
-import { QueueJobRunner } from "../src/core/queue/queue-job.runner";
 import { openQueue } from "./queue";
 import { startApp } from "./start-app";
 
@@ -20,20 +17,19 @@ const EVERY_SECOND = "* * * * * *";
 
 function testJob(
   options: Omit<IQueueJobOptions, "queue">,
-  run: (job: IQueueJobRun) => Promise<void>,
+  run: (job: IJobRun) => Promise<void>,
 ) {
   const queue = `test-${randomUUID()}`;
   @QueueJob({ ...options, queue })
-  class TestJob implements IQueueJob {
+  class TestJob implements IJobHandler {
     run = run;
   }
   return { queue, provider: TestJob };
 }
 
 /** Two replicas of the app with the same job. */
-async function startReplicas(provider: new () => IQueueJob) {
+async function startReplicas(provider: new () => IJobHandler) {
   const apps = await Promise.all([startApp([provider]), startApp([provider])]);
-  await Promise.all(apps.map((app) => app.get(QueueJobRunner).start()));
   return () => Promise.all(apps.map((app) => app.close()));
 }
 
@@ -97,7 +93,6 @@ describe("Queue jobs (e2e)", () => {
     const { queue, remove } = openQueue(job.queue);
     const app = await startApp([job.provider]);
     const log = vi.spyOn(app.get<ILogger>(LOGGER), "log");
-    await app.get(QueueJobRunner).start();
     const jobId = randomUUID();
 
     await queue.add(job.queue, {}, { jobId, attempts: 2 });
@@ -114,11 +109,11 @@ describe("Queue jobs (e2e)", () => {
     ]);
     for (const attempt of [1, 2]) {
       expect(log).toHaveBeenCalledWith("error", "Job failed", {
-        job: job.queue,
+        queue: job.queue,
         id: jobId,
         attempt,
         durationMs: expect.any(Number),
-        error: "boom",
+        error: expect.objectContaining({ message: "boom" }),
       });
     }
     await app.close();
@@ -126,14 +121,13 @@ describe("Queue jobs (e2e)", () => {
   });
 
   it("gives the data to the job and logs that it completed", async () => {
-    const runs: IQueueJobRun[] = [];
+    const runs: IJobRun[] = [];
     const job = testJob({}, async (run) => {
       runs.push(run);
     });
     const { queue, remove } = openQueue(job.queue);
     const app = await startApp([job.provider]);
     const log = vi.spyOn(app.get<ILogger>(LOGGER), "log");
-    await app.get(QueueJobRunner).start();
     const jobId = randomUUID();
 
     await queue.add(job.queue, { note: 1 }, { jobId });
@@ -143,7 +137,7 @@ describe("Queue jobs (e2e)", () => {
 
     expect(runs).toEqual([{ id: jobId, data: { note: 1 } }]);
     expect(log).toHaveBeenCalledWith("info", "Job completed", {
-      job: job.queue,
+      queue: job.queue,
       id: jobId,
       attempt: 1,
       durationMs: expect.any(Number),
@@ -155,15 +149,12 @@ describe("Queue jobs (e2e)", () => {
   it("refuses two jobs of the same queue", async () => {
     const first = testJob({}, async () => undefined);
     @QueueJob({ queue: first.queue })
-    class SecondJob implements IQueueJob {
+    class SecondJob implements IJobHandler {
       async run() {}
     }
-    const app = await startApp([first.provider, SecondJob]);
-
-    await expect(app.get(QueueJobRunner).start()).rejects.toThrow(
+    await expect(startApp([first.provider, SecondJob])).rejects.toThrow(
       `Two jobs for the queue "${first.queue}"`,
     );
-    await app.close();
   });
 
   it("rejects a pattern that is not valid", async () => {
@@ -172,10 +163,8 @@ describe("Queue jobs (e2e)", () => {
       async () => undefined,
     );
     const { remove } = openQueue(job.queue);
-    const app = await startApp([job.provider]);
 
-    await expect(app.get(QueueJobRunner).start()).rejects.toThrow();
-    await app.close();
+    await expect(startApp([job.provider])).rejects.toThrow();
     await remove();
   });
 });

@@ -10,6 +10,7 @@ export function openQueue(name: string) {
   const queue = new Queue(name, { connection, prefix: WORKER_NAME });
   return {
     queue,
+    connection,
     /** Removes what the test left in Redis. */
     async remove() {
       await queue.obliterate({ force: true });

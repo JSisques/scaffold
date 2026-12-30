@@ -1,16 +1,17 @@
 // Needs PostgreSQL with the migrations applied, and Redis.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { ILogger } from "@jsisques/ddd-kit/application";
+import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { MikroORM } from "@mikro-orm/core";
 import type { INestApplication } from "@nestjs/common";
-import { jobUuid } from "../src/core/queue/job-uuid";
-import { QueueJobRunner } from "../src/core/queue/queue-job.runner";
+import { WORKER_NAME } from "../src/core/worker/worker-name.constants";
 import { openQueue } from "./queue";
 import { startApp } from "./start-app";
 
 const QUEUE = "heartbeat-record";
 
 describe("Heartbeat (e2e)", () => {
-  const { queue, remove } = openQueue(QUEUE);
+  const { queue, connection, remove } = openQueue(QUEUE);
   let app: INestApplication;
 
   const rowsOf = (id: string) =>
@@ -19,10 +20,14 @@ describe("Heartbeat (e2e)", () => {
       .em.getConnection()
       .execute("select id from heartbeat where id = ?", [id]);
 
+  const ready = async () => {
+    const response = await fetch(`${await app.getUrl()}/health/ready`);
+    return { status: response.status, body: await response.json() };
+  };
+
   beforeAll(async () => {
     await queue.obliterate({ force: true });
     app = await startApp();
-    await app.get(QueueJobRunner).start();
   });
 
   afterAll(async () => {
@@ -31,11 +36,8 @@ describe("Heartbeat (e2e)", () => {
   });
 
   it("schedules one run at a time, every minute", async () => {
-    await expect(queue.getJobSchedulers()).resolves.toMatchObject([
-      { key: QUEUE, pattern: "* * * * *" },
-    ]);
-    await expect(queue.getGlobalConcurrency()).resolves.toBe(1);
-    // At the minute, the set can be empty for an instant.
+    // At the minute, the set can be empty for an instant. The app schedules it
+    // in the background.
     await vi.waitFor(async () =>
       expect(await queue.getDelayed()).toMatchObject([
         {
@@ -43,21 +45,32 @@ describe("Heartbeat (e2e)", () => {
         },
       ]),
     );
+    await expect(queue.getJobSchedulers()).resolves.toMatchObject([
+      { key: QUEUE, pattern: "* * * * *" },
+    ]);
+    await expect(queue.getGlobalConcurrency()).resolves.toBe(1);
   });
 
   it("stores one row for a run, also when it is delivered twice", async () => {
+    const log = vi.spyOn(app.get<ILogger>(LOGGER), "log");
     const [job] = await queue.getDelayed();
-    const id = jobUuid(QUEUE, job!.id!);
     // The same minute of an earlier run of the tests has the same id.
     await app
       .get(MikroORM)
       .em.getConnection()
-      .execute("delete from heartbeat where id = ?", [id]);
+      .execute(
+        "delete from heartbeat where recorded_at > now() - interval '2 minutes'",
+      );
 
     await job!.promote();
     await vi.waitFor(async () =>
       expect(await job!.getState()).toBe("completed"),
     );
+    const [, , fields] = log.mock.calls.find(
+      ([, message]) => message === "Job completed",
+    )!;
+    const { id } = fields as { id: string };
+    log.mockRestore();
     await expect(rowsOf(id)).resolves.toHaveLength(1);
 
     await job!.retry("completed");
@@ -68,5 +81,33 @@ describe("Heartbeat (e2e)", () => {
       expect(await job!.getState()).toBe("completed"),
     );
     await expect(rowsOf(id)).resolves.toHaveLength(1);
+  });
+
+  it("is not ready when the heartbeat stops being stored, until a good run", async () => {
+    const old = Date.now() - 6 * 60 * 1_000;
+    // Again if a run of the minute ends in between.
+    await vi.waitFor(async () => {
+      await connection.hset(`${WORKER_NAME}:schedules`, {
+        [`${QUEUE}:since`]: old,
+        [`${QUEUE}:finished`]: old,
+      });
+      expect(await ready()).toMatchObject({
+        status: 503,
+        body: { indicators: { schedules: { status: "unhealthy" } } },
+      });
+    });
+
+    await vi.waitFor(async () =>
+      expect(await queue.getDelayed()).toHaveLength(1),
+    );
+    const [job] = await queue.getDelayed();
+    await job!.promote();
+
+    await vi.waitFor(async () =>
+      expect(await ready()).toMatchObject({
+        status: 200,
+        body: { indicators: { schedules: { status: "healthy" } } },
+      }),
+    );
   });
 });

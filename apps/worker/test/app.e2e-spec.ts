@@ -32,7 +32,11 @@ describe("App (e2e)", () => {
         status: 200,
         body: {
           status: "healthy",
-          indicators: { database: healthy, redis: healthy },
+          indicators: {
+            database: healthy,
+            jobs: healthy,
+            schedules: healthy,
+          },
         },
       }),
     );
@@ -41,7 +45,7 @@ describe("App (e2e)", () => {
 
 describe.each([
   ["DATABASE_URL", "postgres://none:none@localhost:1/none", "database"],
-  ["REDIS_URL", "redis://localhost:1", "redis"],
+  ["REDIS_URL", "redis://localhost:1", "jobs"],
 ])("App with a %s that does not answer (e2e)", (name, down, indicator) => {
   const url = process.env[name];
   let app: INestApplication;
@@ -71,7 +75,8 @@ describe.each([
           status: "unhealthy",
           indicators: {
             database: indicator === "database" ? unhealthy : healthy,
-            redis: indicator === "redis" ? unhealthy : healthy,
+            jobs: indicator === "jobs" ? unhealthy : healthy,
+            schedules: indicator === "jobs" ? unhealthy : healthy,
           },
         },
       }),

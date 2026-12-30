@@ -4,6 +4,7 @@ import { CqrsModule } from "@jsisques/nestjs-kit/cqrs";
 import { GraphqlModule } from "@jsisques/nestjs-kit/graphql";
 import { HealthModule } from "@jsisques/nestjs-kit/health";
 import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
+import { JobsModule } from "@jsisques/nestjs-kit/jobs";
 import { LoggingModule } from "@jsisques/nestjs-kit/logging";
 import { McpModule } from "@jsisques/nestjs-kit/mcp";
 import { MetricsModule } from "@jsisques/nestjs-kit/metrics";
@@ -88,9 +89,19 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
         maxSubscriptions: 5,
       }),
     ),
+    // Jobs
+    JobsModule.forRootAsync({
+      useFactory: () => ({
+        backend: {
+          type: "redis",
+          url: resolveRedisUrl(process.env["REDIS_URL"]),
+        },
+        prefix: "api",
+      }),
+    }),
     // Messaging
     MessagingModule.forRoot({
-      connection: { url: redisUrl },
+      backend: { type: "redis", url: redisUrl },
       // One queue for each application that listens: this one is `api`.
       relay: { queues: ["api"] },
       consumer: { queue: "api" },

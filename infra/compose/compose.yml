@@ -163,6 +163,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+      # After a long stop it is not ready until the next heartbeat, up to a
+      # minute later.
+      start_period: 1m
 
 networks:
   # Between `web` and the API, with a fixed range so that `web` has a fixed

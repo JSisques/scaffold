@@ -17,7 +17,9 @@ export async function redisProxy(state: "up" | "down" | "silent") {
     socket.on("close", () => sockets.delete(socket));
     return socket;
   };
+  let connections = 0;
   const server = createServer((client) => {
+    connections += 1;
     track(client);
     if (state === "down") return client.destroy();
     if (state === "silent") return;
@@ -36,6 +38,8 @@ export async function redisProxy(state: "up" | "down" | "silent") {
 
   return {
     url: url.href,
+    /** The connections that the clients have opened, also the refused ones. */
+    connections: () => connections,
     up() {
       state = "up";
       // The client connects again, now with an answer.

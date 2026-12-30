@@ -15,8 +15,8 @@
     "db:migration:create": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:create --path src/core/database/migrations"
   },
   "dependencies": {
-    "@jsisques/ddd-kit": "0.8.0",
-    "@jsisques/nestjs-kit": "0.4.1",
+    "@jsisques/ddd-kit": "0.9.0",
+    "@jsisques/nestjs-kit": "0.6.0",
     "@mikro-orm/core": "7.2.16",
     "@mikro-orm/migrations": "7.2.16",
     "@mikro-orm/nestjs": "7.1.0",
