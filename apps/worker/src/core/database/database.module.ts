@@ -4,7 +4,6 @@ import { PostgreSqlDriver } from "@mikro-orm/postgresql";
 import { Module } from "@nestjs/common";
 import { APP_CONFIG_TOKEN } from "@/core/config/app-config-token.constants";
 import type { IAppConfig } from "@/core/config/load-config";
-import { DatabaseHealthIndicator } from "./database.health-indicator";
 import { mikroOrmOptions } from "./mikro-orm.options";
 
 /**
@@ -31,9 +30,7 @@ import { mikroOrmOptions } from "./mikro-orm.options";
         },
       }),
     }),
-    MikroOrmPersistenceModule.forRoot(),
+    MikroOrmPersistenceModule.forRoot({ health: true }),
   ],
-  providers: [DatabaseHealthIndicator],
-  exports: [DatabaseHealthIndicator],
 })
 export class DatabaseModule {}
