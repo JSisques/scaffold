@@ -29,6 +29,7 @@ describe("NoteCreateHandler", () => {
         savedEvents.push(...note.peekDomainEvents());
       },
       findById: async () => null,
+      delete: async () => undefined,
     },
     new NoteBuilderFactory(),
     new FixedClock(now),
