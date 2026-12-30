@@ -1,0 +1,24 @@
+# Runs the images that each release publishes, instead of building them. Goes on
+# top of compose.yml. See README.md in this folder.
+#
+# CI publishes the images of this file, so a new image only has to be added here.
+services:
+  migrate:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set it in .env}-migrate:${IMAGE_VERSION:?set it in .env}
+
+  api:
+    build: !reset null
+    image: ${IMAGE_PREFIX}-api:${IMAGE_VERSION}
+
+  web:
+    build: !reset null
+    image: ${IMAGE_PREFIX}-web:${IMAGE_VERSION}
+
+  worker-migrate:
+    build: !reset null
+    image: ${IMAGE_PREFIX}-worker-migrate:${IMAGE_VERSION}
+
+  worker:
+    build: !reset null
+    image: ${IMAGE_PREFIX}-worker:${IMAGE_VERSION}

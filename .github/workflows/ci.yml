@@ -97,3 +97,21 @@ jobs:
         with:
           name: playwright-traces
           path: apps/e2e/test-results
+
+  # It publishes nothing: publish-images.yml does, in each release.
+  images:
+    name: images (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the images, start them and check that they are ready
+        run: .github/scripts/check-images.sh

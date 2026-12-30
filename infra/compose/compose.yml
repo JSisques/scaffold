@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: scaffold
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in infra/compose/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       POSTGRES_DB: scaffold
     volumes:
       - postgres-data:/var/lib/postgresql
@@ -76,11 +76,11 @@ services:
       # Jobs and messaging. No `depends_on`: the API starts and runs without Redis.
       REDIS_URL: redis://redis:6379
       # The OpenID Connect provider. See README.md.
-      AUTH_ISSUER: ${AUTH_ISSUER:?set it in infra/compose/.env}
-      AUTH_AUDIENCE: ${AUTH_AUDIENCE:?set it in infra/compose/.env}
-      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set it in infra/compose/.env}
-      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set it in infra/compose/.env}
-      AUTH_REDIRECT_URI: ${AUTH_REDIRECT_URI:?set it in infra/compose/.env}
+      AUTH_ISSUER: ${AUTH_ISSUER:?set it in .env}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:?set it in .env}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set it in .env}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set it in .env}
+      AUTH_REDIRECT_URI: ${AUTH_REDIRECT_URI:?set it in .env}
       # Empty uses the defaults of the API.
       AUTH_SCOPE: ${AUTH_SCOPE:-}
       AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
