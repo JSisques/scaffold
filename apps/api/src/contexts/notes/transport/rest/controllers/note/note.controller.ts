@@ -26,7 +26,7 @@ export class NoteController {
 
   @Post()
   @ApiCreatedResponse({ type: NoteCreatedRestResponseDto })
-  @ApiProblems(400, 413)
+  @ApiProblems(400, 413, 415)
   async create(
     @Body({ schema: noteCreateRestRequestSchema })
     body: z.infer<typeof noteCreateRestRequestSchema>,

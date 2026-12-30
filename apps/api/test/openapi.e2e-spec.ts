@@ -81,13 +81,30 @@ describe("OpenAPI document (e2e)", () => {
       201,
     );
     expectDocumented(await create({ title: "" }), "post", "/v1/notes", 400);
-    expectDocumented(
-      await create({ title: "a".repeat(200_000), content: "" }),
-      "post",
-      "/v1/notes",
-      413,
-    );
   });
+
+  // The api reads the body before it knows the endpoint.
+  it.each(["/v1/notes", "/v1/notes/reports"])(
+    "describes the errors of a body that %s cannot read",
+    async (route) => {
+      const send = (body: string, type = "application/json") =>
+        http().post(route).set("content-type", type).send(body);
+
+      expectDocumented(await send("{"), "post", route, 400);
+      expectDocumented(
+        await send(JSON.stringify({ title: "a".repeat(200_000) })),
+        "post",
+        route,
+        413,
+      );
+      expectDocumented(
+        await send("{}", "application/json; charset=foo"),
+        "post",
+        route,
+        415,
+      );
+    },
+  );
 
   it("describes the list of notes and its errors", async () => {
     // The document says that `in` repeats the parameter for each value.

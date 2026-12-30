@@ -18,7 +18,7 @@ export class NoteReportController {
   @Post()
   @HttpCode(202)
   @ApiAcceptedResponse({ type: NoteReportRequestedRestResponseDto })
-  @ApiProblems(503)
+  @ApiProblems(400, 413, 415, 503)
   async request(): Promise<NoteReportRequestedRestResponseDto> {
     return this.mapper.toRequestedResponse(
       await this.commandBus.dispatch(new NoteReportRequestCommand()),

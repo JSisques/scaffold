@@ -101,7 +101,8 @@ come from the code.
   it in the controller: `@ApiOkResponse({ type: NotePageRestResponseDto })`.
 - **List:** `@ListCriteria` reads the filters, the sort and the page, and
   describes them. Use it instead of `@QueryCriteria`.
-- **Errors:** `@ApiProblems(400, 413)`. All the endpoints have 429 and 500.
+- **Errors:** `@ApiProblems(400, 413, 415)`, which are the ones of any `POST`,
+  with the ones of its use case. All the endpoints have 429 and 500.
 
 `test/openapi.e2e-spec.ts` checks that the real answers match the document. Add
 the ones of each new endpoint. The API does not serve the document.
@@ -754,7 +755,7 @@ rejects `../`.
   `src/core/openapi/`, `src/core/http/rest-versioning.constants.ts`,
   `test/openapi.e2e-spec.ts`, the `openapi` script of `package.json` and the
   `REST` task of `turbo.json`. In the rest of the repository, delete the
-  `openapi` script and task of the root, its step in `.github/workflows/ci.yml`
+  `openapi` script and task of the root, its step in `.github/workflows/ci.yml`,
   its two lines of `.prettierignore` and `@scarf/scarf` in `pnpm-workspace.yaml`, and
   [remove REST from the web app](../web/README.md#remove-rest).
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`

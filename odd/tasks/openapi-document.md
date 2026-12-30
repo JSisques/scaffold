@@ -37,3 +37,5 @@ Publishes the REST transport as an OpenAPI document, and generates the types of 
 - L3 (evidence): changing `jobId` in `openapi.json` by hand makes `test/openapi.e2e-spec.ts` fail.
 - L4 (decision): the generated types keep the `eslint-disable` that the generator writes. Nobody edits that file.
 - L5 (evidence): `check`, `test`, the e2e of the api (174) and the ones in a browser (3) pass. The native review of the first commit was approved (tier high, due for the CI file); its five advisories are corrected in the second one.
+- L6 (evidence): an independent verification met S1-S8 and found that the document missed the errors of a body that cannot be read (400, 413, 415). They are added to both `POST` endpoints, with their test.
+- L7 (user, verbatim): "mergea y limpia"
