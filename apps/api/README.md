@@ -1204,8 +1204,7 @@ BullMQ:
 - `REDIS_URL` of `api`, under `# Jobs and messaging`, in
   `infra/compose/compose.yml`. The `redis` service stays for the worker.
 - `REDIS_URL` in the `openapi` and `graphql` scripts of `package.json`, with the
-  comments about it in `src/openapi.ts` and `src/graphql-schema.ts`, and in
-  `.env.example`.
+  comment about it in `src/openapi.ts`, and in `.env.example`.
 - `bullmq` and `ioredis` in `package.json`. Keep `ioredis` if you share the
   [rate limit](#with-several-replicas) counts.
 

@@ -204,7 +204,8 @@ TanStack Query is the cache, as with the others.
 2. Delete `src/contexts/notes/api/graphql/`,
    `src/core/dependencies/graphql-client*.ts`, `src/core/api/graphql.types.ts` and
    `codegen.yml`.
-3. Remove `graphql` from `src/core/dependencies/dependencies.ts`.
+3. Remove `graphql` from `src/core/dependencies/dependencies.ts`, and the import
+   of `IHttpClient` if REST is gone too.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// GraphQL` lines and
    what only they use.
 5. Remove the `graphql` script, `graphql` and the `@graphql-codegen/*` packages
@@ -221,7 +222,8 @@ the `openapi` script stay.
 1. If the hooks import `note.rest`, change them to one that stays.
 2. Delete `src/contexts/notes/api/rest/` and
    `src/core/dependencies/http-client*.ts`.
-3. Remove `http` from `src/core/dependencies/dependencies.ts`.
+3. Remove `http` from `src/core/dependencies/dependencies.ts`, and the import of
+   `IHttpClient` if GraphQL is gone too.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
    what only they use.
 5. In `apps/e2e/tests/notes.spec.ts`, change the path that the test of the renewal

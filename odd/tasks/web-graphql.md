@@ -40,3 +40,4 @@ The web app can call the notes over GraphQL, with the same functions as REST and
 - L5 (evidence, S1, S2, S5): with the hooks on GraphQL, the 7 tests in a browser pass, also the one of the error in its field, and a temporary one that filters, sorts and changes page, where every call of the notes goes to `/api/graphql`.
 - L6 (evidence, S12): renaming a field of `schema.graphql` makes `pnpm run graphql` fail: `Cannot query field "content" on type "Note"`.
 - L7 (decision): `ignoreNoDocuments`, because without it `pnpm run graphql`, and so CI, failed after removing the example.
+- L8 (evidence, S7): `check`, `test`, the e2e of the api (306) and the ones in a browser (7) pass. The native review was approved; its advisories about the READMEs are corrected.
