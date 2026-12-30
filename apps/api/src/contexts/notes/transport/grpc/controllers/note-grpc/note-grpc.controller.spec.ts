@@ -1,5 +1,8 @@
 import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
-import { PaginatedResult } from "@jsisques/ddd-kit/domain";
+import {
+  generateEventMetadata,
+  PaginatedResult,
+} from "@jsisques/ddd-kit/domain";
 import { InMemoryEventBus } from "@jsisques/ddd-kit/infrastructure";
 import { firstValueFrom } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,17 +59,20 @@ describe("NoteGrpcController", () => {
     const next = firstValueFrom(controller.watch());
 
     await events.publish([
-      new NoteCreatedEvent({
-        aggregateType: "NoteAggregate",
-        aggregateVersion: 1,
-        occurredAt: new Date(0),
-        data: {
+      new NoteCreatedEvent(
+        generateEventMetadata({
+          aggregateId: "01890a5d-ac96-774b-bcce-b302099a8057",
+          aggregateType: "NoteAggregate",
+          aggregateVersion: 1,
+          occurredAt: new Date(0),
+        }),
+        {
           id: "01890a5d-ac96-774b-bcce-b302099a8057",
           title: "t",
           content: "c",
           createdAt: new Date(0).toISOString(),
         },
-      }),
+      ),
     ]);
 
     await expect(next).resolves.toMatchObject({ title: "t", version: 1 });

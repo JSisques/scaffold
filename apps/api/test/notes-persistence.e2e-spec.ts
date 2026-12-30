@@ -71,10 +71,7 @@ describe("Note persistence (e2e)", () => {
     const id = NoteIdValueObject.generate();
     await notes.save(create(id));
     const note = (await notes.findById(id))!;
-    note.update(
-      { title: new NoteTitleValueObject("other") },
-      new DateValueObject(new Date()),
-    );
+    note.update({ title: new NoteTitleValueObject("other") });
     const log = vi.spyOn(app.get(MikroORM).config.getLogger(), "logQuery");
 
     await notes.save(note);

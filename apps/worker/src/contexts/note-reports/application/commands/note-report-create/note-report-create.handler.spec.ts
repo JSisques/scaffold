@@ -22,6 +22,7 @@ describe("NoteReportCreateHandler", () => {
     },
     findById: async (wanted) =>
       saved.find((report) => report.id.equals(wanted)) ?? null,
+    delete: async () => undefined,
   };
   const handler = new NoteReportCreateHandler(
     new AssertNoteReportNotExistsService(repository),

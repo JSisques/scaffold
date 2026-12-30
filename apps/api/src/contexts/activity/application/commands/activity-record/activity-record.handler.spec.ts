@@ -22,6 +22,7 @@ describe("ActivityRecordHandler", () => {
     },
     findById: async (wanted) =>
       saved.find((activity) => activity.id.equals(wanted)) ?? null,
+    delete: async () => undefined,
   };
   const handler = new ActivityRecordHandler(
     new AssertActivityNotExistsService(repository),

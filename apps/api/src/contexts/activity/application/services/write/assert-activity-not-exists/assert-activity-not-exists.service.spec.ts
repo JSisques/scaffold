@@ -9,6 +9,7 @@ describe("AssertActivityNotExistsService", () => {
   const service = new AssertActivityNotExistsService({
     findById,
     save: vi.fn(),
+    delete: vi.fn(),
   });
 
   it("accepts an id with no activity", async () => {

@@ -1,5 +1,6 @@
 import {
   FILTER_OPERATOR,
+  generateEventMetadata,
   PaginatedResult,
   SORT_DIRECTION,
 } from "@jsisques/ddd-kit/domain";
@@ -39,16 +40,19 @@ describe("NoteGrpcMapper", () => {
   });
 
   it("builds the response of a note from its creation event", () => {
-    const event = new NoteCreatedEvent({
-      aggregateType: "NoteAggregate",
-      aggregateVersion: fields.version,
-      occurredAt: new Date(createdAt),
-      data: {
+    const event = new NoteCreatedEvent(
+      generateEventMetadata({
+        aggregateId: fields.id,
+        aggregateType: "NoteAggregate",
+        aggregateVersion: fields.version,
+        occurredAt: new Date(createdAt),
+      }),
+      {
         ...{ id: fields.id, title: fields.title, content: fields.content },
         createdAt,
         ...{ secret: "secret" },
       },
-    });
+    );
 
     expect(mapper.toEventResponse(event)).toEqual(response);
   });
