@@ -23,6 +23,8 @@ import { NoteGrpcMapper } from "./transport/grpc/mappers/note-grpc/note-grpc.map
 import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
 import { NoteMcpMapper } from "./transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { NoteCreateTool } from "./transport/mcp/tools/note-create/note-create.tool";
+import { NoteDeleteTool } from "./transport/mcp/tools/note-delete/note-delete.tool";
+import { NoteUpdateTool } from "./transport/mcp/tools/note-update/note-update.tool";
 import { NoteFindByCriteriaTool } from "./transport/mcp/tools/note-find-by-criteria/note-find-by-criteria.tool";
 import { NoteController } from "./transport/rest/controllers/note/note.controller";
 import { NoteRestMapper } from "./transport/rest/mappers/note-rest/note-rest.mapper";
@@ -78,7 +80,12 @@ const GRPC_CONTROLLERS = [NoteGrpcController];
 const GRPC_PROVIDERS = [NoteGrpcMapper];
 
 const MCP_PROVIDERS = [NoteMcpMapper];
-const MCP_TOOLS = [NoteCreateTool, NoteFindByCriteriaTool];
+const MCP_TOOLS = [
+  NoteCreateTool,
+  NoteUpdateTool,
+  NoteDeleteTool,
+  NoteFindByCriteriaTool,
+];
 
 const TRPC_PROVIDERS = [NoteTrpcMapper, NoteRouter];
 

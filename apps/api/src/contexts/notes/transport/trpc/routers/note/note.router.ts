@@ -17,6 +17,8 @@ import { requirePermissions, trpc } from "@jsisques/nestjs-kit/trpc";
 import { Inject } from "@nestjs/common";
 import { EventEmitter, on } from "node:events";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NoteDeleteCommand } from "@/contexts/notes/application/commands/note-delete/note-delete.command";
+import { NoteUpdateCommand } from "@/contexts/notes/application/commands/note-update/note-update.command";
 import { NOTE_PERMISSIONS } from "@/contexts/notes/application/constants/note-permissions/note-permissions.constants";
 import { RequestGrants } from "@/core/auth/request-grants";
 import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
@@ -27,6 +29,8 @@ import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/no
 import type { NoteTrpcResponseDto } from "@/contexts/notes/transport/trpc/dtos/note-trpc-response/note-trpc.response.dto";
 import { NoteTrpcMapper } from "@/contexts/notes/transport/trpc/mappers/note-trpc/note-trpc.mapper";
 import { noteCreateSchema } from "@/contexts/notes/transport/trpc/schemas/note-create/note-create.schema";
+import { noteDeleteSchema } from "@/contexts/notes/transport/trpc/schemas/note-delete/note-delete.schema";
+import { noteUpdateSchema } from "@/contexts/notes/transport/trpc/schemas/note-update/note-update.schema";
 import { noteFindByCriteriaSchema } from "@/contexts/notes/transport/trpc/schemas/note-find-by-criteria/note-find-by-criteria.schema";
 
 const CREATED = "created";
@@ -51,6 +55,22 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
       .mutation(async ({ input }) =>
         this.mapper.toCreatedResponse(
           await this.commandBus.dispatch(new NoteCreateCommand(input)),
+        ),
+      ),
+    update: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.write))
+      .input(noteUpdateSchema)
+      .mutation(async ({ input }) =>
+        this.mapper.toUpdatedResponse(
+          await this.commandBus.dispatch(new NoteUpdateCommand(input)),
+        ),
+      ),
+    delete: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.write))
+      .input(noteDeleteSchema)
+      .mutation(async ({ input }) =>
+        this.mapper.toDeletedResponse(
+          await this.commandBus.dispatch(new NoteDeleteCommand(input)),
         ),
       ),
     findByCriteria: trpc.procedure

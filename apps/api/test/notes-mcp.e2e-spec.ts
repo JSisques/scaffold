@@ -6,6 +6,7 @@ import {
 } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
+import { generateUuidV7 } from "@jsisques/ddd-kit/domain";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
@@ -51,6 +52,8 @@ describe("Notes over MCP (e2e)", () => {
 
     expect(tools.map((tool) => tool.name)).toEqual([
       "note-create",
+      "note-update",
+      "note-delete",
       "note-find-by-criteria",
     ]);
   });
@@ -79,6 +82,62 @@ describe("Notes over MCP (e2e)", () => {
       pageSize: 20,
     });
   });
+
+  const createNote = async (title: string): Promise<string> =>
+    (await call("note-create", { title, content: "content" })).body.id;
+  const read = async (title: string) =>
+    (
+      await call("note-find-by-criteria", {
+        filters: [{ field: "title", operator: "eq", value: title }],
+      })
+    ).body.items;
+
+  it("updates only the field that it receives", async () => {
+    const id = await createNote(`${run} edit`);
+
+    const updated = await call("note-update", { id, content: "other" });
+
+    expect(updated.body).toEqual({ id });
+    await expect(read(`${run} edit`)).resolves.toMatchObject([
+      { id, content: "other", version: 2 },
+    ]);
+  });
+
+  it("deletes a note", async () => {
+    const id = await createNote(`${run} gone`);
+
+    const deleted = await call("note-delete", { id });
+
+    expect(deleted.body).toEqual({ id });
+    await expect(read(`${run} gone`)).resolves.toEqual([]);
+  });
+
+  it.each(["note-update", "note-delete"])(
+    "answers NOTE_NOT_FOUND to %s of a note that does not exist",
+    async (name) => {
+      await expect(call(name, { id: generateUuidV7() })).resolves.toMatchObject(
+        { isError: true, body: { code: "NOTE_NOT_FOUND", status: 404 } },
+      );
+    },
+  );
+
+  it.each([{ title: "" }, { title: null }, { content: null }])(
+    "answers 400 to the update %j and changes nothing",
+    async (args) => {
+      const title = `${run} kept ${generateUuidV7()}`;
+      const id = await createNote(title);
+
+      await expect(call("note-update", { id, ...args })).resolves.toMatchObject(
+        {
+          isError: true,
+          body: { code: "INVALID_REQUEST", status: 400 },
+        },
+      );
+      await expect(read(title)).resolves.toMatchObject([
+        { id, content: "content", version: 1 },
+      ]);
+    },
+  );
 
   it.each([
     ["note-create", { title: 1 }, "INVALID_REQUEST"],

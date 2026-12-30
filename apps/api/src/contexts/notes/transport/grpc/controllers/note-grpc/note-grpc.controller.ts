@@ -16,12 +16,18 @@ import { GrpcMethod } from "@nestjs/microservices";
 import type {
   ICreateNoteRequest,
   ICreateNoteResponse,
+  IDeleteNoteRequest,
+  IDeleteNoteResponse,
   IFindNotesByCriteriaRequest,
   IFindNotesByCriteriaResponse,
   INote,
+  IUpdateNoteRequest,
+  IUpdateNoteResponse,
 } from "@repo/contracts/notes";
 import { fromEvent, map, merge, Observable, Subject } from "rxjs";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NoteDeleteCommand } from "@/contexts/notes/application/commands/note-delete/note-delete.command";
+import { NoteUpdateCommand } from "@/contexts/notes/application/commands/note-update/note-update.command";
 import { NOTE_PERMISSIONS } from "@/contexts/notes/application/constants/note-permissions/note-permissions.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
@@ -66,6 +72,22 @@ export class NoteGrpcController
   async create(request: ICreateNoteRequest): Promise<ICreateNoteResponse> {
     return this.mapper.toCreatedResponse(
       await this.commandBus.dispatch(new NoteCreateCommand(request)),
+    );
+  }
+
+  @RequirePermissions(NOTE_PERMISSIONS.write)
+  @GrpcMethod("NotesService", "UpdateNote")
+  async update(request: IUpdateNoteRequest): Promise<IUpdateNoteResponse> {
+    return this.mapper.toUpdatedResponse(
+      await this.commandBus.dispatch(new NoteUpdateCommand(request)),
+    );
+  }
+
+  @RequirePermissions(NOTE_PERMISSIONS.write)
+  @GrpcMethod("NotesService", "DeleteNote")
+  async delete(request: IDeleteNoteRequest): Promise<IDeleteNoteResponse> {
+    return this.mapper.toDeletedResponse(
+      await this.commandBus.dispatch(new NoteDeleteCommand(request)),
     );
   }
 

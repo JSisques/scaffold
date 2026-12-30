@@ -2,6 +2,14 @@ type CreatedNote {
   id: String!
 }
 
+type DeletedNote {
+  id: String!
+}
+
+type UpdatedNote {
+  id: String!
+}
+
 type Note {
   id: String!
   title: String!
@@ -69,9 +77,21 @@ input PaginationInput {
 
 type Mutation {
   createNote(input: NoteCreateInput!): CreatedNote!
+  updateNote(input: NoteUpdateInput!): UpdatedNote!
+  deleteNote(input: NoteDeleteInput!): DeletedNote!
 }
 
 input NoteCreateInput {
   title: String!
   content: String!
+}
+
+input NoteUpdateInput {
+  id: String!
+  title: String
+  content: String
+}
+
+input NoteDeleteInput {
+  id: String!
 }

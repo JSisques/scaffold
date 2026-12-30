@@ -17,7 +17,7 @@ Issue: https://github.com/JSisques/scaffold/issues/119. Two pull requests: the A
 ## Tasks
 
 - [x] T1. Domain, application and persistence (S1-S6). Inline.
-- [ ] T2. REST, GraphQL, MCP, tRPC and gRPC, with their documents and READMEs (S1-S7). Inline.
+- [x] T2. REST, GraphQL, MCP, tRPC and gRPC, with their documents and READMEs (S1-S7). Inline.
 - [ ] T3. Pull request of the API.
 - [ ] T4. Web clients, hooks, dialogs, table and texts (S8, S9). Inline.
 - [ ] T5. Browser tests and pull request of the web app (S8, S9).
@@ -29,3 +29,4 @@ Issue: https://github.com/JSisques/scaffold/issues/119. Two pull requests: the A
 - L3. nestjs-kit already answers 409 for `VersionConflictException`, and its write repository assigns to the loaded row, so MikroORM writes only what changed.
 - L4. T1 done: 249 unit tests, and `notes-persistence` against PostgreSQL checks the SQL of an update. `Command` already has an `id`, so the commands call theirs `noteId`; the input keeps `id`, for the pointer `#/id`.
 - L5. Every operation answers `{ id }`, as `createNote` does, except `DELETE /notes/:id`, which answers 204 with no body.
+- L6. T2 done: 273 unit tests of the api and 372 end to end, all with PostgreSQL and Redis. An update without fields is accepted: it adds one to the version and publishes its event.

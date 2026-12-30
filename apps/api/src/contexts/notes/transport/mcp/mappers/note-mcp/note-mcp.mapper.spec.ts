@@ -42,4 +42,16 @@ describe("NoteMcpMapper", () => {
       mapper.toPageResponse(new PaginatedResult([extended], 1, 1, 20)),
     ).toEqual({ items: [response], total: 1, page: 1, pageSize: 20 });
   });
+
+  it("builds the response of an updated note", () => {
+    expect(
+      mapper.toUpdatedResponse({ id: fields.id, ...{ secret: "s" } }),
+    ).toEqual({ id: fields.id });
+  });
+
+  it("builds the response of a deleted note", () => {
+    expect(
+      mapper.toDeletedResponse({ id: fields.id, ...{ secret: "s" } }),
+    ).toEqual({ id: fields.id });
+  });
 });

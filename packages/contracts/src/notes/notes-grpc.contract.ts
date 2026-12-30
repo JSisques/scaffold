@@ -19,6 +19,10 @@ export const NOTES_LOADER_OPTIONS: Options = {
 export type { ProtoGrpcType as INotesProtoPackage } from "../generated/notes.js";
 export type { CreateNoteRequest__Output as ICreateNoteRequest } from "../generated/notes/v1/CreateNoteRequest.js";
 export type { CreateNoteResponse as ICreateNoteResponse } from "../generated/notes/v1/CreateNoteResponse.js";
+export type { DeleteNoteRequest__Output as IDeleteNoteRequest } from "../generated/notes/v1/DeleteNoteRequest.js";
+export type { DeleteNoteResponse as IDeleteNoteResponse } from "../generated/notes/v1/DeleteNoteResponse.js";
 export type { FindNotesByCriteriaRequest__Output as IFindNotesByCriteriaRequest } from "../generated/notes/v1/FindNotesByCriteriaRequest.js";
 export type { FindNotesByCriteriaResponse as IFindNotesByCriteriaResponse } from "../generated/notes/v1/FindNotesByCriteriaResponse.js";
 export type { Note as INote } from "../generated/notes/v1/Note.js";
+export type { UpdateNoteRequest__Output as IUpdateNoteRequest } from "../generated/notes/v1/UpdateNoteRequest.js";
+export type { UpdateNoteResponse as IUpdateNoteResponse } from "../generated/notes/v1/UpdateNoteResponse.js";

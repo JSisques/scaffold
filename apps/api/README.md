@@ -298,7 +298,19 @@ curl -X POST http://localhost:3000/v1/notes \
 
 curl -g -H "authorization: Bearer $TOKEN" \
   'http://localhost:3000/v1/notes?filter[title][contains]=Hel&sort=-createdAt&page=1&pageSize=10'
+
+# Only the fields that you send change. NOTE_ID is the id of a note.
+curl -X PATCH "http://localhost:3000/v1/notes/$NOTE_ID" \
+  -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"title":"Hello again"}'
+
+curl -X DELETE -H "authorization: Bearer $TOKEN" "http://localhost:3000/v1/notes/$NOTE_ID"
 ```
+
+A note that does not exist is answered 404 (`NOTE_NOT_FOUND`). If two requests
+change the same note at the same time, one gets 409 (`VERSION_CONFLICT`): repeat
+it.
 
 Every controller is under `/v1`, with nothing to declare. Only REST has a version
 in its path: `/graphql`, `/mcp`, `/trpc`, `/health` and `/metrics` keep theirs. A library
@@ -334,7 +346,9 @@ curl http://localhost:3000/graphql \
   -d '{"query":"{ notes(criteria: { filters: [{ field: \"title\", operator: contains, value: \"Hel\" }], sorts: [{ field: \"createdAt\", direction: desc }], pagination: { page: 1, pageSize: 10 } }) { total items { id title createdAt } } }"}'
 ```
 
-The mutation is `createNote(input: { title, content }) { id }`.
+The mutations are `createNote(input: { title, content })`,
+`updateNote(input: { id, title, content })`, where you send only what changes,
+and `deleteNote(input: { id })`. Each one answers the `id`.
 
 Outside production, open `http://localhost:3000/graphql` in a browser to use
 GraphiQL. It loads its scripts from unpkg. Set the token in its headers tab, as
@@ -342,8 +356,9 @@ GraphiQL. It loads its scripts from unpkg. Set the token in its headers tab, as
 
 ### MCP
 
-`POST /mcp`, stateless streamable HTTP, with the tools `note-create` and
-`note-find-by-criteria`. A request with an `Origin` header, which browsers send, is
+`POST /mcp`, stateless streamable HTTP, with the tools `note-create`,
+`note-update`, `note-delete` and `note-find-by-criteria`. A request with an
+`Origin` header, which browsers send, is
 answered 403: to let a web page call it, see
 [Security headers and CORS](#security-headers-and-cors). Point an MCP client at
 `http://localhost:3000/mcp`, or call it by hand:
@@ -361,8 +376,9 @@ tool, even with a single message in it.
 
 ### tRPC
 
-`/trpc`, with the procedures `notes.create` (mutation), `notes.findByCriteria`
-(query) and `notes.created` (subscription). Errors have the `code` and `status`
+`/trpc`, with the procedures `notes.create`, `notes.update` and `notes.delete`
+(mutations), `notes.findByCriteria` (query) and `notes.created`
+(subscription). Errors have the `code` and `status`
 of REST in `data.problem`. The input of `findByCriteria` is an object, as in MCP,
 so each problem names its place in that object, and a field that it does not have
 is refused.
@@ -415,6 +431,8 @@ HTTP. Its contract is
 | Method                | What it does                                  |
 | --------------------- | --------------------------------------------- |
 | `CreateNote`          | Creates a note and answers its `id`           |
+| `UpdateNote`          | Changes the fields of a note that are sent    |
+| `DeleteNote`          | Deletes a note and answers its `id`           |
 | `FindNotesByCriteria` | A page of notes, with filters, sorts and page |
 | `WatchCreatedNotes`   | A stream with each note created from now on   |
 
@@ -438,8 +456,9 @@ grpcurl -plaintext -import-path packages/contracts/proto -proto notes/v1/notes.p
   [permission](#permissions) as in REST. The health and reflection services need
   none.
 - **Values:** `values` is a list for `FILTER_OPERATOR_IN`, and has exactly one
-  value for the other operators. A text that is not sent is an empty one, and a
-  `page` or `pageSize` that is not sent takes its default.
+  value for the other operators. A text that is not sent is an empty one, except
+  in `UpdateNote`, where its field does not change. A `page` or `pageSize` that
+  is not sent takes its default.
 - **Errors:** the gRPC code of the status of REST, such as `INVALID_ARGUMENT` for
   400, with `grpc-status-details-bin`: the `code` of REST is the `reason` of an
   `ErrorInfo`, and an invalid request names each wrong field in a `BadRequest`.
@@ -554,7 +573,7 @@ its ID tokens have both audiences.
 | Permission           | Operations                                                                      |
 | -------------------- | ------------------------------------------------------------------------------- |
 | `notes.read`         | List notes, and the `notes.created` subscription and `WatchCreatedNotes` stream |
-| `notes.write`        | Create a note                                                                   |
+| `notes.write`        | Create, update and delete a note                                                |
 | `note-reports.write` | Ask for a [report](#jobs)                                                       |
 
 Each context declares its own in `application/constants/`.
@@ -942,9 +961,10 @@ src/
   contexts/
     contexts.module.ts  the list of the contexts
     notes/      the example bounded context
-      domain/          aggregate and its builder, value objects, event,
-                       view model, repository ports
-      application/     note-create command, note-find-by-criteria query,
+      domain/          aggregate and its builder, value objects, events,
+                       exception, view model, repository ports
+      application/     note-create, note-update and note-delete commands,
+                       note-find-by-criteria query, assert-note-exists service,
                        note-created integration event
       infrastructure/  MikroORM entity, mapper, write and read repositories
       transport/       rest, graphql, mcp, trpc, grpc
@@ -1021,6 +1041,10 @@ export class NotesModule {}
    Convert them with `convertFields`, as `NoteCreateCommand` does: the answer
    is then an `INVALID_REQUEST` with a problem for each wrong field, whose
    `pointer` is its name in the input. Give the input the names of the request.
+   For a field that may be missing, see
+   [`NoteUpdateCommand`](src/contexts/notes/application/commands/note-update/note-update.command.ts).
+   No field of a command can be called `id`, which `Command` already has: that
+   one calls it `noteId`, and its input keeps `id`.
 2. Declare its `<name>.module.ts`, with [a constant for each group](#structure):
    the entities in `INFRASTRUCTURE_ENTITIES`, registered with
    `MikroOrmModule.forFeature` in `INFRASTRUCTURE_MODULES`; the handlers in
@@ -1032,7 +1056,9 @@ export class NotesModule {}
    its service in a `.proto` of `packages/contracts/proto/`, which
    [`configureGrpc`](src/core/grpc/configure-grpc.ts) has to load and the `proto`
    script of the package to name. Declare the HTTP status of its exception
-   codes with `HttpErrorsModule.forFeature`. A write repository extends
+   codes with `HttpErrorsModule.forFeature`, as
+   [`notes.module.ts`](src/contexts/notes/notes.module.ts). A write repository
+   extends
    `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
    Every list declares its `defaultPageSize` and `maxPageSize` in each transport;
    without them it does not compile. Use `DEFAULT_PAGE_SIZE` and
@@ -1096,14 +1122,15 @@ and their imports.
   with their imports, and `test/notes-mcp.e2e-spec.ts`.
 - **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `TRPC`
   constant of `notes.module.ts` and the `tRPC` lines of `app.module.ts`, with
-  their imports (keep `CORE_MODULES` of `notes.module.ts` and `expiry` of
-  `src/core/auth/request-grants.ts` while gRPC stays), the `test/notes-trpc*.e2e-spec.ts` files and `exports`
+  their imports (keep `AuthenticationModule` in `CORE_MODULES` of
+  `notes.module.ts` and `expiry` of `src/core/auth/request-grants.ts` while gRPC
+  stays), the `test/notes-trpc*.e2e-spec.ts` files and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 - **gRPC:** delete `transport/grpc/`, `src/core/grpc/`, the `GRPC` constants of
   `notes.module.ts`, the `gRPC` lines of `main.ts`, `core/tracing/start-tracing.ts`,
   `core/config/load-config.ts`, its spec and `turbo.json`, with their imports,
   and `core/config/grpc-reflection*`. If tRPC is gone too, delete
-  `CORE_MODULES` from `notes.module.ts` and `expiry` of
+  `AuthenticationModule` from `CORE_MODULES` of `notes.module.ts` and `expiry` of
   `src/core/auth/request-grants.ts`. In the tests, delete
   `test/notes-grpc*.e2e-spec.ts`, `test/grpc-app.ts`, `test/database-proxy.ts`
   and the `gRPC` lines and cases of `test/traced-process.ts`,
