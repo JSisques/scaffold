@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "@/app";
 import { fakeNoteClients } from "@/core/testing/fake-note-clients";
+import { fakeSession } from "@/core/testing/fake-session";
 
 describe("App", () => {
   it("lists the notes of the API and shows the one it creates", async () => {
@@ -27,6 +28,7 @@ describe("App", () => {
       <App
         dependencies={{
           logger: { log() {} },
+          session: fakeSession(),
           ...fakeNoteClients({ find, create }),
         }}
         queryClient={createQueryClient()}

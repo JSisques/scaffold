@@ -41,7 +41,7 @@ jobs:
           pnpm run openapi
           git diff --exit-code -- apps/api/openapi.json apps/web/src/core/api
 
-      - name: Start PostgreSQL and Redis
+      - name: Start PostgreSQL, the local provider and Redis
         run: |
           docker compose -f apps/api/docker-compose.yml up -d --wait
           docker compose -f apps/worker/docker-compose.yml up -d --wait

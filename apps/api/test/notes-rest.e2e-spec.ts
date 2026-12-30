@@ -4,16 +4,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
-import request from "supertest";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
-import { startApp } from "./start-app";
+import { signedIn, startApp } from "./start-app";
 
 const run = `rest-${Date.now()}`;
 
 describe("Notes over REST (e2e)", () => {
   let app: INestApplication;
-  const http = () => request(app.getHttpServer());
+  let user: Awaited<ReturnType<typeof signedIn>>;
+  const http = () => user;
   const find = (query: string) =>
     http().get(`/v1/notes?filter[title][contains]=${run}&${query}`);
   const titles = (body: { items: { title: string }[] }) =>
@@ -21,6 +21,7 @@ describe("Notes over REST (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
+    user = await signedIn(app);
   });
 
   afterAll(async () => {

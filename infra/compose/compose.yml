@@ -71,7 +71,17 @@ services:
       TRUST_PROXY: 10.213.90.2
       # Jobs and messaging. No `depends_on`: the API starts and runs without Redis.
       REDIS_URL: redis://redis:6379
-    # Loopback only: the API has no authentication yet.
+      # The OpenID Connect provider. See README.md.
+      AUTH_ISSUER: ${AUTH_ISSUER:?set it in infra/compose/.env}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:?set it in infra/compose/.env}
+      AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set it in infra/compose/.env}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set it in infra/compose/.env}
+      AUTH_REDIRECT_URI: ${AUTH_REDIRECT_URI:?set it in infra/compose/.env}
+      # Empty uses the defaults of the API.
+      AUTH_SCOPE: ${AUTH_SCOPE:-}
+      AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
+      AUTH_TENANT_CLAIM: ${AUTH_TENANT_CLAIM:-}
+    # Loopback only: it serves plain HTTP, and tokens need HTTPS.
     ports:
       - "127.0.0.1:3000:3000"
     networks:
@@ -99,7 +109,7 @@ services:
       context: ../..
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
-    # Loopback only: there is no authentication yet.
+    # Loopback only: it serves plain HTTP, and HTTPS belongs to what is in front.
     ports:
       - "127.0.0.1:8080:8080"
     networks:

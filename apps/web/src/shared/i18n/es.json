@@ -5,8 +5,17 @@
   "errorMessage": {
     "retry": "Reintentar"
   },
+  "errors": {
+    "PROVIDER_UNAVAILABLE": "El servicio de inicio de sesión no responde. Inténtalo más tarde.",
+    "SIGN_IN_FAILED": "No se ha completado el inicio de sesión."
+  },
   "languageSelect": {
     "label": "Idioma"
+  },
+  "session": {
+    "restoring": "Iniciando sesión…",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión"
   },
   "themeToggle": {
     "dark": "Tema oscuro",

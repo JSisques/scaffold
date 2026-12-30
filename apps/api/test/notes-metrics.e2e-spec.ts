@@ -1,8 +1,7 @@
 // Needs the migrations applied.
 import type { INestApplication } from "@nestjs/common";
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { startApp } from "./start-app";
+import { signedIn, startApp } from "./start-app";
 
 // `app.module.ts` reads it when it is imported.
 const TOKEN = vi.hoisted(
@@ -20,7 +19,7 @@ describe("Metrics of the notes (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
-    const http = request(app.getHttpServer());
+    const http = await signedIn(app);
     answers = [
       // REST
       await http.post("/v1/notes").send({ title, content }).expect(201),

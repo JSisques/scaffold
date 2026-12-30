@@ -1,5 +1,7 @@
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
+// tRPC
+import { AuthenticationModule } from "@/core/auth/authentication.module";
 import { NoteCreateHandler } from "./application/commands/note-create/note-create.handler";
 import { NoteFindByCriteriaHandler } from "./application/queries/note-find-by-criteria/note-find-by-criteria.handler";
 import {
@@ -23,7 +25,11 @@ import { NoteRouter } from "./transport/trpc/routers/note/note.router";
 
 // Each transport is its own group of lines, so it can be removed alone.
 @Module({
-  imports: [MikroOrmModule.forFeature([NoteEntity])],
+  imports: [
+    MikroOrmModule.forFeature([NoteEntity]),
+    // tRPC
+    AuthenticationModule,
+  ],
   controllers: [
     // REST
     NoteController,

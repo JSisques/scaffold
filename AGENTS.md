@@ -72,10 +72,11 @@ pnpm --filter @repo/web exec vitest run src/path/to/file.spec.ts
 
 The end-to-end tests of the API need Docker. Run them when you change a
 transport, the persistence or `src/core/`. The ones of the worker need the same.
-Set `DATABASE_URL` and `REDIS_URL` as in the
-[quick start](apps/api/README.md#quick-start), then:
+They do not read the `.env` files:
 
 ```sh
+export DATABASE_URL=postgres://scaffold:scaffold@localhost:5432/scaffold
+export REDIS_URL=redis://localhost:6379
 docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL
 docker compose -f apps/worker/docker-compose.yml up -d --wait  # Redis
 pnpm run build  # the jobs of the API need the contract and the worker

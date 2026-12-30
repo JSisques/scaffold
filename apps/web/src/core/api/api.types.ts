@@ -10,6 +10,15 @@
  * ---------------------------------------------------------------
  */
 
+export interface AuthorizationResponseDto {
+  /** The page of the provider to send the user to */
+  url: string;
+}
+
+export interface AccessTokenResponseDto {
+  accessToken: string;
+}
+
 export interface NoteCreatedRestResponseDto {
   /** @format uuid */
   id: string;
@@ -53,6 +62,13 @@ export interface ProblemDetails {
   instance?: string;
   code: string;
   errors?: RequestIssue[];
+}
+
+export interface SessionControllerSignInV1Payload {
+  /** @minLength 1 */
+  code: string;
+  /** @minLength 1 */
+  state: string;
 }
 
 export interface NoteControllerCreateV1Payload {

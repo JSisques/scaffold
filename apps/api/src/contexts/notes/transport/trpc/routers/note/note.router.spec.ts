@@ -2,6 +2,7 @@ import type { ICommandBus, IQueryBus } from "@jsisques/ddd-kit/application";
 import { PaginatedResult } from "@jsisques/ddd-kit/domain";
 import { ErrorStatusRegistry } from "@jsisques/ddd-kit/transport";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RequestGrants } from "@/core/auth/request-grants";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
 import { NoteFindByCriteriaQuery } from "@/contexts/notes/application/queries/note-find-by-criteria/note-find-by-criteria.query";
 import { NoteCreatedEvent } from "@/contexts/notes/domain/events/note-created/note-created.event";
@@ -29,7 +30,7 @@ const event = new NoteCreatedEvent({
 const context = {
   kit: {
     errors: new ErrorStatusRegistry(),
-    authorize: undefined,
+    authorize: async () => undefined,
     openSubscription: () => undefined,
   },
 };
@@ -41,6 +42,7 @@ describe("NoteRouter", () => {
     { dispatch } as unknown as ICommandBus,
     { ask } as unknown as IQueryBus,
     new NoteTrpcMapper(),
+    { expiry: () => new AbortController().signal } as unknown as RequestGrants,
   );
   const caller = noteRouter.router.createCaller(context);
 

@@ -1,15 +1,19 @@
 import { ErrorBoundary } from "@jsisques/react-kit/errors";
+import { Button } from "@jsisques/ui-kit";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet } from "react-router";
+import { useStore } from "zustand";
 import { useDependencies } from "@/core/dependencies/dependencies";
 import { ErrorMessage } from "@/shared/components/error-message/error-message.component";
 import { LanguageSelect } from "@/shared/components/language-select/language-select.component";
+import { SessionGate } from "@/shared/components/session-gate/session-gate.component";
 import { ThemeToggle } from "@/shared/components/theme-toggle/theme-toggle.component";
 
 export function RootLayout() {
   const { t } = useTranslation();
-  const { logger } = useDependencies();
+  const { logger, session } = useDependencies();
+  const status = useStore(session.store, (state) => state.status);
   const { reset } = useQueryErrorResetBoundary();
 
   return (
@@ -20,17 +24,24 @@ export function RootLayout() {
         </Link>
         <LanguageSelect />
         <ThemeToggle />
+        {status === "signed-in" && (
+          <Button variant="outline" onClick={() => void session.signOut()}>
+            {t("session.signOut")}
+          </Button>
+        )}
       </header>
       <main>
-        <ErrorBoundary
-          logger={logger}
-          onReset={reset}
-          fallback={({ error, retry }) => (
-            <ErrorMessage error={error} onRetry={retry} />
-          )}
-        >
-          <Outlet />
-        </ErrorBoundary>
+        <SessionGate>
+          <ErrorBoundary
+            logger={logger}
+            onReset={reset}
+            fallback={({ error, retry }) => (
+              <ErrorMessage error={error} onRetry={retry} />
+            )}
+          >
+            <Outlet />
+          </ErrorBoundary>
+        </SessionGate>
       </main>
     </div>
   );

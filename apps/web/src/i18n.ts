@@ -22,8 +22,8 @@ void i18n
   .init({
     initAsync: false,
     resources: {
-      en: { translation: en, errors: kitEn },
-      es: { translation: es, errors: kitEs },
+      en: { translation: en, errors: { ...kitEn, ...sharedEn.errors } },
+      es: { translation: es, errors: { ...kitEs, ...sharedEs.errors } },
     },
     supportedLngs: ["en", "es"],
     nonExplicitSupportedLngs: true,

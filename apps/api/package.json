@@ -10,16 +10,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && check-dist-aliases",
     "dev": "nest-dev",
-    "start": "node dist/main.js",
+    "start": "node --env-file-if-exists=.env dist/main.js",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "vitest run --project unit",
     "test:e2e": "pnpm run build && vitest run --project e2e",
-    "db:migrate": "pnpm run build && mikro-orm migration:up",
-    "db:migration:check": "pnpm run build && mikro-orm migration:check",
-    "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations",
+    "db:migrate": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:up",
+    "db:migration:check": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:check",
+    "db:migration:create": "pnpm run build && node --env-file-if-exists=.env node_modules/@mikro-orm/cli/cli.js migration:create --path src/core/database/migrations",
     "openapi": "pnpm run build && REDIS_URL=redis://unused node dist/openapi.js",
-    "db:seed": "tsc -p tsconfig.seed.json && tsc-alias -p tsconfig.seed.json && node dist/seed/seed.js"
+    "db:seed": "tsc -p tsconfig.seed.json && tsc-alias -p tsconfig.seed.json && node --env-file-if-exists=.env dist/seed/seed.js"
   },
   "dependencies": {
     "@apollo/server": "5.5.5",
@@ -52,6 +52,8 @@
     "graphql-query-complexity": "2.0.0",
     "helmet": "9.0.0",
     "ioredis": "6.2.0",
+    "jose": "6.3.1",
+    "openid-client": "6.9.1",
     "pino": "10.4.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
@@ -70,6 +72,7 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "eslint": "10.17.0",
+    "eventsource": "3.0.7",
     "globals": "17.12.0",
     "supertest": "7.3.2",
     "tsc-alias": "1.9.12",

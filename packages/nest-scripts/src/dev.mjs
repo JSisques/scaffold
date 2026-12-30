@@ -47,7 +47,7 @@ const poll = setInterval(() => {
   if (server === null && isFreshBuild(mtime, startedAt)) {
     server = spawn(
       process.execPath,
-      ["--import", aliasHook, "--watch", entry],
+      ["--env-file-if-exists=.env", "--import", aliasHook, "--watch", entry],
       {
         cwd: root,
         stdio: "inherit",

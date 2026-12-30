@@ -3,6 +3,7 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { accessToken } from "./fake-provider";
 import {
   freePort,
   type ISpan,
@@ -14,7 +15,7 @@ import {
 
 const title = `traces-${Date.now()}`;
 const content = `content-of-${title}`;
-const token = `token-of-${title}`;
+let token: string;
 
 describe("Traces of the notes (e2e)", () => {
   let paths: string[];
@@ -28,6 +29,7 @@ describe("Traces of the notes (e2e)", () => {
   beforeAll(async () => {
     const { port, ...received } = await startCollector();
     ({ collector, paths, bodies } = received);
+    token = await accessToken();
     const app = await startProcess({
       OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
       // Only the shutdown sends them.

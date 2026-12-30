@@ -1,4 +1,5 @@
-# Local PostgreSQL for development and `test:e2e`. Throwaway credentials.
+# Local PostgreSQL and OpenID Connect provider for development and the tests in
+# a browser. Throwaway credentials.
 # The `metrics` profile adds Prometheus, and the `traces` one Jaeger.
 name: scaffold-api
 services:
@@ -16,6 +17,56 @@ services:
     healthcheck:
       # Over TCP: during the first start only the socket answers.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scaffold"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # The OpenID Connect provider of development. It accepts any user, password
+  # and client secret.
+  provider:
+    image: ghcr.io/navikt/mock-oauth2-server:8.1.1
+    environment:
+      # The claims of the tokens, by the user typed in its sign in page: `reader`
+      # can only read. These win over the claims typed there, which can only add.
+      JSON_CONFIG: |
+        {
+          "interactiveLogin": true,
+          "tokenCallbacks": [
+            {
+              "issuerId": "default",
+              "requestMappings": [
+                {
+                  "requestParam": "subject",
+                  "match": "reader",
+                  "claims": {
+                    "aud": ["scaffold-api", "$${clientId}"],
+                    "azp": "$${clientId}",
+                    "scope": "notes.read"
+                  }
+                },
+                {
+                  "requestParam": "grant_type",
+                  "match": "*",
+                  "claims": {
+                    "aud": ["scaffold-api", "$${clientId}"],
+                    "azp": "$${clientId}",
+                    "scope": "notes.read notes.write note-reports.write"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+    ports:
+      # Only this machine: anyone who reaches it can sign in as anyone.
+      - "127.0.0.1:8090:8080"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO
+        - /dev/null
+        - http://127.0.0.1:8080/default/.well-known/openid-configuration
       interval: 2s
       timeout: 3s
       retries: 30

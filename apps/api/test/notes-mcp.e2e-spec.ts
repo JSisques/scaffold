@@ -10,6 +10,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
+import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 const run = `mcp-${Date.now()}`;
@@ -18,14 +19,18 @@ describe("Notes over MCP (e2e)", () => {
   let app: INestApplication;
   let url: string;
   let client: Client;
+  let authorization: string;
 
   beforeAll(async () => {
     app = await startApp();
+    authorization = `Bearer ${await accessToken()}`;
     url = `${await app.getUrl()}/mcp`.replace("[::1]", "localhost");
     client = new Client({ name: "e2e", version: "1.0.0" });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(url), {
-        requestInit: { headers: { "x-correlation-id": run } },
+        requestInit: {
+          headers: { "x-correlation-id": run, authorization },
+        },
       }),
     );
   });
@@ -176,6 +181,7 @@ describe("Notes over MCP (e2e)", () => {
           headers: {
             "content-type": "application/json",
             accept: "application/json, text/event-stream",
+            authorization,
           },
           body: JSON.stringify(body),
         });

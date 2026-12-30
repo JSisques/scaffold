@@ -14,10 +14,9 @@ import {
 } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import type { INestApplication } from "@nestjs/common";
-import request from "supertest";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import type { NoteReadMikroOrmRepository } from "../src/contexts/notes/infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
-import { startApp } from "./start-app";
+import { signedIn, startApp } from "./start-app";
 
 const run = `graphql-${Date.now()}`;
 
@@ -29,8 +28,9 @@ const NOTES = `query ($criteria: CriteriaInput) {
 
 describe("Notes over GraphQL (e2e)", () => {
   let app: INestApplication;
+  let user: Awaited<ReturnType<typeof signedIn>>;
   const send = (query: string, variables?: object) =>
-    request(app.getHttpServer())
+    user
       .post("/graphql")
       .set("x-correlation-id", run)
       .send({ query, variables });
@@ -39,6 +39,7 @@ describe("Notes over GraphQL (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
+    user = await signedIn(app);
   });
 
   afterAll(async () => {

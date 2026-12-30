@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 const JSON_TYPE = "application/json";
@@ -8,6 +9,8 @@ const MCP_ACCEPT = "application/json, text/event-stream";
 const MCP_PING = { jsonrpc: "2.0", id: 1, method: "ping" };
 
 type Http = ReturnType<typeof request>;
+
+let token: string;
 
 const ANSWERS: [string, number, (http: Http) => request.Test][] = [
   // Health
@@ -34,7 +37,12 @@ const ANSWERS: [string, number, (http: Http) => request.Test][] = [
   [
     "MCP",
     200,
-    (http) => http.post("/mcp").set("accept", MCP_ACCEPT).send(MCP_PING),
+    (http) =>
+      http
+        .post("/mcp")
+        .auth(token, { type: "bearer" })
+        .set("accept", MCP_ACCEPT)
+        .send(MCP_PING),
   ],
   [
     "an error of MCP",
@@ -55,6 +63,7 @@ describe("Security headers (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
+    token = await accessToken();
   });
 
   afterAll(async () => {

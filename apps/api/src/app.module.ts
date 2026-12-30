@@ -1,3 +1,4 @@
+import { AuthModule } from "@jsisques/nestjs-kit/auth";
 import { ContextModule } from "@jsisques/nestjs-kit/context";
 import { CqrsModule } from "@jsisques/nestjs-kit/cqrs";
 import { GraphqlModule } from "@jsisques/nestjs-kit/graphql";
@@ -20,6 +21,8 @@ import { ActivityModule } from "./contexts/activity/activity.module";
 // Jobs
 import { NoteReportsModule } from "./contexts/note-reports/note-reports.module";
 import { NotesModule } from "./contexts/notes/notes.module";
+import { AuthenticationModule } from "./core/auth/authentication.module";
+import { JwtAuthenticator } from "./core/auth/jwt-authenticator";
 import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
 import { resolveMetricsToken } from "./core/config/metrics-token";
@@ -28,6 +31,8 @@ import { resolveRedisUrl } from "./core/config/redis-url";
 import { DatabaseModule } from "./core/database/database.module";
 import { RootResolver } from "./core/graphql/root.resolver";
 import { versionNeutral } from "./core/http/version-neutral";
+// REST
+import { SessionModule } from "./core/session/session.module";
 import { TracingSdk } from "./core/tracing/tracing-sdk";
 import { TracingShutdown } from "./core/tracing/tracing-shutdown";
 
@@ -48,6 +53,11 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
       eventMiddlewares: [ENTITY_MANAGER_MIDDLEWARE],
     }),
     HttpErrorsModule.forRoot(),
+    AuthenticationModule,
+    // Every route, resolver and procedure asks for a token, unless it is public.
+    AuthModule.forRoot({
+      credentials: { api: { authenticator: JwtAuthenticator } },
+    }),
     HealthModule.forRoot(),
     ...(metricsToken ? [MetricsModule.forRoot({ token: metricsToken })] : []),
     ...(TracingSdk.instance ? [TracingModule] : []),
@@ -57,6 +67,8 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
       windowMs: 60_000,
     }),
     ClockModule,
+    // REST
+    SessionModule,
     // GraphQL
     GraphqlModule.forRoot({
       autoSchemaFile: true,
@@ -66,8 +78,6 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
     versionNeutral(
       McpModule.forRoot({
         server: { name: "api", version: "1.0.0" },
-        // Anyone may call the tools until authentication exists (#37).
-        allowAnonymous: true,
       }),
     ),
     // tRPC
@@ -76,8 +86,6 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
         routers: APP_ROUTER,
         maxBatchSize: 10,
         maxSubscriptions: 5,
-        // Anyone may call the procedures until authentication exists (#37).
-        allowAnonymous: true,
       }),
     ),
     // Messaging

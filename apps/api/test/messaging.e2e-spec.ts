@@ -15,6 +15,7 @@ import { Queue } from "bullmq";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mikroOrmOptions } from "../src/core/database/mikro-orm.options";
+import { accessToken } from "./fake-provider";
 import { redisProxy } from "./redis-proxy";
 
 const DATABASE = `scaffold_messaging_${process.pid}`;
@@ -30,6 +31,7 @@ describe("Messaging (e2e)", () => {
   // Straight to Redis, also while the proxy is cut.
   let queue: Queue;
   let startApp: () => Promise<INestApplication>;
+  let token: string;
 
   beforeAll(async () => {
     const databaseUrl = new URL(process.env["DATABASE_URL"]!);
@@ -56,6 +58,7 @@ describe("Messaging (e2e)", () => {
     process.env["REDIS_URL"] = proxy.url;
     ({ startApp } = await import("./start-app.js"));
     app = await startApp();
+    token = await accessToken();
   }, 60_000);
 
   afterAll(async () => {
@@ -81,6 +84,7 @@ describe("Messaging (e2e)", () => {
   const createNote = async (title: string): Promise<string> => {
     const { body } = await request(app.getHttpServer())
       .post("/v1/notes")
+      .auth(token, { type: "bearer" })
       .send({ title, content: "content" })
       .expect(201);
     return body.id;
@@ -132,6 +136,7 @@ describe("Messaging (e2e)", () => {
 
     await request(app.getHttpServer())
       .post("/v1/notes")
+      .auth(token, { type: "bearer" })
       .send({ title: "S2", content: "content" })
       .expect(500);
 

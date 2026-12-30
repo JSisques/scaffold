@@ -20,8 +20,7 @@ From the repository root:
 pnpm install
 docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL
 docker compose -f apps/worker/docker-compose.yml up -d --wait  # Redis
-export DATABASE_URL=postgres://scaffold:scaffold@localhost:5432/scaffold
-export REDIS_URL=redis://localhost:6379
+cp apps/worker/.env.example apps/worker/.env
 pnpm --filter @repo/contracts build  # Turborepo does it; `pnpm --filter` does not
 pnpm --filter @repo/worker db:migrate
 pnpm --filter @repo/worker start
@@ -40,6 +39,10 @@ URL.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go |
 | `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL                         |
 | `WORKER_PORT`                 | no       | Port of the health checks, `3001` by default          |
+
+`dev`, `start` and `db:*` also read them from `apps/worker/.env`, if it exists. A
+variable that is already in the environment wins. Git ignores that file, and the
+image does not have it.
 
 It does not read `PORT`, because with `pnpm dev` the api would get the same one.
 

@@ -27,9 +27,11 @@ The local development services are not here: PostgreSQL is in
   sends that path to `api:3000`.
 - The address of the proxies in front of the API, as
   [`TRUST_PROXY`](../apps/api/README.md#behind-a-proxy).
-- **No public access to the API or the web app.** They have no authentication yet
-  ([#37](https://github.com/JSisques/scaffold/issues/37)). Neither to the port of
-  the worker, which only has the health checks, nor to PostgreSQL and Redis.
+- An OpenID Connect provider, and the
+  [settings of it](../apps/api/README.md#authentication) in the API.
+- HTTPS in front of the web app and the API.
+- No public access to the port of the worker, which only has the health checks,
+  nor to PostgreSQL and Redis.
 
 ## Images
 

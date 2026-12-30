@@ -4,16 +4,21 @@ import type {
   IQueryBus,
 } from "@jsisques/ddd-kit/application";
 import { FilterFieldRegistry } from "@jsisques/ddd-kit/domain";
-import { toCriteria } from "@jsisques/ddd-kit/transport";
+import {
+  toCriteria,
+  UnauthenticatedException,
+} from "@jsisques/ddd-kit/transport";
 import {
   COMMAND_BUS,
   EventHandler,
   QUERY_BUS,
 } from "@jsisques/nestjs-kit/cqrs";
-import { trpc } from "@jsisques/nestjs-kit/trpc";
+import { requirePermissions, trpc } from "@jsisques/nestjs-kit/trpc";
 import { Inject } from "@nestjs/common";
 import { EventEmitter, on } from "node:events";
 import { NoteCreateCommand } from "@/contexts/notes/application/commands/note-create/note-create.command";
+import { NOTE_PERMISSIONS } from "@/contexts/notes/application/constants/note-permissions/note-permissions.constants";
+import { RequestGrants } from "@/core/auth/request-grants";
 import { DEFAULT_PAGE_SIZE } from "@/core/pagination/default-page-size.constants";
 import { MAX_PAGE_SIZE } from "@/core/pagination/max-page-size.constants";
 import { NOTE_FILTER_FIELDS } from "@/contexts/notes/application/constants/note-filter-fields/note-filter-fields.constants";
@@ -39,7 +44,9 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
   };
 
   readonly router = trpc.router({
+    // Before `.input()`, so only who may call it learns what is wrong with it.
     create: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.write))
       .input(noteCreateSchema)
       .mutation(async ({ input }) =>
         this.mapper.toCreatedResponse(
@@ -47,6 +54,7 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
         ),
       ),
     findByCriteria: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.read))
       .input(noteFindByCriteriaSchema)
       .query(async ({ input }) =>
         this.mapper.toPageResponse(
@@ -57,25 +65,37 @@ export class NoteRouter implements IEventHandler<NoteCreatedEvent> {
           ),
         ),
       ),
-    created: trpc.procedure.subscription(({ signal }) => this.created(signal)),
+    created: trpc.procedure
+      .use(requirePermissions(NOTE_PERMISSIONS.read))
+      .subscription(({ signal }) => this.created(signal, this.grants.expiry())),
   });
 
   constructor(
     @Inject(COMMAND_BUS) private readonly commandBus: ICommandBus,
     @Inject(QUERY_BUS) private readonly queryBus: IQueryBus,
     private readonly mapper: NoteTrpcMapper,
+    private readonly grants: RequestGrants,
   ) {}
 
   async handle(event: NoteCreatedEvent): Promise<void> {
     this.events.emit(CREATED, this.mapper.toEventResponse(event));
   }
 
-  /** Each note created from now on, until the client leaves. */
+  /** Each note created from now on, until the client leaves or its token expires. */
   private async *created(
-    signal: AbortSignal | undefined,
+    left: AbortSignal | undefined,
+    expired: AbortSignal,
   ): AsyncGenerator<NoteTrpcResponseDto, void> {
-    for await (const [note] of on(this.events, CREATED, { signal })) {
-      yield note as NoteTrpcResponseDto;
+    const signal = left ? AbortSignal.any([left, expired]) : expired;
+    try {
+      for await (const [note] of on(this.events, CREATED, { signal })) {
+        yield note as NoteTrpcResponseDto;
+      }
+    } catch (error) {
+      if (expired.aborted && !left?.aborted) {
+        throw new UnauthenticatedException({ cause: error });
+      }
+      throw error;
     }
   }
 }

@@ -22,6 +22,7 @@ import { Redis } from "ioredis";
 import request from "supertest";
 import { REDIS_CONNECTION_TOKEN } from "../src/core/queue/redis-connection-token.constants";
 import { redisProxy } from "./redis-proxy";
+import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 const freePort = async () => {
@@ -52,12 +53,20 @@ async function startWorker() {
   };
 }
 
+let token: string;
+beforeAll(async () => {
+  token = await accessToken();
+});
+
 const post = (app: INestApplication) =>
-  request(app.getHttpServer()).post("/v1/notes/reports");
+  request(app.getHttpServer())
+    .post("/v1/notes/reports")
+    .auth(token, { type: "bearer" });
 
 const createNote = (app: INestApplication) =>
   request(app.getHttpServer())
     .post("/v1/notes")
+    .auth(token, { type: "bearer" })
     .send({ title: "Report", content: "" })
     .expect(201);
 
@@ -190,7 +199,10 @@ describe("Note reports without Redis (e2e)", () => {
 
   async function theRestWorks(app: INestApplication) {
     await createNote(app);
-    await request(app.getHttpServer()).get("/v1/notes").expect(200);
+    await request(app.getHttpServer())
+      .get("/v1/notes")
+      .auth(token, { type: "bearer" })
+      .expect(200);
     const ready = await request(app.getHttpServer())
       .get("/health/ready")
       .expect(200);
