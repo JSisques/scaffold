@@ -93,6 +93,13 @@ change the web app, or what it uses of the API:
 pnpm --filter @repo/e2e test:e2e
 ```
 
+When you change the backups of `infra/compose`, run their test, which only needs
+Docker and takes about five minutes:
+
+```sh
+.github/scripts/check-backups.sh
+```
+
 A change is done when `check` and `test` pass, and the end-to-end tests too when
 they apply. CI runs all of them.
 

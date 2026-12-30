@@ -1,7 +1,7 @@
 # Deploy with Docker Compose
 
-Runs PostgreSQL, Redis, the migrations, the API, the worker and the web app on one
-server. The images are the ones that [each release publishes](../../README.md#releases),
+Runs PostgreSQL, its backups, Redis, the migrations, the API, the worker and the web
+app on one server. The images are the ones that [each release publishes](../../README.md#releases),
 or are built on that server.
 
 ## Deploy
@@ -70,6 +70,9 @@ You need Docker with Compose 2.24 or later and an
 more than 5 minutes, the worker is ready once it
 [stores a heartbeat again](../../apps/worker/README.md#health), up to a minute
 later.
+
+`--wait` fails too if the [first backup](#backups) does, or its copy outside the
+server, although the apps are running.
 
 If a migration fails, its app does not start. See why with
 `docker compose logs migrate worker-migrate`.
@@ -183,7 +186,11 @@ If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
 
 ## Update
 
-1. [Take a backup](#back-up), to be able to go back.
+1. Make a backup, to be able to go back:
+
+   ```sh
+   docker compose exec backup backup now
+   ```
 
 2. Get the new version:
 
@@ -212,7 +219,7 @@ time they load the page.
 **It does not undo the migrations**: the earlier version runs on the database of
 the newer one. First read the migrations in between. If the earlier version cannot
 work with them, for example because they removed a column that it uses,
-[restore the backup](#back-up), which loses what was written after it.
+[restore the backup](#restore-a-backup) that you made before the update, which loses what was written after it.
 
 1. Get the earlier version:
 
@@ -232,37 +239,110 @@ work with them, for example because they removed a column that it uses,
 docker compose down
 ```
 
-The data stays in the volumes `scaffold_postgres-data` and `scaffold_redis-data`,
-which has the jobs and the
+The data stays in the volumes `scaffold_postgres-data`, `scaffold_backups` and
+`scaffold_redis-data`, which has the jobs and the
 [messages](../../apps/api/README.md#integration-events). Adding `-v` **deletes the
-database, the jobs and the messages**.
+database, its backups, the jobs and the messages**.
 
-## Back up
+## Backups
 
-Backups are not automated. To take one by hand:
+The `backup` service makes one when it starts for the first time, and then one a
+day. It keeps the last 7, and deletes an old one only after it made a new one. If
+the server was off when one was due, it makes it when it starts.
 
-```sh
-(umask 077 && docker compose exec -T postgres \
-  pg_dump -U scaffold -Fc scaffold > ~/scaffold-$(date +%Y%m%d-%H%M%S).dump)
-```
-
-To restore one, which **replaces the whole database**, read it into a new database
-first. The current one is deleted only if that works:
+To change it, add to `.env` and run the `up` command again:
 
 ```sh
-docker compose exec -T postgres createdb -U scaffold restored &&
-  docker compose exec -T postgres \
-    pg_restore -U scaffold -d restored --exit-on-error < ~/scaffold-<date>.dump &&
-  docker compose stop api worker &&
-  docker compose exec -T postgres dropdb -U scaffold scaffold &&
-  docker compose exec -T postgres \
-    psql -U scaffold -d postgres -c "ALTER DATABASE restored RENAME TO scaffold"
+BACKUP_INTERVAL_HOURS=6
+BACKUP_KEEP=28
 ```
 
-If it fails before that, delete the new one with
-`docker compose exec -T postgres dropdb -U scaffold restored` and try again.
+- **What you can lose:** everything written after the last backup, so up to one
+  day, or your `BACKUP_INTERVAL_HOURS`.
+- **They are on the same disk as the database.** If the disk fails, both are lost:
+  [copy them outside](#copy-them-outside-the-server). They also take its space.
+- **They only have the database.** The jobs and the messages that wait in Redis are
+  not in them.
+- They are not encrypted. They have all the data of the users, and only the user
+  of the service can read them.
 
-Then start the version of the backup.
+To see them, or to make one now, which also counts for `BACKUP_KEEP`:
 
-A new major version of PostgreSQL cannot read the existing volume: dump the data
-and restore it into a new one. Renovate does not merge those updates by itself.
+```sh
+docker compose exec backup ls -l /backups
+docker compose exec backup backup now
+```
+
+### Know if they fail
+
+The service is `unhealthy` while the last backup or its copy outside failed, or if
+there is no recent one. It tries again every 10 minutes. This command prints why
+and fails, so a monitor of the server can run it:
+
+```sh
+docker compose exec -T backup backup check
+```
+
+### Copy them outside the server
+
+To a bucket of any storage compatible with S3. Create it, private, and a key that
+can list it, and read and write its files. Then add to `.env` and run the `up`
+command again:
+
+```sh
+BACKUP_S3_ENDPOINT=https://s3.eu-west-1.amazonaws.com
+BACKUP_S3_REGION=eu-west-1
+BACKUP_S3_BUCKET=my-bucket/scaffold
+BACKUP_S3_ACCESS_KEY_ID=your-key
+BACKUP_S3_SECRET_ACCESS_KEY=your-secret
+```
+
+The bucket can have a folder after it. Leave the region out if your storage has
+none. Each backup is copied when it is made, and the ones that are missing too.
+
+**The copies are never deleted**, so that who enters the server needs no permission
+to do it. Set in the bucket a lifecycle rule that deletes the old ones, later than
+the server does, or they are copied again.
+
+Without S3, copy them to a folder, and from there to another machine:
+
+```sh
+(umask 077 && docker compose cp backup:/backups ./copies)
+```
+
+### Restore a backup
+
+It **replaces the whole database**, and what was written after the backup is lost.
+
+1. To return to an earlier version, [get it](#go-back-to-an-earlier-version)
+   first, without starting it.
+
+2. Stop what uses the database:
+
+   ```sh
+   docker compose stop api worker
+   ```
+
+3. Restore it, with its name in `/backups` or from a file of the server:
+
+   ```sh
+   docker compose exec backup restore scaffold-20270131-030000.dump --replace
+   docker compose exec -T backup restore - --replace < copy.dump
+   ```
+
+   Without `--replace` it only restores into an empty database, with no tables. It
+   first reads the backup into a new database, which needs space for both: if that
+   fails, the current one stays as it was.
+
+4. Start everything. It applies the migrations that are newer than the backup:
+
+   ```sh
+   docker compose up -d --wait
+   ```
+
+On a new server, [deploy](#deploy) first, and then restore a copy from outside with
+the same steps.
+
+A new major version of PostgreSQL cannot read the existing volume: copy a backup
+out of the server's volumes and restore it into a new one. Renovate does not merge
+those updates by itself.

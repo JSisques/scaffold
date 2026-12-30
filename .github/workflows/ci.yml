@@ -115,3 +115,11 @@ jobs:
 
       - name: Build the images, start them and check that they are ready
         run: .github/scripts/check-images.sh
+
+  backups:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Make backups, restore them and copy them outside
+        run: .github/scripts/check-backups.sh

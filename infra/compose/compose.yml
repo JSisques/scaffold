@@ -18,6 +18,45 @@ services:
       timeout: 3s
       retries: 12
 
+  # Makes the backups of the database, and restores them.
+  backup:
+    build: backup
+    restart: unless-stopped
+    # It ends at once on SIGTERM. The next start repeats a backup in progress.
+    init: true
+    environment:
+      PGHOST: postgres
+      PGUSER: scaffold
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: scaffold
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      # Empty makes no copy outside the server.
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      # The remote `s3` of rclone.
+      RCLONE_CONFIG_S3_TYPE: s3
+      RCLONE_CONFIG_S3_PROVIDER: Other
+      RCLONE_CONFIG_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_S3_REGION: ${BACKUP_S3_REGION:-}
+      RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      # The bucket exists: without this, it needs permission to create it.
+      RCLONE_CONFIG_S3_NO_CHECK_BUCKET: "true"
+    volumes:
+      - backups:/backups
+    # The base image declares a volume here, which nothing uses.
+    tmpfs: /var/lib/postgresql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "backup", "check"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      # The time of the first backup, or of the one after a long stop.
+      start_period: 2m
+
   redis:
     image: redis:8-alpine
     restart: unless-stopped
@@ -183,3 +222,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  backups:
