@@ -76,17 +76,19 @@ describe("Notes over GraphQL (e2e)", () => {
   });
 
   it.each([
-    { title: "a\0b", content: "" },
-    { title: "a", content: "a\0b" },
-  ])("answers an error to the input %j", async (input) => {
+    [{ title: "a\0b", content: "" }, ["#/title"]],
+    [{ title: "a", content: "a\0b" }, ["#/content"]],
+    [{ title: "", content: "a\0b" }, ["#/title", "#/content"]],
+  ])("names the wrong fields of the input %j", async (input, pointers) => {
     const response = await send(
       "mutation ($input: NoteCreateInput!) { createNote(input: $input) { id } }",
       { input },
     );
 
     expect(response.body.errors[0].extensions).toMatchObject({
-      code: "INVALID_STRING",
+      code: "INVALID_REQUEST",
       status: 400,
+      errors: pointers.map((pointer) => ({ pointer, code: "INVALID_STRING" })),
     });
   });
 

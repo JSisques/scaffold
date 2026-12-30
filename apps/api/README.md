@@ -691,6 +691,9 @@ rejects `../`.
    file too, and tokens end in `_TOKEN`: `NOTE_READ_REPOSITORY_TOKEN`, in
    `note-read.repository.ts`. The input of a command has plain values, its
    constructor converts them to value objects, and the handler receives those.
+   Convert them with `convertFields`, as `NoteCreateCommand` does: the answer
+   is then an `INVALID_REQUEST` with a problem for each wrong field, whose
+   `pointer` is its name in the input. Give the input the names of the request.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
    resolvers, tools and routers as providers, and list each tRPC router in

@@ -98,15 +98,36 @@ describe("Notes over REST (e2e)", () => {
   });
 
   it.each([
-    [{ title: "", content: "" }, "INVALID_STRING"],
-    [{ title: "a".repeat(121), content: "" }, "INVALID_STRING"],
-    [{ title: "a\0b", content: "" }, "INVALID_STRING"],
-    [{ title: "a", content: "a\0b" }, "INVALID_STRING"],
-    [{ title: "a" }, "INVALID_REQUEST"],
-  ])("answers 400 to the body %j", async (body, code) => {
+    [{ title: "", content: "" }, ["#/title"]],
+    [{ title: "a".repeat(121), content: "" }, ["#/title"]],
+    [{ title: "a\0b", content: "" }, ["#/title"]],
+    [{ title: "a", content: "a\0b" }, ["#/content"]],
+    [{ title: "", content: "a\0b" }, ["#/title", "#/content"]],
+  ])("names the wrong fields of the body %j", async (body, pointers) => {
     const response = await http().post("/v1/notes").send(body).expect(400);
 
-    expect(response.body).toMatchObject({ status: 400, code });
+    expect(response.body).toMatchObject({
+      status: 400,
+      code: "INVALID_REQUEST",
+      errors: pointers.map((pointer) => ({
+        pointer,
+        code: "INVALID_STRING",
+        detail: expect.any(String),
+      })),
+    });
+  });
+
+  it("names the missing field of a body", async () => {
+    const response = await http()
+      .post("/v1/notes")
+      .send({ title: "a" })
+      .expect(400);
+
+    expect(response.body).toMatchObject({
+      status: 400,
+      code: "INVALID_REQUEST",
+      errors: [{ pointer: "#/content", code: "invalid_type" }],
+    });
   });
 
   it.each([
