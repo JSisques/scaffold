@@ -219,8 +219,8 @@ importers:
         specifier: 0.8.0
         version: 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       '@jsisques/nestjs-kit':
-        specifier: 0.4.0
-        version: 0.4.0(88afa4272d0800d405192013780dcbc9)
+        specifier: 0.4.1
+        version: 0.4.1(88afa4272d0800d405192013780dcbc9)
       '@mikro-orm/core':
         specifier: 7.2.16
         version: 7.2.16
@@ -497,8 +497,8 @@ importers:
         specifier: 0.8.0
         version: 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       '@jsisques/nestjs-kit':
-        specifier: 0.4.0
-        version: 0.4.0(88afa4272d0800d405192013780dcbc9)
+        specifier: 0.4.1
+        version: 0.4.1(88afa4272d0800d405192013780dcbc9)
       '@mikro-orm/core':
         specifier: 7.2.16
         version: 7.2.16
@@ -1505,8 +1505,8 @@ packages:
       eslint-plugin-react-hooks:
         optional: true
 
-  '@jsisques/nestjs-kit@0.4.0':
-    resolution: {integrity: sha512-U33MmSXuZJOY78o/MmmfpOHnX5pYkM1I3DnTX8dtZjTMEiZffV/dwTta+8BTN2oIm0aZf9BorInU47nTccZc/Q==}
+  '@jsisques/nestjs-kit@0.4.1':
+    resolution: {integrity: sha512-h7v0L8HSftWnJPxIbe9n2eR6j+sXqMZmE+UdU+Vdr6uFFhjFCGtc31hLxIoy5AHqsneeN8LpeYCPqBvMqZzoWw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@apollo/server': ^5.5.5
@@ -6552,7 +6552,7 @@ snapshots:
       - supports-color
       - tsrs
 
-  '@jsisques/nestjs-kit@0.4.0(88afa4272d0800d405192013780dcbc9)':
+  '@jsisques/nestjs-kit@0.4.1(88afa4272d0800d405192013780dcbc9)':
     dependencies:
       '@jsisques/ddd-kit': 0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0)
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)
