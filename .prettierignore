@@ -1,2 +1,4 @@
 pnpm-lock.yaml
 projectStructure.cache.json
+apps/api/openapi.json
+apps/web/src/core/api/api.types.ts

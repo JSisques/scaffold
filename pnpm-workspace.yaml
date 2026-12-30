@@ -19,9 +19,11 @@ minimumReleaseAgeExclude:
 # as false: its postinstall is not needed. Neither is the one of esbuild, which
 # only checks the binary that its optional dependency installs, nor the one of
 # msgpackr-extract, whose binaries are optional dependencies too, nor the one of
-# protobufjs, which only warns about its version range.
+# protobufjs, which only warns about its version range, nor the one of
+# @scarf/scarf, which sends install statistics of the Swagger UI.
 allowBuilds:
   "@apollo/protobufjs": false
+  "@scarf/scarf": false
   esbuild: false
   msgpackr-extract: false
   protobufjs: false

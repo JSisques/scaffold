@@ -125,7 +125,10 @@ The build only has the client that the hooks import.
 
 - **REST** is better when others call the API too, or when the web app must not
   depend on the code of the API: another repository or another language. Its
-  types are written by hand, so a change in the API does not fail here.
+  types are in `core/api/api.types.ts`, which is generated from the
+  [OpenAPI document](../api/README.md#openapi-document) of the API. After a
+  change there, run `pnpm run openapi` from the root: a field that is different
+  then fails `check-types` here. Do not edit that file.
 - **tRPC** is better when the web app and the API live in this repository and
   change together. The types come from the router of the API (`AppRouter`), so a
   field that changes there fails `check-types` here. It also sends several calls
@@ -148,11 +151,14 @@ The specs and the stories of `notes` fake both clients with
 ### Remove REST
 
 1. Change the hooks to `note.trpc`, as above.
-2. Delete `src/contexts/notes/api/rest/` and
+2. Delete `src/contexts/notes/api/rest/`, `src/core/api/` and
    `src/core/dependencies/http-client.ts`.
 3. Remove `http` and its import from `src/core/dependencies/dependencies.ts`.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
    the import of `IHttpClient`.
+5. Remove the `openapi` script and `swagger-typescript-api` from `package.json`,
+   the `REST` task from `turbo.json`, and the line of `api.types.ts` from the
+   `.prettierignore` of the root. Run `pnpm install`.
 
 ## Theme
 

@@ -10,6 +10,7 @@
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "check": "turbo run check-types lint build",
+    "openapi": "turbo run openapi",
     "prepare": "husky"
   },
   "devDependencies": {

@@ -36,6 +36,11 @@ jobs:
 
       - run: pnpm run test
 
+      - name: The OpenAPI document and the types of the web app are up to date
+        run: |
+          pnpm run openapi
+          git diff --exit-code -- apps/api/openapi.json apps/web/src/core/api
+
       - name: Start PostgreSQL and Redis
         run: |
           docker compose -f apps/api/docker-compose.yml up -d --wait

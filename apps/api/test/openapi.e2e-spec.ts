@@ -1,0 +1,163 @@
+// Checks `openapi.json` against the real answers. Needs the migrations applied.
+import path from "node:path";
+import SwaggerParser from "@apidevtools/swagger-parser";
+import type { INestApplication } from "@nestjs/common";
+import type { OpenAPIObject } from "@nestjs/swagger";
+import { Ajv } from "ajv";
+import addFormats from "ajv-formats";
+import request, { type Response } from "supertest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  type INoteReportQueuePort,
+  NOTE_REPORT_QUEUE_PORT_TOKEN,
+} from "../src/contexts/note-reports/application/ports/note-report-queue/note-report-queue.port";
+import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
+import { QueueUnavailableException } from "../src/core/queue/queue-unavailable.exception";
+import { startApp } from "./start-app";
+
+// `app.module.ts` reads it when it is imported.
+const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "30")));
+
+const file = path.resolve(__dirname, "../openapi.json");
+
+/** Rejects also the fields that the document does not have. */
+function closeObjects(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(closeObjects);
+  if (typeof schema !== "object" || schema === null) return schema;
+  const closed = Object.fromEntries(
+    Object.entries(schema).map(([key, value]) => [key, closeObjects(value)]),
+  );
+  return "properties" in schema && typeof schema.properties === "object"
+    ? { ...closed, additionalProperties: false }
+    : closed;
+}
+
+describe("OpenAPI document (e2e)", () => {
+  const ajv = new Ajv({ allErrors: true });
+  addFormats.default(ajv);
+  let app: INestApplication;
+  let document: OpenAPIObject;
+  const http = () => request(app.getHttpServer());
+
+  function expectDocumented(
+    response: Response,
+    method: "get" | "post",
+    route: string,
+    status: number,
+  ): void {
+    expect(response.status).toBe(status);
+    const documented = document.paths[route]?.[method]?.responses[status];
+    const type = response.headers["content-type"]?.split(";")[0] ?? "";
+    const schema =
+      documented && "content" in documented
+        ? documented.content?.[type]?.schema
+        : undefined;
+    expect(schema, `${method} ${route} ${status} ${type}`).toBeDefined();
+    ajv.validate(closeObjects(schema) as object, response.body);
+    expect(ajv.errors).toBeNull();
+  }
+
+  beforeAll(async () => {
+    document = (await SwaggerParser.dereference(file)) as OpenAPIObject;
+    app = await startApp();
+  });
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await app.close();
+  });
+
+  it("is valid", async () => {
+    await expect(SwaggerParser.validate(file)).resolves.toBeDefined();
+  });
+
+  it("describes the creation of a note and its errors", async () => {
+    const create = (body: object) => http().post("/v1/notes").send(body);
+
+    expectDocumented(
+      await create({ title: "openapi", content: "" }),
+      "post",
+      "/v1/notes",
+      201,
+    );
+    expectDocumented(await create({ title: "" }), "post", "/v1/notes", 400);
+    expectDocumented(
+      await create({ title: "a".repeat(200_000), content: "" }),
+      "post",
+      "/v1/notes",
+      413,
+    );
+  });
+
+  it("describes the list of notes and its errors", async () => {
+    const found = await http().get("/v1/notes?pageSize=1").expect(200);
+    expect(found.body.items).toHaveLength(1);
+    expectDocumented(found, "get", "/v1/notes", 200);
+    expectDocumented(
+      await http().get("/v1/notes?filter[createdAt][gt]=yesterday"),
+      "get",
+      "/v1/notes",
+      400,
+    );
+
+    vi.spyOn(
+      app.get(NOTE_READ_REPOSITORY_TOKEN, { strict: false }),
+      "findByCriteria",
+    ).mockRejectedValueOnce(new Error("fails"));
+    expectDocumented(await http().get("/v1/notes"), "get", "/v1/notes", 500);
+  });
+
+  it("lists parameters that the api accepts", async () => {
+    const query = new URLSearchParams();
+    for (const parameter of document.paths["/v1/notes"]?.get?.parameters ??
+      []) {
+      if (!("name" in parameter)) continue;
+      const { name, schema } = parameter;
+      if (name.startsWith("filter[createdAt]")) query.set(name, "2000-01-01");
+      else if (name.startsWith("filter[")) query.set(name, "a");
+      else if (name === "sort" && schema && "items" in schema) {
+        const { items } = schema;
+        if (items && "enum" in items) {
+          // Each field once.
+          query.set(name, (items.enum ?? []).filter((_, i) => i % 2).join());
+        }
+      } else if (schema && "default" in schema) {
+        query.set(name, String(schema.default));
+      }
+    }
+    expect([...query.keys()]).toEqual(
+      expect.arrayContaining([
+        "filter[title][contains]",
+        "filter[createdAt][gte]",
+        "sort",
+        "page",
+        "pageSize",
+      ]),
+    );
+
+    await http().get(`/v1/notes?${query}`).expect(200);
+  });
+
+  // Jobs
+  it("describes the request of a report and its errors", async () => {
+    const enqueue = vi.spyOn(
+      app.get<INoteReportQueuePort>(NOTE_REPORT_QUEUE_PORT_TOKEN, {
+        strict: false,
+      }),
+      "enqueue",
+    );
+    const report = () => http().post("/v1/notes/reports");
+
+    enqueue.mockResolvedValueOnce();
+    expectDocumented(await report(), "post", "/v1/notes/reports", 202);
+    enqueue.mockRejectedValueOnce(new QueueUnavailableException());
+    expectDocumented(await report(), "post", "/v1/notes/reports", 503);
+  });
+
+  // Last: the other tests would get 429 too.
+  it("describes the answer over the rate limit", async () => {
+    for (let sent = 0; sent < LIMIT; sent++) await http().get("/v1/notes");
+
+    expectDocumented(await http().get("/v1/notes"), "get", "/v1/notes", 429);
+  });
+});
