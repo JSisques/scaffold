@@ -5,6 +5,7 @@ import {
   ENTITY_MANAGER_MIDDLEWARE,
   UNIT_OF_WORK_MIDDLEWARE,
 } from "@jsisques/nestjs-kit/mikro-orm";
+import { TracingModule } from "@jsisques/nestjs-kit/tracing";
 import { Module } from "@nestjs/common";
 import { HeartbeatModule } from "./contexts/heartbeat/heartbeat.module";
 import { NoteReportsModule } from "./contexts/note-reports/note-reports.module";
@@ -12,6 +13,8 @@ import { ClockModule } from "./core/clock/clock.module";
 import { ConfigModule } from "./core/config/config.module";
 import { DatabaseModule } from "./core/database/database.module";
 import { QueueModule } from "./core/queue/queue.module";
+import { TracingSdk } from "./core/tracing/tracing-sdk";
+import { TracingShutdown } from "./core/tracing/tracing-shutdown";
 
 @Module({
   imports: [
@@ -25,6 +28,7 @@ import { QueueModule } from "./core/queue/queue.module";
     }),
     // The only HTTP routes of the worker.
     HealthModule.forRoot(),
+    ...(TracingSdk.instance ? [TracingModule] : []),
     ClockModule,
     QueueModule,
     // Example context
@@ -32,5 +36,6 @@ import { QueueModule } from "./core/queue/queue.module";
     // Jobs of the api
     NoteReportsModule,
   ],
+  providers: [...(TracingSdk.instance ? [TracingShutdown] : [])],
 })
 export class AppModule {}

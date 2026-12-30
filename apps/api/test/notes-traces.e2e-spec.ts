@@ -1,78 +1,24 @@
 // Needs the migrations applied and the app built: the SDK has to start before
 // the rest of the app, which only happens in the real process.
-import { type ChildProcess, spawn } from "node:child_process";
-import { once } from "node:events";
-import { createServer, type Server } from "node:http";
+import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import path from "node:path";
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  freePort,
+  type ISpan,
+  logsOf,
+  spansOf,
+  startCollector,
+  startProcess,
+} from "./traced-process";
 
-interface ISpan {
-  traceId: string;
-  spanId: string;
-  parentSpanId?: string;
-  name: string;
-  attributes: { key: string; value: unknown }[];
-}
-
-const MAIN = path.resolve("dist/main.js");
 const title = `traces-${Date.now()}`;
 const content = `content-of-${title}`;
 const token = `token-of-${title}`;
 
-async function listen(server: Server): Promise<number> {
-  await once(server.listen(0, "127.0.0.1"), "listening");
-  return (server.address() as AddressInfo).port;
-}
-
-async function freePort(): Promise<number> {
-  const server = createServer();
-  const port = await listen(server);
-  await once(server.close(), "close");
-  return port;
-}
-
-/** The built app in its own process, as `pnpm start` runs it. */
-async function startProcess(env: Record<string, string>) {
-  const port = await freePort();
-  const child: ChildProcess = spawn(process.execPath, [MAIN], {
-    env: { ...process.env, ...env, NODE_ENV: "production", PORT: `${port}` },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const exited = once(child, "exit");
-  let output = "";
-  const started = new Promise<void>((resolve) => {
-    const read = (chunk: Buffer) => {
-      output += chunk.toString();
-      if (output.includes("API listening")) {
-        resolve();
-      }
-    };
-    child.stdout?.on("data", read);
-    child.stderr?.on("data", read);
-  });
-  await Promise.race([started, exited]);
-  return {
-    http: request(`http://127.0.0.1:${port}`),
-    output: () => output,
-    stop: async () => {
-      child.kill("SIGTERM");
-      const [code, signal] = await exited;
-      return { code, signal };
-    },
-  };
-}
-
-const logsOf = (output: string): Record<string, unknown>[] =>
-  output
-    .split("\n")
-    .filter((line) => line.startsWith("{"))
-    .map((line) => JSON.parse(line));
-
 describe("Traces of the notes (e2e)", () => {
-  const paths: string[] = [];
-  const bodies: string[] = [];
+  let paths: string[];
+  let bodies: string[];
   let collector: Server;
   let beforeStop: number;
   let exit: unknown;
@@ -80,16 +26,8 @@ describe("Traces of the notes (e2e)", () => {
   let spans: ISpan[];
 
   beforeAll(async () => {
-    collector = createServer((req, res) => {
-      let body = "";
-      req.on("data", (chunk) => (body += chunk));
-      req.on("end", () => {
-        paths.push(req.url ?? "");
-        bodies.push(body);
-        res.setHeader("content-type", "application/json").end("{}");
-      });
-    });
-    const port = await listen(collector);
+    const { port, ...received } = await startCollector();
+    ({ collector, paths, bodies } = received);
     const app = await startProcess({
       OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
       // Only the shutdown sends them.
@@ -106,12 +44,7 @@ describe("Traces of the notes (e2e)", () => {
     beforeStop = bodies.length;
     exit = await app.stop();
     output = app.output();
-    spans = bodies.flatMap((body) =>
-      JSON.parse(body).resourceSpans.flatMap(
-        (resource: { scopeSpans: { spans: ISpan[] }[] }) =>
-          resource.scopeSpans.flatMap((scope) => scope.spans),
-      ),
-    );
+    spans = spansOf(bodies);
   }, 60_000);
 
   afterAll(() => {

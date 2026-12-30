@@ -129,7 +129,10 @@ services:
       dockerfile: apps/worker/Dockerfile
       target: worker
     restart: unless-stopped
-    environment: *worker-environment
+    environment:
+      <<: *worker-environment
+      # Empty turns the traces off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     # The time that a running job has to finish. After it, Docker kills the
     # process and the job runs again.
     stop_grace_period: 1m

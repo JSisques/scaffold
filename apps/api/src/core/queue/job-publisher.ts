@@ -1,7 +1,8 @@
 import type { ILogger } from "@jsisques/ddd-kit/application";
 import { LOGGER } from "@jsisques/nestjs-kit/logging";
 import { Inject, Injectable } from "@nestjs/common";
-import { Queue } from "bullmq";
+import { context, propagation } from "@opentelemetry/api";
+import { type JobsOptions, Queue } from "bullmq";
 import { Redis } from "ioredis";
 import { JOB_RETRIES } from "./job-retries.constants";
 import { QueueUnavailableException } from "./queue-unavailable.exception";
@@ -41,7 +42,11 @@ export class JobPublisher {
       this.queues.set(key, queue);
     }
     try {
-      await queue.add(name, data, { jobId: id, ...JOB_RETRIES });
+      await queue.add(name, data, {
+        jobId: id,
+        ...JOB_RETRIES,
+        ...traceOfRequest(),
+      });
     } catch (error) {
       this.log("Job not enqueued", error as Error, { job: name, id });
       if (this.queues.get(key) === queue) {
@@ -68,4 +73,14 @@ export class JobPublisher {
   private log(message: string, error: Error, fields: object): void {
     this.logger.log("warn", message, { ...fields, error: error.message });
   }
+}
+
+/** What the worker needs to continue the trace of the request, if there is one. */
+function traceOfRequest(): Pick<JobsOptions, "telemetry"> {
+  const carrier = {};
+  // Without the baggage, which can hold private data.
+  propagation.inject(propagation.deleteBaggage(context.active()), carrier);
+  return Object.keys(carrier).length > 0
+    ? { telemetry: { metadata: JSON.stringify(carrier) } }
+    : {};
 }

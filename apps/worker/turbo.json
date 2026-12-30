@@ -17,7 +17,7 @@
     },
     "dev": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["DATABASE_URL", "REDIS_URL", "WORKER_PORT"]
+      "passThroughEnv": ["DATABASE_URL", "OTEL_*", "REDIS_URL", "WORKER_PORT"]
     }
   }
 }

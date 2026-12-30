@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ILogger } from "@jsisques/ddd-kit/application";
+import { context, propagation } from "@opentelemetry/api";
 import type { Redis } from "ioredis";
 import { JobPublisher } from "./job-publisher";
 import { QueueUnavailableException } from "./queue-unavailable.exception";
@@ -56,6 +57,32 @@ describe("JobPublisher", () => {
         attempts: 3,
         backoff: { type: "exponential", delay: 1_000 },
       },
+    );
+  });
+
+  it("sends the trace of the request with the job, without its baggage", async () => {
+    const active = propagation.setBaggage(
+      context.active(),
+      propagation.createBaggage({ user: { value: "s3cret" } }),
+    );
+    vi.spyOn(context, "active").mockReturnValue(active);
+    vi.spyOn(propagation, "inject").mockImplementation((from, carrier) => {
+      Object.assign(carrier as object, {
+        traceparent: "00-trace-span-01",
+        ...(propagation.getBaggage(from) && { baggage: "user=s3cret" }),
+      });
+    });
+
+    await publisher.publish(target, job);
+    vi.restoreAllMocks();
+
+    expect(add).toHaveBeenCalledExactlyOnceWith(
+      "example-job",
+      { some: "data" },
+      expect.objectContaining({
+        jobId: id,
+        telemetry: { metadata: '{"traceparent":"00-trace-span-01"}' },
+      }),
     );
   });
 
