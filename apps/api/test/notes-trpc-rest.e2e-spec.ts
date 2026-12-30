@@ -78,20 +78,21 @@ describe("Notes over tRPC, as over REST (e2e)", () => {
   });
 
   it.each([
-    [{ title: "", content: "" }, "INVALID_STRING"],
-    [{ title: "a".repeat(121), content: "" }, "INVALID_STRING"],
-    [{ title: "a\0b", content: "" }, "INVALID_STRING"],
-    [{ title: "a", content: "a\0b" }, "INVALID_STRING"],
-    [{ title: "a" }, "INVALID_REQUEST"],
-  ])("answers the problem of REST to the input %j", async (input, code) => {
+    { title: "", content: "" },
+    { title: "a".repeat(121), content: "" },
+    { title: "a\0b", content: "" },
+    { title: "a", content: "a\0b" },
+    { title: "", content: "a\0b" },
+    { title: "a" },
+  ])("answers the problem of REST to the input %j", async (input) => {
     const rest = await http().post("/v1/notes").send(input).expect(400);
     const problem = await problemOf(client.notes.create.mutate(input as never));
 
-    expect(problem).toMatchObject({ status: 400, code });
+    expect(problem).toMatchObject({ status: 400, code: "INVALID_REQUEST" });
     expect(problem).toEqual({
       status: rest.body.status,
       code: rest.body.code,
-      ...(rest.body.errors ? { errors: rest.body.errors } : {}),
+      errors: rest.body.errors,
     });
   });
 

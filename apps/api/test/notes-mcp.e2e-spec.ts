@@ -77,9 +77,6 @@ describe("Notes over MCP (e2e)", () => {
 
   it.each([
     ["note-create", { title: 1 }, "INVALID_REQUEST"],
-    ["note-create", { title: "", content: "" }, "INVALID_STRING"],
-    ["note-create", { title: "a\0b", content: "" }, "INVALID_STRING"],
-    ["note-create", { title: "a", content: "a\0b" }, "INVALID_STRING"],
     [
       "note-find-by-criteria",
       { pagination: { pageSize: 101 } },
@@ -90,6 +87,25 @@ describe("Notes over MCP (e2e)", () => {
     await expect(call(name, args)).resolves.toMatchObject({
       isError: true,
       body: { code, status: 400 },
+    });
+  });
+
+  it.each([
+    [{ title: "", content: "" }, ["#/title"]],
+    [{ title: "a\0b", content: "" }, ["#/title"]],
+    [{ title: "a", content: "a\0b" }, ["#/content"]],
+    [{ title: "", content: "a\0b" }, ["#/title", "#/content"]],
+  ])("names the wrong fields of the note %j", async (args, pointers) => {
+    await expect(call("note-create", args)).resolves.toMatchObject({
+      isError: true,
+      body: {
+        code: "INVALID_REQUEST",
+        status: 400,
+        errors: pointers.map((pointer) => ({
+          pointer,
+          code: "INVALID_STRING",
+        })),
+      },
     });
   });
 

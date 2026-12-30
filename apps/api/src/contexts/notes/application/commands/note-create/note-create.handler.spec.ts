@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { IntegrationEvent, IOutbox } from "@jsisques/ddd-kit/application";
 import {
-  type DomainEvent,
-  InvalidStringException,
-} from "@jsisques/ddd-kit/domain";
+  type IntegrationEvent,
+  InvalidRequestException,
+  type IOutbox,
+} from "@jsisques/ddd-kit/application";
+import type { DomainEvent } from "@jsisques/ddd-kit/domain";
 import { FixedClock } from "@jsisques/ddd-kit/infrastructure";
 import type { NoteAggregate } from "@/contexts/notes/domain/aggregates/note/note.aggregate";
 import { noteCreatedContract } from "@/contexts/notes/application/integration-events/note-created/note-created.integration-event";
@@ -81,13 +82,30 @@ describe("NoteCreateHandler", () => {
     );
   });
 
-  it("turns the input into value objects, so an invalid one has no command", () => {
+  it("turns the input into value objects", () => {
     const command = new NoteCreateCommand({ title: "t", content: "c" });
 
     expect(command.title).toEqual(new NoteTitleValueObject("t"));
     expect(command.content).toEqual(new NoteContentValueObject("c"));
-    expect(() => new NoteCreateCommand({ title: "", content: "" })).toThrow(
-      InvalidStringException,
+  });
+
+  it("rejects an invalid input with a problem for each wrong field", () => {
+    const create = () => new NoteCreateCommand({ title: "", content: "a\0b" });
+
+    expect(create).toThrow(InvalidRequestException);
+    expect(create).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({
+            pointer: "#/title",
+            code: "INVALID_STRING",
+          }),
+          expect.objectContaining({
+            pointer: "#/content",
+            code: "INVALID_STRING",
+          }),
+        ],
+      }),
     );
   });
 });

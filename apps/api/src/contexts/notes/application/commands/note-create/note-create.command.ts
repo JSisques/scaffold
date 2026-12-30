@@ -1,4 +1,4 @@
-import { Command } from "@jsisques/ddd-kit/application";
+import { Command, convertFields } from "@jsisques/ddd-kit/application";
 import { NoteContentValueObject } from "@/contexts/notes/domain/value-objects/note-content/note-content.vo";
 import { NoteTitleValueObject } from "@/contexts/notes/domain/value-objects/note-title/note-title.vo";
 import type { INoteCreateInput } from "./note-create.input";
@@ -10,7 +10,9 @@ export class NoteCreateCommand extends Command<INoteCreateResult> {
 
   constructor(input: INoteCreateInput) {
     super();
-    this.title = new NoteTitleValueObject(input.title);
-    this.content = new NoteContentValueObject(input.content);
+    ({ title: this.title, content: this.content } = convertFields(input, {
+      title: (title) => new NoteTitleValueObject(title),
+      content: (content) => new NoteContentValueObject(content),
+    }));
   }
 }
