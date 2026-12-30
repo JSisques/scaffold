@@ -61,9 +61,6 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
     GraphqlModule.forRoot({
       autoSchemaFile: true,
       maxComplexity: 100,
-      // Otherwise it closes the server before the subscriptions of tRPC end,
-      // and waits 10 seconds for them.
-      stopOnApplicationShutdown: true,
     }),
     // MCP
     versionNeutral(
