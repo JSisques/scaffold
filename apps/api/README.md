@@ -465,8 +465,10 @@ grpcurl -plaintext -import-path packages/contracts/proto -proto notes/v1/notes.p
 - **Stream:** `WatchCreatedNotes` gets the notes created with any transport,
   and ends with `UNAUTHENTICATED` when its token expires.
   **It only gets those created in its own replica**, and none of the ones created
-  while the client was disconnected. A connection can have 100 calls open at
-  once, streams included, and nothing limits the streams of each client.
+  while the client was disconnected. Each user can have 5 streams open in each
+  replica, over all of its connections: one more ends in `RESOURCE_EXHAUSTED`,
+  and the open ones go on. A connection can have 100 calls open at once, streams
+  included.
 - **Health:** the port serves `grpc.health.v1.Health`, which says `NOT_SERVING`
   while the database does not answer or the app is stopping.
 - **Reflection:** with `GRPC_REFLECTION=true`, `grpcurl -plaintext localhost:50051 list`

@@ -34,6 +34,8 @@ export function configureGrpc(app: INestApplication): void {
     protoPath: NOTES_PROTO_PATH,
     loader: NOTES_LOADER_OPTIONS,
     reflection: grpcReflection,
+    // The rate limit counts a stream only when it opens.
+    maxStreams: 5,
     channelOptions: {
       interceptors: [openGrants(app.get(RequestGrants))],
     },
