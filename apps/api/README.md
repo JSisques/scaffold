@@ -988,9 +988,12 @@ An aggregate is only built by its builder, and lint enforces it: handlers and
 mappers inject the builder factory. `create()` builds nothing, it only records
 the creation event, so a mapper does not call it.
 
-A domain event carries plain values, always in `data`. Its `aggregateType` is the
-name of the aggregate class, so a bundler must not minify the class names. Lint
-enforces the shape of events.
+A domain event carries plain values, always in `data`. Its class has only its
+`EVENT_NAME`, with no constructor, and the aggregate records it with
+`this.record(NoteUpdatedEvent, this.toPrimitives())`, which fills in the id, type
+and version of the aggregate and the time. The `aggregateType` is the name of the
+aggregate class, so a bundler must not minify the class names. Lint enforces the
+shape of events.
 
 Each transport declares its own response DTOs, and in gRPC they are the types
 generated from the `.proto`. In REST, MCP, tRPC and gRPC a mapper writes
