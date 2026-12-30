@@ -42,3 +42,6 @@ projectStructure.cache.json
 
 # Storybook
 storybook-static
+
+# Playwright
+test-results

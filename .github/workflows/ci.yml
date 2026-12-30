@@ -67,3 +67,17 @@ jobs:
 
       - name: End-to-end tests of the worker
         run: pnpm --filter @repo/worker test:e2e
+
+      - name: Install the libraries of the browser
+        run: pnpm --filter @repo/e2e exec playwright install-deps chromium
+
+      - name: Tests of the web app and the api in a browser
+        id: browser
+        run: pnpm --filter @repo/e2e test:e2e --forbid-only
+
+      - name: Upload the traces of the tests that failed
+        if: failure() && steps.browser.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: apps/e2e/test-results
