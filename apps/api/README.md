@@ -286,6 +286,9 @@ curl http://localhost:3000/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"note-find-by-criteria","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
 ```
 
+Each request carries one message. A JSON-RPC batch is answered 400 and runs no
+tool, even with a single message in it.
+
 ### tRPC
 
 `/trpc`, with the procedures `notes.create` (mutation), `notes.findByCriteria`
