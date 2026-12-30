@@ -30,3 +30,4 @@ Issue: https://github.com/JSisques/scaffold/issues/119. Two pull requests: the A
 - L4. T1 done: 249 unit tests, and `notes-persistence` against PostgreSQL checks the SQL of an update. `Command` already has an `id`, so the commands call theirs `noteId`; the input keeps `id`, for the pointer `#/id`.
 - L5. Every operation answers `{ id }`, as `createNote` does, except `DELETE /notes/:id`, which answers 204 with no body.
 - L6. T2 done: 273 unit tests of the api and 372 end to end, all with PostgreSQL and Redis. An update without fields is accepted: it adds one to the version and publishes its event.
+- L7. Review of the user on the API: "por qué hacer un tipo cuando literal podemos usar la interfaz del agregado [...] con un partial y un pick". `INoteChanges` is now `Partial<Pick<INoteProps, "title" | "content">>`. The envelope of the events, `IDeleteRepository` and the lint rules go in issues of the kits.
