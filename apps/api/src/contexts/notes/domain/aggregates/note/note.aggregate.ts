@@ -15,12 +15,6 @@ export interface INoteProps {
   version?: number;
 }
 
-/** What an update can change. A field left out keeps its value. */
-export interface INoteChanges {
-  title?: NoteTitleValueObject;
-  content?: NoteContentValueObject;
-}
-
 export class NoteAggregate extends AggregateRoot<NoteIdValueObject> {
   private _title: NoteTitleValueObject;
   private _content: NoteContentValueObject;
@@ -54,7 +48,11 @@ export class NoteAggregate extends AggregateRoot<NoteIdValueObject> {
     );
   }
 
-  update(changes: INoteChanges, updatedAt: DateValueObject): void {
+  /** A field left out keeps its value. */
+  update(
+    changes: Partial<Pick<INoteProps, "title" | "content">>,
+    updatedAt: DateValueObject,
+  ): void {
     this._title = changes.title ?? this._title;
     this._content = changes.content ?? this._content;
     this.record(

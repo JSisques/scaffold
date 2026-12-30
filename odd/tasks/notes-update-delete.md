@@ -33,3 +33,4 @@ Issue: https://github.com/JSisques/scaffold/issues/119. Two pull requests: the A
 - L7. T3 done: https://github.com/JSisques/scaffold/pull/147, with its CI in green.
 - L8. T4 and T5 done: 76 tests of the web app, and 10 in a browser with REST. With tRPC and with GraphQL 9 of 10 pass: the other one intercepts the path of REST, as "Remove REST" of the README says.
 - L9. Seen once in 12 runs, not caused by this change and not fixed: a note created while a filtered list loads for the first time can leave the list on "No notes found".
+- L10. Review of the user on the API: "por qué hacer un tipo cuando literal podemos usar la interfaz del agregado [...] con un partial y un pick". `INoteChanges` is now `Partial<Pick<INoteProps, "title" | "content">>`. The envelope of the events, `IDeleteRepository` and the lint rules go in issues of the kits.
