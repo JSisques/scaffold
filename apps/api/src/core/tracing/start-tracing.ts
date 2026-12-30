@@ -1,8 +1,14 @@
+// gRPC
+import { GrpcInstrumentation } from "@opentelemetry/instrumentation-grpc";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
 import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
+// gRPC
+import { register } from "node:module";
+// gRPC
+import { pathToFileURL } from "node:url";
 import { resolveTracesEndpoint } from "@/core/config/traces-endpoint";
 import { maskSqlValues } from "./mask-sql-values";
 import { StatusMessageRemover } from "./status-message-remover";
@@ -15,6 +21,12 @@ export function startTracing(): NodeSDK | undefined {
   if (!endpoint) {
     return undefined;
   }
+  // gRPC: grpc-js is loaded by an `import`, which only a loader hook sees.
+  register(
+    "@opentelemetry/instrumentation/hook.mjs",
+    pathToFileURL(__filename),
+    { data: { include: ["@grpc/grpc-js"] } },
+  );
   const sdk = new NodeSDK({
     serviceName: "api",
     spanProcessors: [
@@ -32,6 +44,8 @@ export function startTracing(): NodeSDK | undefined {
     metricReaders: [],
     logRecordProcessors: [],
     instrumentations: [
+      // gRPC
+      new GrpcInstrumentation(),
       new HttpInstrumentation({
         // It has the filters of the lists and the input of tRPC.
         startIncomingSpanHook: () => ({ "url.query": undefined }),

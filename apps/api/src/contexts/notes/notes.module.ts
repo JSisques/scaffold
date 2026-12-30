@@ -14,6 +14,8 @@ import { NoteEntity } from "./infrastructure/persistence/mikro-orm/entities/note
 import { NoteMapper } from "./infrastructure/persistence/mikro-orm/mappers/note/note.mapper";
 import { NoteReadMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-read-mikro-orm/note-read-mikro-orm.repository";
 import { NoteWriteMikroOrmRepository } from "./infrastructure/persistence/mikro-orm/repositories/note-write-mikro-orm/note-write-mikro-orm.repository";
+import { NoteGrpcController } from "./transport/grpc/controllers/note-grpc/note-grpc.controller";
+import { NoteGrpcMapper } from "./transport/grpc/mappers/note-grpc/note-grpc.mapper";
 import { NoteResolver } from "./transport/graphql/resolvers/note/note.resolver";
 import { NoteMcpMapper } from "./transport/mcp/mappers/note-mcp/note-mcp.mapper";
 import { NoteCreateTool } from "./transport/mcp/tools/note-create/note-create.tool";
@@ -27,12 +29,14 @@ import { NoteRouter } from "./transport/trpc/routers/note/note.router";
 @Module({
   imports: [
     MikroOrmModule.forFeature([NoteEntity]),
-    // tRPC
+    // tRPC and gRPC
     AuthenticationModule,
   ],
   controllers: [
     // REST
     NoteController,
+    // gRPC
+    NoteGrpcController,
   ],
   providers: [
     NoteCreateHandler,
@@ -51,6 +55,8 @@ import { NoteRouter } from "./transport/trpc/routers/note/note.router";
     NoteRestMapper,
     // GraphQL
     NoteResolver,
+    // gRPC
+    NoteGrpcMapper,
     // MCP
     NoteMcpMapper,
     NoteCreateTool,

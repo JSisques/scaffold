@@ -41,6 +41,12 @@ jobs:
           pnpm run openapi
           git diff --exit-code -- apps/api/openapi.json apps/web/src/core/api
 
+      - name: The types of the .proto files are up to date
+        run: |
+          pnpm run proto
+          git diff --exit-code -- packages/contracts/src/generated
+          test -z "$(git status --porcelain -- packages/contracts/src/generated)"
+
       - name: Start PostgreSQL, the local provider and Redis
         run: |
           docker compose -f apps/api/docker-compose.yml up -d --wait

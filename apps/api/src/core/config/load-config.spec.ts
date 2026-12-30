@@ -10,8 +10,14 @@ describe("loadConfig", () => {
         PORT: "4000",
         DATABASE_URL: URL_VALUE,
         TRUST_PROXY: "10.0.0.5",
+        // gRPC
+        GRPC_PORT: "6000",
+        GRPC_REFLECTION: "true",
       }),
     ).toEqual({
+      // gRPC
+      grpcPort: 6000,
+      grpcReflection: true,
       port: 4000,
       databaseUrl: URL_VALUE,
       trustedProxies: ["10.0.0.5"],
@@ -21,6 +27,9 @@ describe("loadConfig", () => {
   it("defaults the port, trusts no proxy and accepts the postgresql scheme", () => {
     const url = "postgresql://localhost/db";
     expect(loadConfig({ DATABASE_URL: url })).toEqual({
+      // gRPC
+      grpcPort: 50051,
+      grpcReflection: false,
       port: 3000,
       databaseUrl: url,
       trustedProxies: [],
@@ -30,6 +39,18 @@ describe("loadConfig", () => {
   it("rejects an invalid port", () => {
     expect(() => loadConfig({ PORT: "abc", DATABASE_URL: URL_VALUE })).toThrow(
       'Invalid PORT: "abc"',
+    );
+  });
+
+  // gRPC
+  it.each([
+    [{ GRPC_PORT: "abc" }, 'Invalid GRPC_PORT: "abc"'],
+    [{ GRPC_REFLECTION: "yes" }, 'Invalid GRPC_REFLECTION: "yes"'],
+    [{ GRPC_PORT: "3000" }, "GRPC_PORT and PORT must differ: both are 3000"],
+    [{ PORT: "50051" }, "GRPC_PORT and PORT must differ: both are 50051"],
+  ])("rejects %j", (env, message) => {
+    expect(() => loadConfig({ ...env, DATABASE_URL: URL_VALUE })).toThrow(
+      message,
     );
   });
 

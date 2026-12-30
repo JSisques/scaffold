@@ -23,7 +23,7 @@ get wrong.
 | `apps/web`                   | React single page application ([README](apps/web/README.md))                     |
 | `apps/worker`                | NestJS worker, scheduled tasks and jobs ([README](apps/worker/README.md))        |
 | `apps/e2e`                   | Tests of the web app and the API in a browser ([README](apps/e2e/README.md))     |
-| `packages/contracts`         | The jobs that the API asks the worker for                                        |
+| `packages/contracts`         | The jobs that the API asks the worker for, and the `.proto` files of the API     |
 | `packages/eslint-config`     | The lint rules that the apps extend                                              |
 | `packages/nest-scripts`      | The `dev` command of the NestJS apps ([README](packages/nest-scripts/README.md)) |
 | `packages/typescript-config` | The `tsconfig.json` files that the apps extend                                   |
@@ -105,6 +105,8 @@ they apply. CI runs all of them.
 - **Add a scheduled task or a job:** in
   [the worker](apps/worker/README.md#add-a-scheduled-task).
 - **Remove a transport:** [the files and lines of each one](apps/api/README.md#remove-a-transport).
+- **Change a `.proto` file:** [write its types again](apps/api/README.md#grpc)
+  in the same change.
 - **Change a REST endpoint:** [write the OpenAPI document again](apps/api/README.md#openapi-document)
   in the same change.
 - **Add an environment variable to the API:** read it in `src/core/config/`, and

@@ -17,6 +17,9 @@
     "openapi": {
       "cache": false
     },
+    "proto": {
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true

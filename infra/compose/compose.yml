@@ -69,6 +69,10 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
+      # gRPC
+      GRPC_PORT: 50051
+      # Empty leaves the reflection off.
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-}
       # Jobs and messaging. No `depends_on`: the API starts and runs without Redis.
       REDIS_URL: redis://redis:6379
       # The OpenID Connect provider. See README.md.
@@ -84,6 +88,10 @@ services:
     # Loopback only: it serves plain HTTP, and tokens need HTTPS.
     ports:
       - "127.0.0.1:3000:3000"
+    # gRPC: only on the networks of Compose, not published, because it is plain
+    # text. Nothing calls it yet.
+    expose:
+      - "50051"
     networks:
       - default
       - proxy

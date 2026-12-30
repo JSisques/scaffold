@@ -8,4 +8,9 @@ const { parser } = nest({ root: import.meta.dirname }).find(
 ).languageOptions;
 
 /** @type {import("eslint").Linter.Config[]} */
-export default [...config, { files: ["**/*.ts"], languageOptions: { parser } }];
+export default [
+  ...config,
+  { files: ["**/*.ts"], languageOptions: { parser } },
+  // What `pnpm run proto` writes.
+  { ignores: ["src/generated/**"] },
+];

@@ -29,5 +29,6 @@ COPY --from=build /deploy/package.json ./
 COPY --from=build /deploy/node_modules ./node_modules
 COPY --from=build /repo/apps/api/dist ./dist
 USER node
-EXPOSE 3000
+# HTTP and gRPC.
+EXPOSE 3000 50051
 CMD ["node", "dist/main.js"]
