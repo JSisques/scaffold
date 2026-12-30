@@ -8,10 +8,8 @@ PostgreSQL and [MikroORM](https://mikro-orm.io/), with
 Redis, served over REST, GraphQL,
 MCP and [tRPC](https://trpc.io/), and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
-
-> **Authentication is pending: every endpoint is open** (REST, GraphQL, MCP and
-> tRPC).
-> Do not expose the app to an untrusted network.
+Users sign in at an external OpenID Connect provider: see
+[Authentication](#authentication).
 
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
 NestJS: request context, JSON logs, buses, problem details, health checks,
@@ -24,11 +22,10 @@ From the repository root:
 
 ```sh
 pnpm install
-docker compose -f apps/api/docker-compose.yml up -d --wait
-export DATABASE_URL=postgres://scaffold:scaffold@localhost:5432/scaffold
+docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL and the provider
 # Jobs: Redis, and the package that the api imports.
 docker compose -f apps/worker/docker-compose.yml up -d --wait
-export REDIS_URL=redis://localhost:6379
+cp apps/api/.env.example apps/api/.env
 pnpm --filter @repo/contracts build
 pnpm --filter @repo/api db:migrate
 pnpm --filter @repo/api db:seed   # optional: example data
@@ -39,20 +36,34 @@ pnpm --filter @repo/api start
 ## Environment variables
 
 The app reads them from the process environment and fails at startup when one is
-missing or invalid.
+missing or invalid. `dev`, `start` and `db:*` also read them from
+`apps/api/.env`, if it exists. A variable that is already in the environment
+wins. Git ignores that file, and the image does not have it.
 
-| Variable                      | Required | Meaning                                                                                      |
-| ----------------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                         |
-| `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                      |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                        |
-| `PORT`                        | no       | Listening port, `3000` by default                                                            |
-| `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default               |
-| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL, for the [messages](#integration-events) and the [jobs](#jobs) |
-| `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default               |
+| Variable                      | Required | Meaning                                                                                                  |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| `AUTH_AUDIENCE`               | yes      | The `aud` that the [access tokens](#authentication) of this api have                                     |
+| `AUTH_CLIENT_ID`              | yes      | Client of the web app in the provider, for the [session](#session-endpoints)                             |
+| `AUTH_CLIENT_SECRET`          | yes      | Secret of that client                                                                                    |
+| `AUTH_ISSUER`                 | yes      | URL of the provider, exactly as in the `iss` of its tokens. `https://`, or `http://` for a loopback host |
+| `AUTH_PERMISSIONS_CLAIM`      | no       | Claim with the [permissions](#permissions), `scope` by default                                           |
+| `AUTH_REDIRECT_URI`           | yes      | The `/auth/callback` of the web app. Its origin is the only one that can use the session                 |
+| `AUTH_SCOPE`                  | no       | Scopes of the sign in, with `openid`. `openid offline_access` by default                                 |
+| `AUTH_TENANT_CLAIM`           | no       | Claim with the tenant of the user, `tenant_id` by default                                                |
+| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                                     |
+| `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                                    |
+| `PORT`                        | no       | Listening port, `3000` by default                                                                        |
+| `RATE_LIMIT`                  | no       | [Requests per minute](#rate-limit) that each client can send, `100` by default                           |
+| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL, for the [messages](#integration-events) and the [jobs](#jobs)             |
+| `TRUST_PROXY`                 | no       | [Proxies](#behind-a-proxy) that say the address of the client, none by default                           |
 
-The compose files start a local PostgreSQL with throwaway credentials and a local
-Redis with no password, both reachable only from this machine. To deploy the app,
+The migrations need only `DATABASE_URL`. The provider does not have to be running
+when the app starts.
+
+The compose files start a local PostgreSQL with throwaway credentials, a local
+[provider](#local-provider) and a local Redis with no password, all reachable only
+from this machine. To deploy the app,
 see [`infra/`](../../infra/README.md).
 
 PostgreSQL cancels any statement of the app that runs for over 30 seconds.
@@ -74,6 +85,7 @@ pnpm --filter @repo/api test:e2e     # the real app against PostgreSQL and Redis
 `DATABASE_URL` and `REDIS_URL` are unset, and leaves the rows it creates there. The tests of `db:seed`
 and of the [messages](#integration-events) use databases of their own on the same server, so the user
 of `DATABASE_URL` must be able to create them. In Redis it uses the databases 14 and 15.
+It needs no identity provider: `test/fake-provider.ts` starts one and signs the tokens.
 
 The api imports the compiled [`@repo/contracts`](../../packages/contracts/).
 Turborepo builds it. Before a command with `pnpm --filter`, run
@@ -171,6 +183,13 @@ client's one when it sends a valid one, else a new one.
 answers 503 when the database does not. It does not check Redis: the app
 [works without it](#when-redis-is-down).
 
+Both are public. Every other endpoint of the four transports needs an
+[access token](#authentication). The examples below have it in `TOKEN`:
+
+```sh
+export TOKEN=... # an access token of your provider
+```
+
 `POST /v1/notes/reports` asks the worker for a report: see [Jobs](#jobs).
 
 Notes can be filtered and sorted by `title` (`eq`, `neq`, `in`, `contains`) and
@@ -252,10 +271,12 @@ another domain in, list its exact origin, never `*`, in two places:
 
 ```sh
 curl -X POST http://localhost:3000/v1/notes \
+  -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
   -d '{"title":"Hello","content":"First note"}'
 
-curl -g 'http://localhost:3000/v1/notes?filter[title][contains]=Hel&sort=-createdAt&page=1&pageSize=10'
+curl -g -H "authorization: Bearer $TOKEN" \
+  'http://localhost:3000/v1/notes?filter[title][contains]=Hel&sort=-createdAt&page=1&pageSize=10'
 ```
 
 Every controller is under `/v1`, with nothing to declare. Only REST has a version
@@ -287,6 +308,7 @@ field. To change the limit, set `maxComplexity` of `GraphqlModule.forRoot`.
 
 ```sh
 curl http://localhost:3000/graphql \
+  -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
   -d '{"query":"{ notes(criteria: { filters: [{ field: \"title\", operator: contains, value: \"Hel\" }], sorts: [{ field: \"createdAt\", direction: desc }], pagination: { page: 1, pageSize: 10 } }) { total items { id title createdAt } } }"}'
 ```
@@ -294,7 +316,8 @@ curl http://localhost:3000/graphql \
 The mutation is `createNote(input: { title, content }) { id }`.
 
 Outside production, open `http://localhost:3000/graphql` in a browser to use
-GraphiQL. It loads its scripts from unpkg.
+GraphiQL. It loads its scripts from unpkg. Set the token in its headers tab, as
+`{ "authorization": "Bearer ..." }`.
 
 ### MCP
 
@@ -306,6 +329,7 @@ answered 403: to let a web page call it, see
 
 ```sh
 curl http://localhost:3000/mcp \
+  -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"note-find-by-criteria","arguments":{"sorts":[{"field":"title","direction":"asc"}]}}}'
@@ -324,17 +348,21 @@ is refused.
 
 ```sh
 curl http://localhost:3000/trpc/notes.create \
+  -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' \
   -d '{"title":"Hello","content":"First note"}'
 
 curl -G http://localhost:3000/trpc/notes.findByCriteria \
+  -H "authorization: Bearer $TOKEN" \
   --data-urlencode 'input={"filters":[{"field":"title","operator":"contains","value":"Hel"}],"sorts":[{"field":"createdAt","direction":"desc"}]}'
 
-curl -N http://localhost:3000/trpc/notes.created
+curl -N -H "authorization: Bearer $TOKEN" http://localhost:3000/trpc/notes.created
 ```
 
 `notes.created` sends each note when it is created, with any transport, over
-server-sent events. **It only gets the notes created in its own replica**: with
+server-sent events. The `EventSource` of browsers sends no headers, so a client
+needs [one that does](https://trpc.io/docs/client/links/httpSubscriptionLink#custom-headers-through-ponyfill).
+The token is checked when the subscription opens. **It only gets the notes created in its own replica**: with
 more than one, a client misses the notes created in the others. Neither does it
 send the ones created while a client was disconnected: load the list again after
 a reconnection.
@@ -355,6 +383,144 @@ import type { AppRouter } from "@repo/api";
 Build the api before you check the types of a client. A new router goes in
 `APP_ROUTER`, its key being its name in the client. Build each procedure with
 `trpc` of `@jsisques/nestjs-kit/trpc`.
+
+## Authentication
+
+The app stores no users or passwords. Users sign in at an
+[OpenID Connect](https://openid.net/developers/how-connect-works/) provider, and
+each request carries its access token in `Authorization: Bearer <token>`, over
+REST, GraphQL, MCP and tRPC. The token has to be a JWT:
+
+- signed with a key that the provider publishes in its `jwks_uri`,
+- with `iss` equal to `AUTH_ISSUER` and `AUTH_AUDIENCE` in `aud`,
+- with `sub`, which is the `userId`, and `exp`,
+- with a `kid` if the provider publishes several keys.
+
+The app finds the rest in the discovery document of the issuer.
+
+| Answer | When                                                                              |
+| ------ | --------------------------------------------------------------------------------- |
+| 401    | No token, or one that is not valid                                                |
+| 403    | A valid token without the permission of the operation                             |
+| 503    | The provider does not answer (`PROVIDER_UNAVAILABLE`): the user may well be valid |
+
+Over GraphQL the HTTP status is 200, and the error has that `status` in its
+`extensions`. Over MCP, a missing permission is a failed call of the tool.
+GraphQL operations that run no resolver, such as `{ __typename }`, need no token.
+
+The app keeps the keys of the provider for 10 minutes. With a key that it does
+not know, it asks again at most every 30 seconds: a token signed with a new key
+can get 401 for that long.
+
+### Local provider
+
+[`docker-compose.yml`](docker-compose.yml) runs
+[`mock-oauth2-server`](https://github.com/navikt/mock-oauth2-server) on
+`http://localhost:8090/default`, for development and the
+[tests in a browser](../e2e/README.md). **It lets anyone sign in as anyone.**
+
+In its sign in page, type any user, which becomes `sub`. It gets every
+[permission](#permissions); the user `reader` only gets `notes.read`. In the
+claims field you can add others as JSON, such as `{ "tenant_id": "acme" }`. It
+cannot change the ones of the compose file.
+
+To call the API without the web app, ask it for a token:
+
+```sh
+curl -s http://localhost:8090/default/token -d grant_type=password \
+  -d username=me -d password=any -d scope=openid -d client_id=me -d client_secret=any
+```
+
+It keeps its refresh tokens in memory, so restarting it signs everyone out.
+
+### Claims
+
+The permissions come from the claim `AUTH_PERMISSIONS_CLAIM`, as a list or as a
+text separated by spaces. The tenant comes from `AUTH_TENANT_CLAIM`, a text, and
+is `null` without it. A claim name is looked up as it is, so it can have dots
+(`https://app.example/roles`), and else as a path (`realm_access.roles`).
+
+| Provider           | Permissions claim                   | Tenant claim     | Also needed                                                 |
+| ------------------ | ----------------------------------- | ---------------- | ----------------------------------------------------------- |
+| Auth0              | `scope`, or `permissions` with RBAC | `org_id`         | `AUTH_ISSUER` ends in `/`; the API allows offline access    |
+| Keycloak           | `scope`, or `realm_access.roles`    | one that you map | A mapper that adds `AUTH_AUDIENCE` to `aud`                 |
+| Microsoft Entra ID | `scp`, or `roles`                   | `tid`            | The v2.0 issuer and tokens; your API scopes in `AUTH_SCOPE` |
+
+Check the names in a token of your provider: they depend on how you set it up.
+
+Give the API an audience of its own, different from `AUTH_CLIENT_ID`. If they are
+equal, the API also accepts the ID tokens of the client. The local provider does it:
+its ID tokens have both audiences.
+
+### Permissions
+
+| Permission           | Operations                                       |
+| -------------------- | ------------------------------------------------ |
+| `notes.read`         | List notes, and the `notes.created` subscription |
+| `notes.write`        | Create a note                                    |
+| `note-reports.write` | Ask for a [report](#jobs)                        |
+
+Each context declares its own in `application/constants/`.
+
+### Protect a new endpoint
+
+A new endpoint of any transport needs a token with nothing to declare. To also
+ask for a permission:
+
+```ts
+// REST controller and GraphQL resolver
+@RequirePermissions(ORDER_PERMISSIONS.write) // @jsisques/nestjs-kit/auth
+@Post()
+create() {}
+
+// MCP tool, on the class
+@RequirePermissions(ORDER_PERMISSIONS.write)
+@McpTool()
+export class OrderCreateTool {}
+
+// tRPC, before `.input()`, so a user without it learns nothing about the input
+create: trpc.procedure
+  .use(requirePermissions(ORDER_PERMISSIONS.write)) // @jsisques/nestjs-kit/trpc
+  .input(orderCreateSchema)
+  .mutation(/* ... */),
+```
+
+An MCP tool with no permission is open to any user with a token. `@Public()`, or
+`trpc.publicProcedure`, lets in anyone. In a REST controller, add also
+`@ApiBearerAuth()` and the errors 401, 403 and 503 to `@ApiProblems`, for the
+[OpenAPI document](#openapi-document).
+
+Handlers of commands, queries and events read who calls from the execution
+context:
+
+```ts
+import { currentExecutionContext } from "@jsisques/ddd-kit/application";
+
+const { userId, tenantId } = currentExecutionContext()!;
+```
+
+### Session endpoints
+
+The web app signs in through the api, which is the client of the provider and
+keeps the refresh token in a cookie that JavaScript cannot read. They are public,
+REST only, and only `POST`:
+
+| Endpoint                      | Body              | Answer                                                          |
+| ----------------------------- | ----------------- | --------------------------------------------------------------- |
+| `POST /v1/auth/authorization` |                   | `{ url }`: where to send the user                               |
+| `POST /v1/auth/sign-in`       | `{ code, state }` | `{ accessToken }`, and the refresh cookie                       |
+| `POST /v1/auth/refresh`       |                   | `{ accessToken }`. 401 ends the session, and deletes its cookie |
+| `POST /v1/auth/sign-out`      |                   | 204: revokes the refresh token, if it can, and deletes it       |
+
+- The `Origin` of the request has to be the one of `AUTH_REDIRECT_URI`, else 403.
+- A sign in that is not valid answers 401. It has 10 minutes to finish.
+- The cookies are `HttpOnly`, `SameSite=Strict` and `Secure` (unless the web app
+  is on http), with `Path=/api/v1/auth`: the path that the browser sees, through
+  the `/api` of the web app. The refresh one ends with the browser session.
+- Register `AUTH_REDIRECT_URI` in the provider, and let its client use the
+  authorization code with PKCE, and refresh tokens.
+- **Signing out does not close the session that the browser has in the
+  provider**: the next sign in may not ask for a password.
 
 ## Integration events
 
@@ -486,7 +652,7 @@ The api asks the [worker](../worker/README.md) to do something outside the
 request. The example is a report with the number of notes:
 
 ```sh
-curl -X POST http://localhost:3000/v1/notes/reports
+curl -X POST -H "authorization: Bearer $TOKEN" http://localhost:3000/v1/notes/reports
 # {"jobId":"0199..."}
 ```
 
@@ -659,8 +825,9 @@ docker compose -f apps/api/docker-compose.yml rm -sf jaeger
 src/
   main.ts, seed.ts, app.module.ts, app-router.constants.ts
   core/         what the kits do not cover: config, clock, database, tracing,
-                the HTTP setup, the page sizes, the root GraphQL query and
-                the command that adds the example data
+                authentication, the session of the web app, the HTTP setup,
+                the page sizes, the root GraphQL query and the command that
+                adds the example data
   contexts/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
@@ -733,6 +900,8 @@ rejects `../`.
    The table comes from the name of the entity, which is the one of its file:
    `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
    `tableName`.
+   Give its operations their [permissions](#protect-a-new-endpoint), and add them
+   to the provider.
 3. Import the module in `app.module.ts`. If you want [example data](#example-data),
    add its `<name>.seed.ts`.
 4. Run `pnpm --filter @repo/api db:migration:create`, read what it generates and
@@ -742,7 +911,15 @@ rejects `../`.
 
 ## Remove a transport
 
-- **REST:** first [remove the jobs](#remove-the-jobs), whose endpoint is REST.
+- **REST:** the [session endpoints](#session-endpoints) of the web app are REST.
+  If it signs in, keep `src/core/session/`, and with it the versioning,
+  `src/core/openapi/` and the OpenAPI document. Else delete also
+  `src/core/session/`, `src/core/config/session-config*`, the `REST` lines of
+  `app.module.ts`, `test/session.e2e-spec.ts` and its variables
+  (`AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_REDIRECT_URI` and `AUTH_SCOPE`)
+  in `eslint.config.mjs`, `turbo.json`, `test/setup-env.ts` and
+  `infra/compose/compose.yml`.
+  Then [remove the jobs](#remove-the-jobs), whose endpoint is REST.
   Then delete `transport/rest/`, the `REST` lines of `notes.module.ts`
   with their imports, `test/messaging.e2e-spec.ts` (it creates notes over REST),
   `test/notes-rest.e2e-spec.ts`,
@@ -761,15 +938,16 @@ rejects `../`.
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts`, `app.module.ts` and `core/http/configure-app.ts`
   with their imports, and `test/notes-graphql.e2e-spec.ts`.
-- **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts` and
-  `app.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
+- **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts`,
+  `app.module.ts` and `core/auth/authentication.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
 - **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
   lines of `notes.module.ts` and `app.module.ts` with their imports,
-  the `test/notes-trpc*.e2e-spec.ts` files, `execArgv` in `vitest.config.mts` and `exports`
+  the `test/notes-trpc*.e2e-spec.ts` files and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
 
-In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts` and
-`test/notes-metrics.e2e-spec.ts`, delete the cases of that transport too. Then
+In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts`,
+`test/authentication.e2e-spec.ts` and `test/notes-metrics.e2e-spec.ts`, delete
+the cases of that transport too. Then
 remove the dependencies nothing else imports from `package.json`.
 
 ## Remove messaging
@@ -816,8 +994,9 @@ The integration events also need Redis. If you remove them too, delete then
 [what both share](#what-the-messages-and-the-jobs-share).
 
 1. In the api, delete `src/contexts/note-reports/`, `src/core/queue/` and the
-   `test/note-reports*.e2e-spec.ts` files. In `test/openapi.e2e-spec.ts`, delete
-   the `Jobs` test and the imports that only it uses, and
+   `test/note-reports*.e2e-spec.ts` files. In `test/openapi.e2e-spec.ts` and
+   `test/authentication.e2e-spec.ts`, delete the cases of the report and the
+   imports that only they use, and
    [write the document again](#openapi-document).
 2. Delete the lines under `// Jobs` in `src/app.module.ts` and `turbo.json` (what
    waits for `^build`).
@@ -856,8 +1035,10 @@ The report of the [jobs](#jobs) counts the notes, so
 
 1. Delete `src/contexts/notes/`, `src/contexts/activity/`, which listens to it,
    the `test/notes-*.e2e-spec.ts` files, `test/traced-process.ts` and
-   `test/messaging.e2e-spec.ts`. In `test/openapi.e2e-spec.ts`, replace the
-   requests to `notes` with the ones of your contexts.
+   `test/messaging.e2e-spec.ts`. In `test/openapi.e2e-spec.ts`,
+   `test/authentication.e2e-spec.ts` and `test/session.e2e-spec.ts`, replace the
+   requests to `notes` with the ones of your contexts, and its permissions also
+   in `test/fake-provider.ts`.
 2. Remove the `NotesModule` and `ActivityModule` lines from `app.module.ts`, and
    `notes` with its import from `src/app-router.constants.ts`.
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and
