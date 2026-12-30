@@ -183,6 +183,8 @@ the `openapi` script stay.
 3. Remove `http` and its import from `src/core/dependencies/dependencies.ts`.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
    the import of `IHttpClient`.
+5. In `apps/e2e/tests/notes.spec.ts`, change the path that the test of the renewal
+   intercepts to the one of tRPC, `**/api/trpc/notes.findByCriteria*`.
 
 ## Theme
 

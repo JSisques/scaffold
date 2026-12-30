@@ -53,5 +53,10 @@ export function loadSessionConfig(
   if (!scope.split(/\s+/).includes("openid")) {
     throw new Error("Invalid AUTH_SCOPE: expected a list with openid");
   }
-  return { clientId, clientSecret, redirectUri, scope };
+  return {
+    clientId,
+    clientSecret,
+    redirectUri: new URL(redirectUri).href,
+    scope,
+  };
 }

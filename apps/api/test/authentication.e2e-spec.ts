@@ -406,6 +406,22 @@ describe("Provider with several keys (e2e)", () => {
   });
 });
 
+describe("Provider that never answers (e2e)", () => {
+  it("answers 503 in a few seconds", async () => {
+    const provider = await testProvider();
+    const app = await startApp();
+    const http = await signedIn(app);
+    provider.hangs = true;
+
+    try {
+      await http.get("/v1/notes").timeout(9_000).expect(503);
+    } finally {
+      provider.hangs = false;
+      await app.close();
+    }
+  }, 15_000);
+});
+
 describe("Provider that does not answer (e2e)", () => {
   let app: INestApplication;
 

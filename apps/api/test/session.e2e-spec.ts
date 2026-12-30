@@ -168,6 +168,20 @@ describe("Session of the web app (e2e)", () => {
     expect(cookieOf(response.headers, "auth_refresh")).toBeUndefined();
   });
 
+  it("ends the session of before when the provider gives no refresh token", async () => {
+    const before = await signIn(app, provider);
+    const { url, state, cookie } = await start(app);
+    provider.givesRefreshTokens = false;
+
+    const { headers } = await post(app, "sign-in", {
+      body: { code: provider.authorize(url), state },
+      cookie: `${cookie}; ${before.cookie}`,
+    }).expect(200);
+    provider.givesRefreshTokens = true;
+
+    expect(setCookies(headers)).toContainEqual(cleared("auth_refresh"));
+  });
+
   it("does not ask the provider for a forged state", async () => {
     const { url, cookie } = await start(app);
     const code = provider.authorize(url);
@@ -289,6 +303,20 @@ describe("Session of the web app (e2e)", () => {
       );
     },
   );
+
+  it("signs out in a few seconds when the provider never answers", async () => {
+    const { cookie } = await signIn(app, provider);
+    provider.hangs = true;
+
+    try {
+      const { headers } = await post(app, "sign-out", { cookie })
+        .timeout(9_000)
+        .expect(204);
+      expect(setCookies(headers)).toContainEqual(cleared("auth_refresh"));
+    } finally {
+      provider.hangs = false;
+    }
+  }, 15_000);
 
   it("signs out without a session", async () => {
     const response = await post(app, "sign-out").expect(204);

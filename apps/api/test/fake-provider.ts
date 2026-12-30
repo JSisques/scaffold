@@ -74,7 +74,11 @@ export async function startFakeProvider() {
     issuer: "",
     /** It answers 503 to everything. */
     down: false,
+    /** It takes the requests and never answers. */
+    hangs: false,
     failRevocation: false,
+    /** Without them, a sign in gives only the access token. */
+    givesRefreshTokens: true,
     /** It gives a new refresh token on each refresh, and ends the old one. */
     rotates: true,
     refreshTokens,
@@ -166,7 +170,13 @@ export async function startFakeProvider() {
     }
     const refreshToken = randomUUID();
     refreshTokens.add(refreshToken);
-    return [200, await tokens(refreshToken, authorization.nonce)];
+    return [
+      200,
+      {
+        ...(await tokens(refreshToken, authorization.nonce)),
+        ...(!provider.givesRefreshTokens && { refresh_token: undefined }),
+      },
+    ];
   };
 
   const answer = async (
@@ -206,6 +216,7 @@ export async function startFakeProvider() {
   };
 
   const server = createServer((request, response) => {
+    if (provider.hangs) return;
     void answer(request).then(([status, body]) => {
       response
         .writeHead(status, { "content-type": "application/json" })

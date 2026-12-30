@@ -23,6 +23,16 @@ describe("loadSessionConfig", () => {
     ).toBe("openid profile");
   });
 
+  // The cookies and the provider read it as text.
+  it("writes the redirect URI in its normal form", () => {
+    expect(
+      loadSessionConfig({
+        ...env,
+        AUTH_REDIRECT_URI: "HTTPS://App.example:443/auth/callback",
+      }).redirectUri,
+    ).toBe("https://app.example/auth/callback");
+  });
+
   it.each(["AUTH_CLIENT_ID", "AUTH_CLIENT_SECRET", "AUTH_REDIRECT_URI"])(
     "needs %s",
     (name) => {
