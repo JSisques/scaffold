@@ -8,6 +8,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { APP_CONFIG_TOKEN } from "./core/config/app-config-token.constants";
 import type { IAppConfig } from "./core/config/load-config";
+// gRPC
+import { configureGrpc } from "./core/grpc/configure-grpc";
 import { configureApp } from "./core/http/configure-app";
 
 async function bootstrap(): Promise<void> {
@@ -17,6 +19,9 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(NestPinoLogger));
   app.enableShutdownHooks();
   configureApp(app);
+  // gRPC
+  configureGrpc(app);
+  await app.startAllMicroservices();
   const { port } = app.get<IAppConfig>(APP_CONFIG_TOKEN);
   await app.listen(port);
   Logger.log(`API listening on ${port}`, "Bootstrap");

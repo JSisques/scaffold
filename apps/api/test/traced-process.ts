@@ -5,6 +5,9 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import request from "supertest";
 import { accessToken } from "./fake-provider";
+import { freePort } from "./free-port";
+
+export { freePort };
 
 export interface ISpan {
   service: string;
@@ -31,13 +34,6 @@ async function listen(server: Server): Promise<number> {
   return (server.address() as AddressInfo).port;
 }
 
-export async function freePort(): Promise<number> {
-  const server = createServer();
-  const port = await listen(server);
-  await once(server.close(), "close");
-  return port;
-}
-
 /** A destination of the traces that keeps what it receives. */
 export async function startCollector() {
   const paths: string[] = [];
@@ -59,9 +55,13 @@ export async function startProcess(env: Record<string, string>, app = API) {
   // Before the process takes the environment: it has the issuer of the tests.
   const token = await accessToken();
   const port = await freePort();
+  // gRPC
+  const grpcPort = await freePort();
   const child: ChildProcess = spawn(process.execPath, [app.main], {
     env: {
       ...process.env,
+      // gRPC
+      GRPC_PORT: `${grpcPort}`,
       ...env,
       NODE_ENV: "production",
       [app.portVariable]: `${port}`,
@@ -82,6 +82,8 @@ export async function startProcess(env: Record<string, string>, app = API) {
   });
   await Promise.race([started, exited]);
   return {
+    // gRPC
+    grpcPort,
     http: request
       .agent(`http://127.0.0.1:${port}`)
       .auth(token, { type: "bearer" }),

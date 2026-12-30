@@ -2,6 +2,9 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accessToken } from "./fake-provider";
+// gRPC
+import { status } from "@grpc/grpc-js";
+import { startGrpcApp, unary } from "./grpc-app";
 import { startApp } from "./start-app";
 
 // One request for each transport. `app.module.ts` reads it when it is imported.
@@ -135,5 +138,28 @@ describe("Rate limit (e2e)", () => {
 
       await send("198.51.100.99, 203.0.113.7").expect(429);
     });
+  });
+});
+
+// gRPC
+describe("Rate limit over gRPC (e2e)", () => {
+  it("counts the calls with the HTTP requests", async () => {
+    const grpc = await startGrpcApp();
+    const http = request(grpc.app.getHttpServer());
+    const call = () =>
+      unary((metadata, done) =>
+        grpc.client.findNotesByCriteria({}, metadata, done),
+      );
+
+    for (let sent = 1; sent < LIMIT; sent++) {
+      await call();
+    }
+    await http.get("/missing").expect(404);
+
+    await expect(call()).rejects.toMatchObject({
+      code: status.RESOURCE_EXHAUSTED,
+    });
+    await http.get("/missing").expect(429);
+    await grpc.close();
   });
 });

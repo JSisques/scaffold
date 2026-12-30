@@ -6,14 +6,14 @@ base on [`@jsisques/ddd-kit`](https://github.com/JSisques/ddd-kit) and
 PostgreSQL and [MikroORM](https://mikro-orm.io/), with
 [integration events](#integration-events) over [BullMQ](https://bullmq.io) on
 Redis, served over REST, GraphQL,
-MCP and [tRPC](https://trpc.io/), and linted by
+MCP, [tRPC](https://trpc.io/) and [gRPC](https://grpc.io/), and linted by
 [`@jsisques/eslint-config`](https://github.com/JSisques/eslint-config).
 Users sign in at an external OpenID Connect provider: see
 [Authentication](#authentication).
 
 `ddd-kit` defines the framework-free contracts. `nestjs-kit` connects them to
 NestJS: request context, JSON logs, buses, problem details, health checks,
-persistence, messaging, jobs, MCP, GraphQL and tRPC. The app only configures those
+persistence, messaging, jobs, MCP, GraphQL, tRPC and gRPC. The app only configures those
 modules, in `src/app.module.ts`.
 
 ## Quick start
@@ -51,6 +51,8 @@ wins. Git ignores that file, and the image does not have it.
 | `AUTH_SCOPE`                  | no       | Scopes of the sign in, with `openid`. `openid offline_access` by default                                 |
 | `AUTH_TENANT_CLAIM`           | no       | Claim with the tenant of the user, `tenant_id` by default                                                |
 | `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                                                                     |
+| `GRPC_PORT`                   | no       | Port of [gRPC](#grpc), `50051` by default. It must differ from `PORT`                                    |
+| `GRPC_REFLECTION`             | no       | `true` turns on the [reflection](#grpc) of gRPC, `false` by default                                      |
 | `METRICS_TOKEN`               | no       | Turns on the [metrics](#metrics); reading them needs it                                                  |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go                                                    |
 | `PORT`                        | no       | Listening port, `3000` by default                                                                        |
@@ -183,8 +185,10 @@ client's one when it sends a valid one, else a new one.
 answers 503 when the database does not. It does not check Redis: the app
 [works without it](#when-redis-is-down).
 
-Both are public. Every other endpoint of the four transports needs an
-[access token](#authentication). The examples below have it in `TOKEN`:
+Both are public, and so are the health and reflection services of
+[gRPC](#grpc), which listens on a port of its own, `50051` by default. Every
+other endpoint of the five transports needs an [access token](#authentication).
+The examples below have it in `TOKEN`:
 
 ```sh
 export TOKEN=... # an access token of your provider
@@ -199,10 +203,12 @@ default and 100 at most.
 ### Rate limit
 
 Each client can send 100 requests per minute, or what `RATE_LIMIT` says. It has
-one count for REST, GraphQL, MCP and tRPC together. Over the limit, every
-transport answers 429 with problem details, and `Retry-After` has the seconds to
-wait. The minute starts with the first request of the client. `/health` has no
-limit.
+one count for REST, GraphQL, MCP, tRPC and gRPC together. Over the limit, every
+HTTP transport answers 429 with problem details, and `Retry-After` has the
+seconds to wait. gRPC ends the call with `RESOURCE_EXHAUSTED`, with the seconds
+in `retry-after` of the trailers, and a stream counts once, when it opens. The
+minute starts with the first request of the client. `/health` and the health and
+reflection services of gRPC have no limit.
 
 A client is an IP address, so the people who share one, as in an office, also
 share its limit.
@@ -385,12 +391,82 @@ Build the api before you check the types of a client. A new router goes in
 `APP_ROUTER`, its key being its name in the client. Build each procedure with
 `trpc` of `@jsisques/nestjs-kit/trpc`.
 
+### gRPC
+
+The service `notes.v1.NotesService`, on port `GRPC_PORT`, in the same process as
+HTTP. Its contract is
+[`notes.proto`](../../packages/contracts/proto/notes/v1/notes.proto):
+
+| Method                | What it does                                  |
+| --------------------- | --------------------------------------------- |
+| `CreateNote`          | Creates a note and answers its `id`           |
+| `FindNotesByCriteria` | A page of notes, with filters, sorts and page |
+| `WatchCreatedNotes`   | A stream with each note created from now on   |
+
+With [grpcurl](https://github.com/fullstorydev/grpcurl), from the repository
+root:
+
+```sh
+grpcurl -plaintext -import-path packages/contracts/proto -proto notes/v1/notes.proto \
+  -H "authorization: Bearer $TOKEN" \
+  -d '{"title":"Hello","content":"First note"}' \
+  localhost:50051 notes.v1.NotesService/CreateNote
+
+grpcurl -plaintext -import-path packages/contracts/proto -proto notes/v1/notes.proto \
+  -H "authorization: Bearer $TOKEN" \
+  -d '{"filters":[{"field":"title","operator":"FILTER_OPERATOR_CONTAINS","values":["Hel"]}],"sorts":[{"field":"createdAt","direction":"SORT_DIRECTION_DESC"}],"pagination":{"page":1,"pageSize":10}}' \
+  localhost:50051 notes.v1.NotesService/FindNotesByCriteria
+```
+
+- **Authentication:** each call sends its [access token](#authentication) as
+  `authorization: Bearer <token>` in its metadata, and needs the same
+  [permission](#permissions) as in REST. The health and reflection services need
+  none.
+- **Values:** `values` is a list for `FILTER_OPERATOR_IN`, and has exactly one
+  value for the other operators. A text that is not sent is an empty one, and a
+  `page` or `pageSize` that is not sent takes its default.
+- **Errors:** the gRPC code of the status of REST, such as `INVALID_ARGUMENT` for
+  400, with `grpc-status-details-bin`: the `code` of REST is the `reason` of an
+  `ErrorInfo`, and an invalid request names each wrong field in a `BadRequest`.
+- **Stream:** `WatchCreatedNotes` gets the notes created with any transport,
+  and ends with `UNAUTHENTICATED` when its token expires.
+  **It only gets those created in its own replica**, and none of the ones created
+  while the client was disconnected. A connection can have 100 calls open at
+  once, streams included, and nothing limits the streams of each client.
+- **Health:** the port serves `grpc.health.v1.Health`, which says `NOT_SERVING`
+  while the database does not answer or the app is stopping.
+- **Reflection:** with `GRPC_REFLECTION=true`, `grpcurl -plaintext localhost:50051 list`
+  works with no `.proto`. It is off by default, and needs no credentials: keep
+  it off in a public environment.
+- **Shutdown:** on SIGTERM the port takes no new calls, and the ones in progress
+  have 5 seconds to finish. An open stream never ends by itself, so it holds the
+  stop for those 5 seconds.
+
+> **The port is plain text**, which would send tokens in the clear. Do not
+> publish it without TLS in front of it.
+
+The build of [`@repo/contracts`](../../packages/contracts/) exports the package
+name, the path of the `.proto` and the options of the loader, in
+`@repo/contracts/notes`, so that the server and every client load it in the same
+way. The types of TypeScript are generated from the `.proto` in
+`packages/contracts/src/generated/`. After you change a `.proto`, write them
+again from the root and commit what changes:
+
+```sh
+pnpm run proto
+```
+
+CI fails when they are out of date. Do not edit them by hand. Change the
+contract only in ways that old clients still read: add fields with new numbers,
+and do not change or reuse one.
+
 ## Authentication
 
 The app stores no users or passwords. Users sign in at an
 [OpenID Connect](https://openid.net/developers/how-connect-works/) provider, and
 each request carries its access token in `Authorization: Bearer <token>`, over
-REST, GraphQL, MCP and tRPC. The token has to be a JWT:
+REST, GraphQL, MCP and tRPC, and in the `authorization` metadata over gRPC. The
+token has to be a JWT:
 
 - signed with a key that the provider publishes in its `jwks_uri`,
 - with `iss` equal to `AUTH_ISSUER` and `AUTH_AUDIENCE` in `aud`,
@@ -406,7 +482,9 @@ The app finds the rest in the discovery document of the issuer.
 | 503    | The provider does not answer (`PROVIDER_UNAVAILABLE`): the user may well be valid |
 
 Over GraphQL the HTTP status is 200, and the error has that `status` in its
-`extensions`. Over MCP, a missing permission is a failed call of the tool.
+`extensions`. Over MCP, a missing permission is a failed call of the tool. Over
+gRPC, the three answers are `UNAUTHENTICATED`, `PERMISSION_DENIED` and
+`UNAVAILABLE`.
 GraphQL operations that run no resolver, such as `{ __typename }`, need no token.
 
 The app checks the keys of the provider every 10 minutes. If the provider does not
@@ -458,11 +536,11 @@ its ID tokens have both audiences.
 
 ### Permissions
 
-| Permission           | Operations                                       |
-| -------------------- | ------------------------------------------------ |
-| `notes.read`         | List notes, and the `notes.created` subscription |
-| `notes.write`        | Create a note                                    |
-| `note-reports.write` | Ask for a [report](#jobs)                        |
+| Permission           | Operations                                                                      |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `notes.read`         | List notes, and the `notes.created` subscription and `WatchCreatedNotes` stream |
+| `notes.write`        | Create a note                                                                   |
+| `note-reports.write` | Ask for a [report](#jobs)                                                       |
 
 Each context declares its own in `application/constants/`.
 
@@ -472,7 +550,7 @@ A new endpoint of any transport needs a token with nothing to declare. To also
 ask for a permission:
 
 ```ts
-// REST controller and GraphQL resolver
+// REST controller, GraphQL resolver and gRPC method
 @RequirePermissions(ORDER_PERMISSIONS.write) // @jsisques/nestjs-kit/auth
 @Post()
 create() {}
@@ -494,8 +572,9 @@ An MCP tool with no permission is open to any user with a token. `@Public()`, or
 `@ApiBearerAuth()` and the errors 401, 403 and 503 to `@ApiProblems`, for the
 [OpenAPI document](#openapi-document).
 
-A subscription outlives its token: end it with `RequestGrants.expiry()` of
-`src/core/auth/`, as `NoteRouter` does.
+A subscription or a gRPC stream outlives its token: end it with
+`RequestGrants.expiry()` of `src/core/auth/`, as `NoteRouter` and
+`NoteGrpcController` do.
 
 Handlers of commands, queries and events read who calls from the execution
 context:
@@ -719,6 +798,7 @@ curl -H "authorization: Bearer $METRICS_TOKEN" http://localhost:3000/metrics
 | Metric                                                 | What it measures                                                             |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | `http_server_request_duration`                         | Seconds of each request, by method, status and route                         |
+| `rpc_server_call_duration`                             | Seconds of each gRPC call, by method and status code                         |
 | `bus_message_duration`, `bus_message_total`            | Milliseconds and number of commands, queries and events, by name and outcome |
 | `process_cpu_time_total`, `process_memory_usage`       | CPU seconds and resident memory, in bytes                                    |
 | `v8js_memory_heap_used`, `nodejs_eventloop_time_total` | Heap in use, in bytes, and seconds of the event loop, active or idle         |
@@ -782,6 +862,12 @@ POST
     pg.query:COMMIT
 ```
 
+A [gRPC](#grpc) call gives a trace too, whose first span is
+`grpc.notes.v1.NotesService/CreateNote`. The span of a call whose deadline passes
+is lost, a cancelled stream has the status 0, and a call over the rate limit has
+no span: read those in `rpc_server_call_duration`. The calls of the health
+service have spans.
+
 A [job](#jobs) continues the trace of the request that asked for it in the worker,
 if [its traces](../worker/README.md#traces) are on too.
 
@@ -794,7 +880,7 @@ some of the traces, use
 Entries of the [logs](#logs) written inside a trace have its `trace_id`. Go from
 the `x-correlation-id` of an answer to its logs, and from them to the trace.
 
-No trace has bodies, tokens, the query string of the URL or the values of the SQL
+No trace has bodies, gRPC messages or metadata, tokens, the query string of the URL or the values of the SQL
 statements, which are changed to `?`. They do have the path of the URL, the
 address of the client and its `user-agent`, and the host, the system user and the
 arguments of the process. Keep it so in your own spans, and
@@ -834,9 +920,9 @@ docker compose -f apps/api/docker-compose.yml rm -sf jaeger
 src/
   main.ts, seed.ts, app.module.ts, app-router.constants.ts
   core/         what the kits do not cover: config, clock, database, tracing,
-                authentication, the session of the web app, the HTTP setup,
-                the page sizes, the root GraphQL query and the command that
-                adds the example data
+                authentication, the session of the web app, the HTTP and gRPC
+                setup, the page sizes, the root GraphQL query and the command
+                that adds the example data
   contexts/
     notes/      the example bounded context
       domain/          aggregate and its builder, value objects, event,
@@ -844,7 +930,7 @@ src/
       application/     note-create command, note-find-by-criteria query,
                        note-created integration event
       infrastructure/  MikroORM entity, mapper, write and read repositories
-      transport/       rest, graphql, mcp, trpc
+      transport/       rest, graphql, mcp, trpc, grpc
       notes.module.ts, notes.seed.ts
     activity/   example context that listens to notes
       domain/          aggregate and its builder, value object, exception,
@@ -867,7 +953,8 @@ A domain event carries plain values, always in `data`. Its `aggregateType` is th
 name of the aggregate class, so a bundler must not minify the class names. Lint
 enforces the shape of events.
 
-Each transport declares its own response DTOs. In REST, MCP and tRPC a mapper writes
+Each transport declares its own response DTOs, and in gRPC they are the types
+generated from the `.proto`. In REST, MCP, tRPC and gRPC a mapper writes
 them field by field; in GraphQL the `@Field` declarations do it. A new field in
 the view model reaches an API only when someone adds it there, and each API can
 answer something different: every field costs tokens to the model that reads MCP,
@@ -898,7 +985,10 @@ rejects `../`.
 2. Declare its `<name>.module.ts`: register the entities with
    `MikroOrmModule.forFeature`, and the handlers, repositories, controllers,
    resolvers, tools and routers as providers, and list each tRPC router in
-   `src/app-router.constants.ts`. Declare the HTTP status of its exception
+   `src/app-router.constants.ts`. A gRPC controller goes in `controllers`, and
+   its service in a `.proto` of `packages/contracts/proto/`, which
+   [`configureGrpc`](src/core/grpc/configure-grpc.ts) has to load and the `proto`
+   script of the package to name. Declare the HTTP status of its exception
    codes with `HttpErrorsModule.forFeature`. A write repository extends
    `MikroOrmWriteRepository`, and a read one `MikroOrmReadRepository`.
    Every list declares its `defaultPageSize` and `maxPageSize` in each transport;
@@ -932,8 +1022,8 @@ rejects `../`.
   Then delete `transport/rest/`, the `REST` lines of `notes.module.ts`
   with their imports, `test/messaging.e2e-spec.ts` (it creates notes over REST),
   `test/notes-rest.e2e-spec.ts`,
-  `test/notes-traces.e2e-spec.ts` with `test/traced-process.ts`, and
-  `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
+  `test/notes-traces.e2e-spec.ts` with `test/traced-process.ts`,
+  `test/notes-trpc-rest.e2e-spec.ts` and `test/notes-grpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
   `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
   leaving the modules that it wraps. Health and the problem details stay.
@@ -950,10 +1040,29 @@ rejects `../`.
 - **MCP:** delete `transport/mcp/`, the `MCP` lines of `notes.module.ts`,
   `app.module.ts` and `core/auth/authentication.module.ts` with their imports, and `test/notes-mcp.e2e-spec.ts`.
 - **tRPC:** delete `transport/trpc/`, `src/app-router.constants.ts`, the `tRPC`
-  lines of `notes.module.ts` and `app.module.ts` with their imports, `expiry` of
-  `src/core/auth/request-grants.ts`,
-  the `test/notes-trpc*.e2e-spec.ts` files and `exports`
+  lines of `notes.module.ts` and `app.module.ts` with their imports (keep
+  `AuthenticationModule` and `expiry` of `src/core/auth/request-grants.ts`
+  while gRPC stays), the `test/notes-trpc*.e2e-spec.ts` files and `exports`
   in `package.json`. A client that imports `AppRouter` stops compiling.
+- **gRPC:** delete `transport/grpc/`, `src/core/grpc/`, the `gRPC` lines of
+  `notes.module.ts`, `main.ts`, `core/tracing/start-tracing.ts`,
+  `core/config/load-config.ts`, its spec and `turbo.json`, with their imports,
+  and `core/config/grpc-reflection*`. If tRPC is gone too, delete
+  `AuthenticationModule` from `notes.module.ts` and `expiry` of
+  `src/core/auth/request-grants.ts`. In the tests, delete
+  `test/notes-grpc*.e2e-spec.ts`, `test/grpc-app.ts`, `test/database-proxy.ts`
+  and the `gRPC` lines and cases of `test/traced-process.ts`,
+  `test/rate-limit.e2e-spec.ts`, `test/notes-metrics.e2e-spec.ts` and
+  `test/notes-traces.e2e-spec.ts`. In `packages/contracts`, delete `proto/`,
+  `src/notes/`, `src/generated/`, `./notes` of `exports`, `proto` of `files`,
+  the `proto` script, the ignore of `eslint.config.mjs`, the `@grpc/*` and
+  `@types/node` dependencies and `node` in `types` of `tsconfig.json`; if you
+  also [removed the jobs](#remove-the-jobs), delete the whole package and
+  `@repo/contracts` of the api. In the rest of the repository, delete the
+  `proto` script and task of the root, its step in `.github/workflows/ci.yml`,
+  its line of `.prettierignore`, `50051` in `EXPOSE` of the `Dockerfile`, and the
+  `gRPC` lines of `infra/compose/compose.yml`, of the example of the environment
+  variables, of the READMEs and of `AGENTS.md`, which names the `.proto` files.
 
 In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts`,
 `test/authentication.e2e-spec.ts` and `test/notes-metrics.e2e-spec.ts`, delete
@@ -1010,9 +1119,11 @@ The integration events also need Redis. If you remove them too, delete then
    imports that only they use, and
    [write the document again](#openapi-document).
 2. In `src/app.module.ts`, delete `JobsModule.forRootAsync` and
-   `NoteReportsModule`, with their imports. In `turbo.json`, delete the lines
-   under `// Jobs` (what waits for `^build`).
-3. Remove `@repo/contracts` from `package.json`.
+   `NoteReportsModule`, with their imports. [gRPC](#grpc) also imports
+   `@repo/contracts`: if you keep it, keep what `turbo.json` waits for (`^build`)
+   and the dependency, and skip step 3.
+3. In `turbo.json`, delete the lines under `// Jobs`, and remove
+   `@repo/contracts` from `package.json`.
 4. In the worker, delete `src/contexts/note-reports/`,
    `test/note-reports.e2e-spec.ts`,
    `test/traces.e2e-spec.ts` (it runs that job), the
@@ -1022,7 +1133,8 @@ The integration events also need Redis. If you remove them too, delete then
 6. Its table: if its migration was never applied, delete the file that creates
    `note_report` and that table from `.snapshot-worker.json`. Otherwise run
    `pnpm --filter @repo/worker db:migration:create`, which drops it.
-7. Delete `packages/contracts/` and run `pnpm install`.
+7. Delete `packages/contracts/` and run `pnpm install`. With gRPC, keep it and
+   delete only `src/note-report/`, its line of `exports` and `zod`.
 8. Delete what the READMEs and `AGENTS.md` say about the jobs.
 
 ## What the messages and the jobs share
@@ -1046,6 +1158,9 @@ BullMQ:
 The report of the [jobs](#jobs) counts the notes, so
 [remove the jobs](#remove-the-jobs) too. The web app shows them: remove also
 [its example](../web/README.md#remove-the-example).
+
+The `.proto` and `src/core/grpc/` are those of the notes:
+[remove gRPC](#remove-a-transport) too, or change them for your service.
 
 1. Delete `src/contexts/notes/`, `src/contexts/activity/`, which listens to it,
    the `test/notes-*.e2e-spec.ts` files, `test/traced-process.ts` and

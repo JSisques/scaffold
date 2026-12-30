@@ -73,9 +73,13 @@ depend on the provider: see
 ## Reach the web app and the API
 
 They serve plain HTTP, which would send tokens in the clear, so they only listen
-on the server's `127.0.0.1`. PostgreSQL, Redis and the worker are not published
-at all. To open them to others, put a proxy with HTTPS in front of `web`. To try
-them from your computer, open an SSH tunnel:
+on the server's `127.0.0.1`. PostgreSQL, Redis, the worker and
+the [gRPC port](../../apps/api/README.md#grpc) of the API are not published at
+all. gRPC listens on `50051` only on the networks of Compose, and nothing calls
+it yet.
+`GRPC_REFLECTION=true` in `infra/compose/.env` turns on its reflection. To open
+the others, put a proxy with HTTPS in front of `web`. To try them from your
+computer, open an SSH tunnel:
 
 ```sh
 ssh -L 8080:localhost:8080 -L 3000:localhost:3000 user@server

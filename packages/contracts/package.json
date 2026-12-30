@@ -7,22 +7,31 @@
     "./note-report": {
       "types": "./dist/note-report/note-report.contract.d.ts",
       "default": "./dist/note-report/note-report.contract.js"
+    },
+    "./notes": {
+      "types": "./dist/notes/notes-grpc.contract.d.ts",
+      "default": "./dist/notes/notes-grpc.contract.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "proto"
   ],
   "scripts": {
     "build": "tsc",
+    "proto": "rm -rf src/generated && proto-loader-gen-types --grpcLib=@grpc/grpc-js --longs=String --enums=String --defaults --importFileExtension=.js -I proto -O src/generated notes/v1/notes.proto",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@grpc/grpc-js": "1.14.7",
+    "@grpc/proto-loader": "0.8.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "typescript": "7.1.2"
   }

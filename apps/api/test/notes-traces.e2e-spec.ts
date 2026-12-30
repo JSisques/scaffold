@@ -2,6 +2,8 @@
 // the rest of the app, which only happens in the real process.
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+// gRPC
+import { notesClient, unary } from "./grpc-app";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { accessToken } from "./fake-provider";
 import {
@@ -129,4 +131,67 @@ describe("Traces of the notes (e2e)", () => {
     expect(app.output()).toContain("NoteFindByCriteriaQuery");
     expect(app.output()).not.toContain("trace_id");
   }, 30_000);
+});
+
+// gRPC
+describe("Traces of the notes over gRPC (e2e)", () => {
+  let collector: Server;
+  let bodies: string[];
+  let output: string;
+  let spans: ISpan[];
+
+  beforeAll(async () => {
+    const { port, ...received } = await startCollector();
+    ({ collector, bodies } = received);
+    const app = await startProcess({
+      OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+    });
+    token = await accessToken();
+    const client = notesClient(app.grpcPort, token);
+    await unary((metadata, done) =>
+      client.createNote({ title, content }, metadata, done),
+    );
+    client.close();
+    await app.stop();
+    output = app.output();
+    spans = spansOf(bodies);
+  }, 60_000);
+
+  afterAll(() => {
+    collector.close();
+  });
+
+  const command = () => spans.find(({ name }) => name === "NoteCreateHandler")!;
+  const trace = () =>
+    spans.filter(({ traceId }) => traceId === command().traceId);
+
+  it("gives one trace to a call, with its command and its queries", () => {
+    const roots = trace().filter(({ parentSpanId }) => !parentSpanId);
+    const queries = trace()
+      .filter(({ parentSpanId }) => parentSpanId === command().spanId)
+      .map(({ name }) => name);
+
+    expect(roots.map(({ name }) => name)).toEqual([
+      "grpc.notes.v1.NotesService/CreateNote",
+    ]);
+    expect(command().parentSpanId).toBe(roots[0]?.spanId);
+    expect(queries.join()).toMatch(/pg\.query:INSERT.*pg\.query:COMMIT/i);
+  });
+
+  it("writes the id of the trace in the logs of the call", () => {
+    const logs = logsOf(output).filter((log) =>
+      JSON.stringify(log).includes("NoteCreateCommand"),
+    );
+
+    expect(logs).not.toHaveLength(0);
+    for (const log of logs) {
+      expect(log["trace_id"]).toBe(command().traceId);
+    }
+  });
+
+  it("has no metadata or data of the note", () => {
+    for (const secret of [title, content, token]) {
+      expect(bodies.join()).not.toContain(secret);
+    }
+  });
 });

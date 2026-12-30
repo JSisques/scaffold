@@ -1,6 +1,9 @@
 // Needs the migrations applied.
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+// gRPC
+import request from "supertest";
+import { startGrpcApp, unary } from "./grpc-app";
 import { signedIn, startApp } from "./start-app";
 
 // `app.module.ts` reads it when it is imported.
@@ -96,6 +99,30 @@ describe("Metrics of the notes (e2e)", () => {
 
     for (const secret of [...ids, title, content, TOKEN]) {
       expect(metrics).not.toContain(secret);
+    }
+  });
+});
+
+// gRPC
+describe("Metrics of the notes over gRPC (e2e)", () => {
+  it("counts the calls, with no data of the notes", async () => {
+    const grpc = await startGrpcApp();
+    await unary((metadata, done) =>
+      grpc.client.createNote({ title, content }, metadata, done),
+    );
+
+    const { text } = await request(grpc.app.getHttpServer())
+      .get("/metrics")
+      .auth(TOKEN, { type: "bearer" })
+      .expect(200);
+    await grpc.close();
+
+    expect(text).toMatch(
+      /^rpc_server_call_duration_count\{.*rpc_method="notes\.v1\.NotesService\/CreateNote"/m,
+    );
+    expect(text).toMatch(/^bus_message_total\{.*NoteCreateCommand/m);
+    for (const secret of [title, content, TOKEN]) {
+      expect(text).not.toContain(secret);
     }
   });
 });
