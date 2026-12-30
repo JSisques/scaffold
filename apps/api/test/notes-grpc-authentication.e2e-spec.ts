@@ -228,6 +228,48 @@ describe("Authentication over gRPC (e2e)", () => {
     expect(performance.now() - opened).toBeGreaterThan(1_000);
     expect(watchersOf(grpc).observed).toBe(false);
   }, 10_000);
+
+  it("limits the open streams of each user, over all of its connections", async () => {
+    const reader = await bearer({ sub: `${run}-streams`, scope: "notes.read" });
+    const other = notesClient(grpc.port);
+    /** Until every stream is open: it only gets the notes created from then on. */
+    const receive = async (streams: ReturnType<typeof watch>[], name: string) =>
+      vi.waitFor(async () => {
+        await create(client, await bearer(), `${run}-${name}`);
+        for (const { received } of streams) {
+          expect(received.map(({ title }) => title)).toContain(
+            `${run}-${name}`,
+          );
+        }
+      });
+    try {
+      const open = [client, client, client, other, other].map((connection) =>
+        watch(connection, reader),
+      );
+      await receive(open, "open");
+
+      for (const connection of [client, other]) {
+        const { code } = await watch(connection, reader).ended;
+        expect(code).toBe(status.RESOURCE_EXHAUSTED);
+      }
+      await receive(open, "still-open");
+
+      open[0]!.call.cancel();
+      // The server takes a moment to know that the client left.
+      await vi.waitFor(async () => {
+        const next = watch(client, reader);
+        const refused = next.ended.then((error) => {
+          throw error;
+        });
+        await Promise.race([receive([next], "next"), refused]);
+        next.call.cancel();
+      });
+      open.forEach(({ call }) => call.cancel());
+      await vi.waitFor(() => expect(watchersOf(grpc).observed).toBe(false));
+    } finally {
+      other.close();
+    }
+  }, 10_000);
 });
 
 describe("gRPC while the provider does not answer (e2e)", () => {
