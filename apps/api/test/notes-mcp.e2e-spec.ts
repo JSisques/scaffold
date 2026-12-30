@@ -144,6 +144,51 @@ describe("Notes over MCP (e2e)", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([1, 2])(
+    "refuses a batch of %i and runs no tool, but runs its message alone",
+    async (size) => {
+      const title = `${run}-batch-${size}`;
+      const message = {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "note-create", arguments: { title, content: "" } },
+      };
+      const post = (body: unknown) =>
+        fetch(url, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+          },
+          body: JSON.stringify(body),
+        });
+      const total = async () => {
+        const found = await call("note-find-by-criteria", {
+          filters: [{ field: "title", operator: "eq", value: title }],
+        });
+        return found.body.total;
+      };
+
+      const batch = await post(
+        Array.from({ length: size }, (_, id) => ({ ...message, id })),
+      );
+
+      expect(batch.status).toBe(400);
+      expect(await batch.json()).toMatchObject({
+        status: 400,
+        code: "BAD_REQUEST",
+        detail: expect.stringContaining("batches are not supported"),
+      });
+      expect(await total()).toBe(0);
+
+      const single = await post(message);
+
+      expect(single.status).toBe(200);
+      expect(await total()).toBe(1);
+    },
+  );
+
   it("answers 403 to an Origin that is not allowed", async () => {
     const response = await fetch(url, {
       method: "POST",
