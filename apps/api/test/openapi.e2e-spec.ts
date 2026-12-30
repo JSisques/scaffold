@@ -13,6 +13,7 @@ import {
 } from "../src/contexts/note-reports/application/ports/note-report-queue/note-report-queue.port";
 import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/repositories/note-read/note-read.repository";
 import { QueueUnavailableException } from "../src/core/queue/queue-unavailable.exception";
+import { REDIRECT_URI, testProvider } from "./fake-provider";
 import { signedIn, startApp } from "./start-app";
 
 // `app.module.ts` reads it when it is imported.
@@ -166,6 +167,46 @@ describe("OpenAPI document (e2e)", () => {
     );
 
     await http().get(`/v1/notes?${query}`).expect(200);
+  });
+
+  // REST: the session of the web app.
+  it("describes the session and its errors", async () => {
+    const provider = await testProvider();
+    const post = (endpoint: string) =>
+      http()
+        .post(`/v1/auth/${endpoint}`)
+        .set("origin", new URL(REDIRECT_URI).origin);
+    const route = (endpoint: string) => `/v1/auth/${endpoint}`;
+    const refresh = () => post("refresh").set("cookie", "auth_refresh=openapi");
+
+    const started = await post("authorization");
+    expectDocumented(started, "post", route("authorization"), 200);
+    const cookie = String(started.headers["set-cookie"]).split(";")[0]!;
+    const { url } = started.body as { url: string };
+    const signedInWith = await post("sign-in")
+      .set("cookie", cookie)
+      .send({
+        code: provider.authorize(url),
+        state: new URL(url).searchParams.get("state"),
+      });
+    expectDocumented(signedInWith, "post", route("sign-in"), 200);
+    expectDocumented(await post("sign-in"), "post", route("sign-in"), 400);
+    expectDocumented(await refresh(), "post", route("refresh"), 401);
+    expectDocumented(
+      await http().post("/v1/auth/refresh"),
+      "post",
+      route("refresh"),
+      403,
+    );
+    provider.down = true;
+    expectDocumented(await refresh(), "post", route("refresh"), 503);
+    provider.down = false;
+    provider.refreshTokens.add("openapi");
+    expectDocumented(await refresh(), "post", route("refresh"), 200);
+    expect(document.paths[route("sign-out")]?.post?.responses).toHaveProperty(
+      "204",
+    );
+    await post("sign-out").expect(204);
   });
 
   it("describes the errors of who has no token or permission", async () => {

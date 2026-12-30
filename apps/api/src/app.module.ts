@@ -31,6 +31,8 @@ import { resolveRedisUrl } from "./core/config/redis-url";
 import { DatabaseModule } from "./core/database/database.module";
 import { RootResolver } from "./core/graphql/root.resolver";
 import { versionNeutral } from "./core/http/version-neutral";
+// REST
+import { SessionModule } from "./core/session/session.module";
 import { TracingSdk } from "./core/tracing/tracing-sdk";
 import { TracingShutdown } from "./core/tracing/tracing-shutdown";
 
@@ -65,6 +67,8 @@ const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
       windowMs: 60_000,
     }),
     ClockModule,
+    // REST
+    SessionModule,
     // GraphQL
     GraphqlModule.forRoot({
       autoSchemaFile: true,
