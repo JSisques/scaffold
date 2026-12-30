@@ -15,14 +15,7 @@ RUN pnpm --filter "@repo/api..." build
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
   pnpm --filter @repo/api deploy --prod --legacy --store-dir /pnpm-store /deploy
 
-# One-shot migrations. Apart from `api` because the MikroORM CLI is a
-# development dependency.
-FROM build AS migrate
-WORKDIR /repo/apps/api
-USER node
-CMD ["node_modules/.bin/mikro-orm", "migration:up"]
-
-FROM node:26-alpine AS api
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /deploy/package.json ./

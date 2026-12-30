@@ -43,10 +43,10 @@ services:
       retries: 12
 
   migrate:
-    build:
+    build: &api-build
       context: ../..
       dockerfile: apps/api/Dockerfile
-      target: migrate
+    command: ["node", "dist/migrate.js"]
     environment: &api-environment
       DATABASE_URL: postgres://scaffold:${POSTGRES_PASSWORD}@postgres:5432/scaffold
     depends_on:
@@ -54,10 +54,7 @@ services:
         condition: service_healthy
 
   api:
-    build:
-      context: ../..
-      dockerfile: apps/api/Dockerfile
-      target: api
+    build: *api-build
     restart: unless-stopped
     environment:
       <<: *api-environment
@@ -130,10 +127,10 @@ services:
       retries: 6
 
   worker-migrate:
-    build:
+    build: &worker-build
       context: ../..
       dockerfile: apps/worker/Dockerfile
-      target: migrate
+    command: ["node", "dist/migrate.js"]
     environment: &worker-environment
       DATABASE_URL: postgres://scaffold:${POSTGRES_PASSWORD}@postgres:5432/scaffold
       REDIS_URL: redis://redis:6379
@@ -142,10 +139,7 @@ services:
         condition: service_healthy
 
   worker:
-    build:
-      context: ../..
-      dockerfile: apps/worker/Dockerfile
-      target: worker
+    build: *worker-build
     restart: unless-stopped
     environment:
       <<: *worker-environment

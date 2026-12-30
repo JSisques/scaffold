@@ -271,14 +271,14 @@ gives the prefix of the queues, the service of the traces, the table of the migr
 `src/core/config/port.ts` (the port and its variable) and in `package.json` (the
 name of the package).
 
-## Container images
+## Container image
 
-`Dockerfile` has the targets `worker` and `migrate`, like
-[the ones of the api](../api/README.md#container-images). The build context is the
+`Dockerfile` builds one image, which also applies the migrations, like
+[the one of the api](../api/README.md#container-image). The build context is the
 repository root:
 
 ```sh
-docker build -f apps/worker/Dockerfile --target worker -t scaffold-worker .
+docker build -f apps/worker/Dockerfile -t scaffold-worker .
 ```
 
 ## Remove the example

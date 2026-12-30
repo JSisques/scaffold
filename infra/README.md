@@ -37,9 +37,9 @@ The local development services are not here: PostgreSQL is in
 ## Images
 
 Each app owns its `Dockerfile`, next to its code; the targets here only build and
-run them. See the ones of [the API](../apps/api/README.md#container-images), of
+run them. See the ones of [the API](../apps/api/README.md#container-image), of
 [the web app](../apps/web/README.md#container-image) and of
-[the worker](../apps/worker/README.md#container-images).
+[the worker](../apps/worker/README.md#container-image).
 
 CI builds and starts them in each pull request, with
 [`check-images.sh`](../.github/scripts/check-images.sh), and
