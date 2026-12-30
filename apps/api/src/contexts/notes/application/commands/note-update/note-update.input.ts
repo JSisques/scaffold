@@ -1,6 +1,5 @@
+import type { INotePrimitives } from "@/contexts/notes/domain/primitives/note/note.primitives";
+
 /** A field left out does not change. */
-export interface INoteUpdateInput {
-  id: string;
-  title?: string;
-  content?: string;
-}
+export type INoteUpdateInput = Pick<INotePrimitives, "id"> &
+  Partial<Pick<INotePrimitives, "title" | "content">>;

@@ -1,4 +1,3 @@
-export interface INoteCreateInput {
-  title: string;
-  content: string;
-}
+import type { INotePrimitives } from "@/contexts/notes/domain/primitives/note/note.primitives";
+
+export type INoteCreateInput = Pick<INotePrimitives, "title" | "content">;
