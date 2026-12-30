@@ -431,7 +431,8 @@ grpcurl -plaintext -import-path packages/contracts/proto -proto notes/v1/notes.p
 - **Stream:** `WatchCreatedNotes` gets the notes created with any transport,
   and ends with `UNAUTHENTICATED` when its token expires.
   **It only gets those created in its own replica**, and none of the ones created
-  while the client was disconnected.
+  while the client was disconnected. A connection can have 100 calls open at
+  once, streams included, and nothing limits the streams of each client.
 - **Health:** the port serves `grpc.health.v1.Health`, which says `NOT_SERVING`
   while the database does not answer or the app is stopping.
 - **Reflection:** with `GRPC_REFLECTION=true`, `grpcurl -plaintext localhost:50051 list`
@@ -1060,7 +1061,8 @@ rejects `../`.
   `@repo/contracts` of the api. In the rest of the repository, delete the
   `proto` script and task of the root, its step in `.github/workflows/ci.yml`,
   its line of `.prettierignore`, `50051` in `EXPOSE` of the `Dockerfile`, and the
-  `gRPC` lines of `infra/compose/compose.yml` and of the READMEs.
+  `gRPC` lines of `infra/compose/compose.yml`, of the example of the environment
+  variables, of the READMEs and of `AGENTS.md`, which names the `.proto` files.
 
 In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts`,
 `test/authentication.e2e-spec.ts` and `test/notes-metrics.e2e-spec.ts`, delete

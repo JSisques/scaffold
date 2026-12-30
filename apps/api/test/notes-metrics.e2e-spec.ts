@@ -1,8 +1,8 @@
 // Needs the migrations applied.
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import request from "supertest";
 // gRPC
+import request from "supertest";
 import { startGrpcApp, unary } from "./grpc-app";
 import { signedIn, startApp } from "./start-app";
 
