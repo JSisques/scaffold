@@ -164,7 +164,9 @@ describe("Queue jobs (e2e)", () => {
     );
     const { remove } = openQueue(job.queue);
 
-    await expect(startApp([job.provider])).rejects.toThrow();
+    await expect(startApp([job.provider])).rejects.toThrow(
+      "the pattern or the time zone of its schedule is not valid",
+    );
     await remove();
   });
 });

@@ -30,3 +30,4 @@ Uses nestjs-kit 0.6.0, the release with JSisques/nestjs-kit#115.
 - **L4.** `apps/web` stays in ddd-kit 0.8.0: no release of react-kit accepts 0.9 as its peer.
 - **L5.** S11 was tried in a copy, with the steps of the README for the messages, the jobs and what both share: types, lint, build and unit tests pass in both apps, and the api has no `bullmq` or `ioredis`.
 - **L6.** With nestjs-kit 0.6.0 pass `check`, `test`, the e2e tests of the api (255) and of the worker (28), and the ones in a browser (7).
+- **L7.** An independent check found S1-S11 met. It asked to state the changes of the logs and to make two e2e checks stricter, which is done.

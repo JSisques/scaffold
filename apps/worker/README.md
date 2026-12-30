@@ -98,7 +98,8 @@ renew its lock, and another replica starts it again: split it.
 
 Each run logs `Job completed` or `Job failed` with the queue, the id of the job,
 the attempt and the duration. Its `id` is the `correlationId` of everything that it
-logs. A connection that fails logs `Redis error`.
+logs. A failed run also logs its `error`, an object with the `type`, the `message` and
+the `stack`. A connection that fails logs `Redis error`, once for each outage.
 
 ## Health
 

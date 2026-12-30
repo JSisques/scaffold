@@ -66,11 +66,15 @@ describe("Heartbeat (e2e)", () => {
     await vi.waitFor(async () =>
       expect(await job!.getState()).toBe("completed"),
     );
-    const [, , fields] = log.mock.calls.find(
-      ([, message]) => message === "Job completed",
-    )!;
-    const { id } = fields as { id: string };
-    log.mockRestore();
+    // The app also runs the jobs of the other queues.
+    const completed = () =>
+      log.mock.calls
+        .filter(
+          ([, message, fields]) =>
+            message === "Job completed" && fields?.["queue"] === QUEUE,
+        )
+        .map(([, , fields]) => fields!["id"] as string);
+    const id = completed()[0]!;
     await expect(rowsOf(id)).resolves.toHaveLength(1);
 
     await job!.retry("completed");
@@ -81,6 +85,11 @@ describe("Heartbeat (e2e)", () => {
       expect(await job!.getState()).toBe("completed"),
     );
     await expect(rowsOf(id)).resolves.toHaveLength(1);
+    // Both deliveries got the same id.
+    await vi.waitFor(() =>
+      expect(completed().filter((one) => one === id)).toHaveLength(2),
+    );
+    log.mockRestore();
   });
 
   it("is not ready when the heartbeat stops being stored, until a good run", async () => {
