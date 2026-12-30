@@ -10,9 +10,11 @@ export class NoteCreateCommand extends Command<INoteCreateResult> {
 
   constructor(input: INoteCreateInput) {
     super();
-    ({ title: this.title, content: this.content } = convertFields(input, {
+    const fields = convertFields(input, {
       title: (title) => new NoteTitleValueObject(title),
       content: (content) => new NoteContentValueObject(content),
-    }));
+    });
+    this.title = fields.title;
+    this.content = fields.content;
   }
 }
