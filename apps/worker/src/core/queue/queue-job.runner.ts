@@ -5,6 +5,7 @@ import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { DiscoveryService } from "@nestjs/core";
 import { type Job, Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
+import { runInJobSpan } from "@/core/tracing/run-in-job-span";
 import { WORKER_NAME } from "@/core/worker/worker-name.constants";
 import { jobUuid } from "./job-uuid";
 import type { IQueueJob } from "./queue-job";
@@ -89,7 +90,9 @@ export class QueueJobRunner implements OnModuleDestroy {
     }
     if (this.closing) return;
     const processor = (bullJob: Job) => {
-      const running = this.run(name, job, bullJob);
+      const running = runInJobSpan(name, bullJob.opts.telemetry?.metadata, () =>
+        this.run(name, job, bullJob),
+      );
       this.running.add(running);
       return running.finally(() => this.running.delete(running));
     };

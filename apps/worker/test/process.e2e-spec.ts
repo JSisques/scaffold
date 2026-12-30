@@ -10,6 +10,11 @@ describe("Start (e2e)", () => {
     ["REDIS_URL", undefined, "Missing REDIS_URL"],
     ["DATABASE_URL", "mysql://a:hunter2@localhost/db", "Invalid DATABASE_URL"],
     ["REDIS_URL", "http://a:hunter2@localhost", "Invalid REDIS_URL"],
+    [
+      "OTEL_EXPORTER_OTLP_ENDPOINT",
+      "ftp://a:hunter2@localhost",
+      "Invalid OTEL_EXPORTER_OTLP_ENDPOINT",
+    ],
   ])("does not start with %s set to %s", async (name, value, message) => {
     const app = runApp({ [name]: value, WORKER_PORT: `${await freePort()}` });
 

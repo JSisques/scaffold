@@ -7,3 +7,5 @@ const redisUrl = new URL(process.env["REDIS_URL"] || "redis://localhost:6379");
 redisUrl.pathname = "/15";
 process.env["REDIS_URL"] = redisUrl.href;
 delete process.env["WORKER_PORT"];
+// The tests of the traces give it to the app that they start.
+delete process.env["OTEL_EXPORTER_OTLP_ENDPOINT"];

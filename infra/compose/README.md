@@ -94,15 +94,16 @@ docker compose -f infra/compose/compose.yml up -d --wait
 ## Traces
 
 They are off. To turn them on, add to `infra/compose/.env` the URL of an
-OpenTelemetry collector that the API can reach, and run the `up` command again:
+OpenTelemetry collector that the API and the worker can reach, and run the `up` command again:
 
 ```sh
 OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example:4318
 ```
 
 If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
-`environment` of `api`. See
-[the traces of the API](../../apps/api/README.md#traces).
+`environment` of `api` and of `worker`. See
+[the traces of the API](../../apps/api/README.md#traces) and
+[the ones of the worker](../../apps/worker/README.md#traces).
 
 ## Update
 

@@ -579,6 +579,9 @@ POST
     pg.query:COMMIT
 ```
 
+A [job](#jobs) continues the trace of the request that asked for it in the worker,
+if [its traces](../worker/README.md#traces) are on too.
+
 The value is the base URL of any destination that takes OTLP over HTTP, such as a
 collector: the app adds `/v1/traces`. If it needs a credential, set
 `OTEL_EXPORTER_OTLP_HEADERS`, such as `authorization=Bearer%20...`. To keep only
@@ -615,7 +618,8 @@ pnpm --filter @repo/api start
 ```
 
 Send a request, open `http://localhost:16686` a few seconds later and look for
-the service `api`. To stop only Jaeger:
+the service `api`. For the jobs, start the worker with the same variable. To stop
+only Jaeger:
 
 ```sh
 docker compose -f apps/api/docker-compose.yml rm -sf jaeger
@@ -710,7 +714,8 @@ rejects `../`.
   Then delete `transport/rest/`, the `REST` lines of `notes.module.ts`
   with their imports, `test/messaging.e2e-spec.ts` (it creates notes over REST),
   `test/notes-rest.e2e-spec.ts`,
-  `test/notes-traces.e2e-spec.ts` and `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
+  `test/notes-traces.e2e-spec.ts` with `test/traced-process.ts`, and
+  `test/notes-trpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
   `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
   leaving the modules that it wraps. Health and the problem details stay.
@@ -771,13 +776,14 @@ delete then [what both share](#what-the-messages-and-the-jobs-share).
 The integration events also need Redis. If you remove them too, delete then
 [what both share](#what-the-messages-and-the-jobs-share).
 
-1. In the api, delete `src/contexts/note-reports/`, `src/core/queue/` and
-   `test/note-reports.e2e-spec.ts`.
+1. In the api, delete `src/contexts/note-reports/`, `src/core/queue/` and the
+   `test/note-reports*.e2e-spec.ts` files.
 2. Delete the lines under `// Jobs` in `src/app.module.ts` and `turbo.json` (what
    waits for `^build`).
 3. Remove `@repo/contracts` from `package.json`.
 4. In the worker, delete `src/contexts/note-reports/`,
-   `src/core/queue/parse-job-data*`, `test/note-reports.e2e-spec.ts`, the
+   `src/core/queue/parse-job-data*`, `test/note-reports.e2e-spec.ts`,
+   `test/traces.e2e-spec.ts` (it runs that job), the
    `NoteReportsModule` lines of `app.module.ts` and `@repo/contracts` of
    `package.json`.
 5. Delete `dist/` of both apps, which still has the deleted files.
@@ -806,7 +812,8 @@ The report of the [jobs](#jobs) counts the notes, so
 [remove the jobs](#remove-the-jobs) too.
 
 1. Delete `src/contexts/notes/`, `src/contexts/activity/`, which listens to it,
-   the `test/notes-*.e2e-spec.ts` files and `test/messaging.e2e-spec.ts`.
+   the `test/notes-*.e2e-spec.ts` files, `test/traced-process.ts` and
+   `test/messaging.e2e-spec.ts`.
 2. Remove the `NotesModule` and `ActivityModule` lines from `app.module.ts`, and
    `notes` with its import from `src/app-router.constants.ts`.
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and

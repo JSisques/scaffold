@@ -34,11 +34,12 @@ pnpm --filter @repo/worker start
 The app fails at startup when one is missing or invalid. The error never shows a
 URL.
 
-| Variable       | Required | Meaning                                      |
-| -------------- | -------- | -------------------------------------------- |
-| `DATABASE_URL` | yes      | `postgres://` or `postgresql://` URL         |
-| `REDIS_URL`    | yes      | `redis://` or `rediss://` URL                |
-| `WORKER_PORT`  | no       | Port of the health checks, `3001` by default |
+| Variable                      | Required | Meaning                                               |
+| ----------------------------- | -------- | ----------------------------------------------------- |
+| `DATABASE_URL`                | yes      | `postgres://` or `postgresql://` URL                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no       | Turns on the [traces](#traces) and says where they go |
+| `REDIS_URL`                   | yes      | `redis://` or `rediss://` URL                         |
+| `WORKER_PORT`                 | no       | Port of the health checks, `3001` by default          |
 
 It does not read `PORT`, because with `pnpm dev` the api would get the same one.
 
@@ -92,6 +93,31 @@ and the duration. Its `id` is the `correlationId` of everything that it logs.
 `GET /health/live` answers 200 while the process runs, and `GET /health/ready`
 503 when PostgreSQL or Redis does not answer. The port is only for that: do not
 publish it.
+
+## Traces
+
+They work like [the ones of the api](../api/README.md#traces): off without
+`OTEL_EXPORTER_OTLP_ENDPOINT`, with the same variables, and with no data of the
+jobs or values of the queries. Each run of a job has a span with the name of its
+queue. The run continues the trace of the request that enqueued it, also when it is
+retried, and a scheduled one starts its own:
+
+```text
+POST                              api
+  NoteReportRequestHandler        api
+    note-report                   worker
+      NoteReportCreateHandler     worker
+        pg.query:INSERT           worker
+```
+
+The api sends that trace in the `telemetry.metadata` option of the job, which is
+where BullMQ keeps it: an object with `traceparent`, as JSON. Anyone else who
+enqueues a job can do the same.
+
+[Jaeger](../api/README.md#see-them-in-local) shows them in local, in the service
+`worker`. The health checks and the requests that a job makes over HTTP are not
+traced: for the second ones, add their instrumentation in
+`src/core/tracing/start-tracing.ts`.
 
 ## Add a scheduled task
 
@@ -182,7 +208,8 @@ can run in any order.
 ```text
 src/
   main.ts, app.module.ts
-  core/         config, clock, database, the queues and the name of the worker
+  core/         config, clock, database, tracing, the queues and the name of
+                the worker
   contexts/
     heartbeat/  the example of a scheduled task
       domain/          aggregate and its builder, value object, repository port
@@ -198,7 +225,7 @@ test/           end-to-end specs
 The rules of the layers are the ones of [the api](../api/README.md#structure).
 
 What must be different in another worker is in `src/core/worker/` (its name, which
-gives the prefix of the queues, the table of the migrations and the snapshot), in
+gives the prefix of the queues, the service of the traces, the table of the migrations and the snapshot), in
 `src/core/config/port.ts` (the port and its variable) and in `package.json` (the
 name of the package).
 
