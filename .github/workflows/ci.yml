@@ -39,7 +39,12 @@ jobs:
       - name: The OpenAPI document and the types of the web app are up to date
         run: |
           pnpm run openapi
-          git diff --exit-code -- apps/api/openapi.json apps/web/src/core/api
+          git diff --exit-code -- apps/api/openapi.json apps/web/src/core/api/api.types.ts
+
+      - name: The GraphQL schema and the types of the web app are up to date
+        run: |
+          pnpm run graphql
+          git diff --exit-code -- apps/api/schema.graphql apps/web/src/core/api/graphql.types.ts
 
       - name: The types of the .proto files are up to date
         run: |

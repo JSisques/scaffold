@@ -65,7 +65,7 @@ and the stories use `core/testing/fake-session.ts`. `SessionGate`, in the root
 layout, shows the pages only to a user who signed in. It is not what protects the
 data: the API is.
 
-To call the API, use `httpClient` or `trpcClient`: they send the token. A client
+To call the API, use `httpClient`, `trpcClient` or `graphqlClient`: they send the token. A client
 of your own needs `authorizationHeaders` and `session.refresh`, as they do.
 
 ## Container image
@@ -127,22 +127,24 @@ set the headers of `Caddyfile`.
 Delete `Dockerfile`, `Dockerfile.dockerignore` and `Caddyfile`, and
 [take the web app out of the deployment](../../infra/compose/README.md#the-web-app).
 
-## REST or tRPC
+## REST, tRPC or GraphQL
 
-The app can call the API in two ways. Both have the same functions, types of the
+The app can call the API in three ways. All have the same functions, types of the
 same shape and errors (`ProblemDetailsError`), so the screens do not know which
 one is in use:
 
-|                    | Functions                    | Client                             |
-| ------------------ | ---------------------------- | ---------------------------------- |
-| REST (the default) | `api/rest/note/note.rest.ts` | `core/dependencies/http-client.ts` |
-| tRPC               | `api/trpc/note/note.trpc.ts` | `core/dependencies/trpc-client.ts` |
+|                    | Functions                          | Client                                |
+| ------------------ | ---------------------------------- | ------------------------------------- |
+| REST (the default) | `api/rest/note/note.rest.ts`       | `core/dependencies/http-client.ts`    |
+| tRPC               | `api/trpc/note/note.trpc.ts`       | `core/dependencies/trpc-client.ts`    |
+| GraphQL            | `api/graphql/note/note.graphql.ts` | `core/dependencies/graphql-client.ts` |
 
-To use tRPC, change the import in the two hooks of `notes`, and nothing else:
+To use another one, change the import in the two hooks of `notes`, and nothing
+else:
 
 ```diff
 -} from "@/contexts/notes/api/rest/note/note.rest";
-+} from "@/contexts/notes/api/trpc/note/note.trpc";
++} from "@/contexts/notes/api/graphql/note/note.graphql";
 ```
 
 The build only has the client that the hooks import.
@@ -157,34 +159,76 @@ The build only has the client that the hooks import.
   change together. The types come from the router of the API (`AppRouter`), so a
   field that changes there fails `check-types` here. It also sends several calls
   in one request.
+- **GraphQL** is better when each screen needs different fields, or data of
+  several contexts in one request: the screen asks for the ones that it uses. Like
+  REST, it does not depend on the code of the API.
 
-The specs and the stories of `notes` fake both clients with
-`core/testing/fake-note-clients.ts`, so they pass with either one.
+The specs and the stories of `notes` fake the three clients with
+`core/testing/fake-note-clients.ts`, so they pass with any of them.
+
+### GraphQL documents
+
+Each query, mutation and fragment is in a file of its own, in
+`api/graphql/queries/`, `mutations/` and `fragments/`. Write it as
+``String(/* GraphQL */ `...`)``, as the ones of the notes: the comment is how the
+generator finds it, and the lint does not accept the text alone.
+
+The types are in `core/api/graphql.types.ts`, which is generated from the
+documents and the [schema of the API](../api/README.md#graphql-schema), as
+`codegen.yml` says. After a change in either, run this from the root:
+
+```sh
+pnpm run graphql
+```
+
+It fails if a document asks for something that the schema does not have. Do not
+edit the generated file.
+
+The client is the `graphql` method of `createHttpClient`, with no cache of its own:
+TanStack Query is the cache, as with the others.
 
 ### Remove tRPC
 
-1. If the hooks import `note.trpc`, change them back to `note.rest`.
+1. If the hooks import `note.trpc`, change them to one that stays.
 2. Delete `src/contexts/notes/api/trpc/` and
    `src/core/dependencies/trpc-client*.ts`.
 3. Remove `trpc` and its import from `src/core/dependencies/dependencies.ts`.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// tRPC` lines,
-   `ITrpcClient` and the imports that only they use.
+   `ITrpcClient` and what only they use.
 5. Remove `@repo/api`, `@trpc/client` and `@trpc/server` from `package.json`,
    and run `pnpm install`.
 
+### Remove GraphQL
+
+1. If the hooks import `note.graphql`, change them to one that stays.
+2. Delete `src/contexts/notes/api/graphql/`,
+   `src/core/dependencies/graphql-client*.ts`, `src/core/api/graphql.types.ts` and
+   `codegen.yml`.
+3. Remove `graphql` from `src/core/dependencies/dependencies.ts`, and the import
+   of `IHttpClient` if REST is gone too.
+4. In `src/core/testing/fake-note-clients.ts`, remove the `// GraphQL` lines and
+   what only they use.
+5. Remove the `graphql` script, `graphql` and the `@graphql-codegen/*` packages
+   from `package.json` and the `GraphQL` task from `turbo.json`, and run
+   `pnpm install`.
+6. Remove the path of the types from `.prettierignore` and from the step of
+   `.github/workflows/ci.yml` that checks the schema.
+
 ### Remove REST
 
-The [session](#sign-in-and-out) is REST only, so `src/core/api/`, its types and
+The [session](#sign-in-and-out) is REST only, so `src/core/api/api.types.ts` and
 the `openapi` script stay.
 
-1. Change the hooks to `note.trpc`, as above.
+1. If the hooks import `note.rest`, change them to one that stays.
 2. Delete `src/contexts/notes/api/rest/` and
    `src/core/dependencies/http-client*.ts`.
-3. Remove `http` and its import from `src/core/dependencies/dependencies.ts`.
+3. Remove `http` from `src/core/dependencies/dependencies.ts`, and the import of
+   `IHttpClient` if GraphQL is gone too.
 4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
-   the import of `IHttpClient`.
+   what only they use.
 5. In `apps/e2e/tests/notes.spec.ts`, change the path that the test of the renewal
-   intercepts to the one of tRPC, `**/api/trpc/notes.findByCriteria*`.
+   intercepts: `**/api/trpc/notes.findByCriteria*` for tRPC, or `**/api/graphql`
+   for GraphQL.
 
 ## Theme
 
@@ -234,7 +278,7 @@ src/
   shared/       components, hooks, the root layout and texts
   contexts/
     notes/      the example bounded context
-      api/             calls to the API (REST and tRPC) and their types
+      api/             calls to the API (REST, tRPC and GraphQL) and their types
       components/      note table and create dialog
       hooks/           the list and the creation
       screens/         note list
@@ -264,6 +308,8 @@ client of its module, unless a spec or a story gives another one.
    their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
    `notes`.
 3. Delete `apps/e2e/tests/notes.spec.ts`.
+4. Run `pnpm run graphql` from the root, to write the
+   [types of GraphQL](#graphql-documents) again.
 
 The specs of `core/dependencies/` call the endpoints of the notes on a fake
 server, so they keep passing.

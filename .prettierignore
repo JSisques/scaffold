@@ -2,4 +2,6 @@ pnpm-lock.yaml
 projectStructure.cache.json
 apps/api/openapi.json
 apps/web/src/core/api/api.types.ts
+apps/api/schema.graphql
+apps/web/src/core/api/graphql.types.ts
 packages/contracts/src/generated

@@ -1,0 +1,23 @@
+# Writes the types of the GraphQL documents from the schema of the api.
+schema: ../api/schema.graphql
+# The app has none after removing the example.
+ignoreNoDocuments: true
+documents: src/contexts/*/api/graphql/{queries,mutations,fragments}/**/*.ts
+generates:
+  src/core/api/graphql.types.ts:
+    plugins:
+      - typescript-operations
+    config:
+      strictScalars: true
+      useTypeImports: true
+      enumType: string-literal
+      # The names that the lint asks for.
+      typesPrefix: I
+      skipTypename: true
+      scalars:
+        DateTime: string
+        FilterValue: unknown
+    hooks:
+      # The generator writes a fragment as a `type`, and the lint asks for an
+      # `interface`.
+      afterOneFileWrite: eslint --fix

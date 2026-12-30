@@ -1,6 +1,9 @@
 import { Criteria } from "@jsisques/ddd-kit/domain";
 import { criteriaToQueryString } from "@jsisques/ddd-kit/presentation";
-import type { IHttpClient } from "@jsisques/react-kit/http";
+import type {
+  IGraphQLRequestOptions,
+  IHttpClient,
+} from "@jsisques/react-kit/http";
 import type { IDependencies } from "@/core/dependencies/dependencies";
 
 interface IFakeNotes {
@@ -12,13 +15,13 @@ interface IFakeNotes {
 type ITrpcClient = NonNullable<IDependencies["trpc"]>;
 
 /**
- * The notes of the api for the specs and the stories of `notes`. It fakes both
- * clients, so they pass with the one that the hooks import.
+ * The notes of the api for the specs and the stories of `notes`. It fakes each
+ * client, so they pass with the one that the hooks import.
  */
 export function fakeNoteClients({
   find = async () => ({ items: [], total: 0, page: 1, pageSize: 20 }),
   create = async () => ({ id: "1" }),
-}: IFakeNotes): Pick<IDependencies, "http" | "trpc"> {
+}: IFakeNotes): Pick<IDependencies, "http" | "trpc" | "graphql"> {
   return {
     // REST
     http: {
@@ -39,5 +42,22 @@ export function fakeNoteClients({
         create: { mutate: create },
       },
     } as unknown as ITrpcClient,
+    // GraphQL
+    graphql: {
+      graphql: async (
+        document: string,
+        { variables, signal }: IGraphQLRequestOptions,
+      ) =>
+        /^\s*mutation\b/.test(document)
+          ? { createNote: await create(variables?.["input"]) }
+          : {
+              notes: await find(
+                criteriaToQueryString(
+                  new Criteria(variables?.["criteria"] as never),
+                ),
+                signal,
+              ),
+            },
+    } as unknown as IHttpClient,
   };
 }

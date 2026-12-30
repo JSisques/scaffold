@@ -11,6 +11,7 @@
     "test": "turbo run test",
     "check": "turbo run check-types lint build",
     "openapi": "turbo run openapi",
+    "graphql": "turbo run graphql",
     "proto": "turbo run proto",
     "prepare": "husky"
   },

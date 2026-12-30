@@ -1,0 +1,77 @@
+type CreatedNote {
+  id: String!
+}
+
+type Note {
+  id: String!
+  title: String!
+  content: String!
+  createdAt: DateTime!
+  version: Int!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type NotePage {
+  items: [Note!]!
+  total: Int!
+  page: Int!
+  pageSize: Int!
+}
+
+type Query {
+  alive: Boolean!
+  notes(criteria: CriteriaInput): NotePage!
+}
+
+input CriteriaInput {
+  filters: [FilterInput!]
+  sorts: [SortInput!]
+  pagination: PaginationInput
+}
+
+input FilterInput {
+  field: String!
+  operator: FilterOperator!
+  value: FilterValue
+}
+
+enum FilterOperator {
+  eq
+  neq
+  gt
+  gte
+  lt
+  lte
+  in
+  contains
+}
+
+scalar FilterValue
+
+input SortInput {
+  field: String!
+  direction: SortDirection!
+}
+
+enum SortDirection {
+  asc
+  desc
+}
+
+input PaginationInput {
+  page: Int
+  pageSize: Int
+}
+
+type Mutation {
+  createNote(input: NoteCreateInput!): CreatedNote!
+}
+
+input NoteCreateInput {
+  title: String!
+  content: String!
+}
