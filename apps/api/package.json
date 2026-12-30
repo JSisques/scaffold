@@ -18,6 +18,7 @@
     "db:migrate": "pnpm run build && mikro-orm migration:up",
     "db:migration:check": "pnpm run build && mikro-orm migration:check",
     "db:migration:create": "pnpm run build && mikro-orm migration:create --path src/core/database/migrations",
+    "openapi": "pnpm run build && REDIS_URL=redis://unused node dist/openapi.js",
     "db:seed": "tsc -p tsconfig.seed.json && tsc-alias -p tsconfig.seed.json && node dist/seed/seed.js"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "@nestjs/core": "12.7.6",
     "@nestjs/graphql": "14.3.0",
     "@nestjs/platform-express": "12.7.6",
+    "@nestjs/swagger": "12.2.0",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/exporter-prometheus": "0.303.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
@@ -56,6 +58,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "12.1.0",
     "@mikro-orm/cli": "7.2.16",
     "@nestjs/testing": "12.7.6",
     "@repo/eslint-config": "workspace:*",
@@ -64,6 +67,8 @@
     "@trpc/client": "11.37.2",
     "@types/node": "26.6.12",
     "@types/supertest": "7.2.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "eslint": "10.17.0",
     "globals": "17.12.0",
     "supertest": "7.3.2",

@@ -104,6 +104,8 @@ they apply. CI runs all of them.
 - **Add a scheduled task or a job:** in
   [the worker](apps/worker/README.md#add-a-scheduled-task).
 - **Remove a transport:** [the files and lines of each one](apps/api/README.md#remove-a-transport).
+- **Change a REST endpoint:** [write the OpenAPI document again](apps/api/README.md#openapi-document)
+  in the same change.
 - **Add an environment variable to the API:** read it in `src/core/config/`, and
   add it to `passThroughEnv` in `apps/api/turbo.json`, or `pnpm dev` does not
   pass it. Add it also to the table of the README and, if a deployment sets it,

@@ -1,8 +1,8 @@
-import { VersioningType } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import helmet from "helmet";
 import { APP_CONFIG_TOKEN } from "@/core/config/app-config-token.constants";
 import type { IAppConfig } from "@/core/config/load-config";
+import { REST_VERSIONING } from "@/core/http/rest-versioning.constants";
 
 /** The HTTP setup that `main.ts` and the e2e tests share. */
 export function configureApp(app: NestExpressApplication): void {
@@ -13,8 +13,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(helmet());
 
   // REST
-  // Every controller is under `/v1`, unless it declares another version.
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
+  app.enableVersioning(REST_VERSIONING);
 
   // GraphQL
   // GraphiQL, which is only served outside production, has an inline script and

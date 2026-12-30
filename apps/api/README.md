@@ -82,6 +82,31 @@ Turborepo builds it. Before a command with `pnpm --filter`, run
 The [jobs](#jobs) need more for `test:e2e`: the migrations of the worker too, and
 the worker built: `pnpm --filter "@repo/worker..." build`.
 
+## OpenAPI document
+
+`openapi.json` describes the REST endpoints, with their filters, pages and
+errors. After you change one, write it again from the root, with no database,
+and commit what changes:
+
+```sh
+pnpm run openapi
+```
+
+It also writes the types of the [web app](../web/README.md#rest-or-trpc). CI
+fails when one of the two files is out of date. Do not edit them by hand: they
+come from the code.
+
+- **Body:** the Zod schema of `@Body({ schema })`, with nothing to add.
+- **Answer:** the class of the response, with `@ApiProperty` in each field. Name
+  it in the controller: `@ApiOkResponse({ type: NotePageRestResponseDto })`.
+- **List:** `@ListCriteria` reads the filters, the sort and the page, and
+  describes them. Use it instead of `@QueryCriteria`.
+- **Errors:** `@ApiProblems(400, 413, 415)`, which are the ones of any `POST`,
+  with the ones of its use case. All the endpoints have 429 and 500.
+
+`test/openapi.e2e-spec.ts` checks that the real answers match the document. Add
+the ones of each new endpoint. The API does not serve the document.
+
 ## Migrations
 
 The app never changes the schema at startup. These commands build first and need
@@ -704,6 +729,7 @@ rejects `../`.
    without them it does not compile. Use `DEFAULT_PAGE_SIZE` and
    `MAX_PAGE_SIZE` of `src/core/pagination/`; a context that needs other limits
    declares its own in its `application/constants/`.
+   Describe its REST endpoints in the [OpenAPI document](#openapi-document).
    The table comes from the name of the entity, which is the one of its file:
    `order-line.entity.ts`, `OrderLineEntity`, table `order_line`. Do not write
    `tableName`.
@@ -725,6 +751,13 @@ rejects `../`.
   lines of `core/http/configure-app.ts` with their import,
   `core/http/version-neutral.ts`, and `versionNeutral` in `app.module.ts`,
   leaving the modules that it wraps. Health and the problem details stay.
+  Delete also the OpenAPI document: `openapi.json`, `src/openapi.ts`,
+  `src/core/openapi/`, `src/core/http/rest-versioning.constants.ts`,
+  `test/openapi.e2e-spec.ts`, the `openapi` script of `package.json` and the
+  `REST` task of `turbo.json`. In the rest of the repository, delete the
+  `openapi` script and task of the root, its step in `.github/workflows/ci.yml`,
+  its two lines of `.prettierignore` and `@scarf/scarf` in `pnpm-workspace.yaml`, and
+  [remove REST from the web app](../web/README.md#remove-rest).
 - **GraphQL:** delete `transport/graphql/`, `src/core/graphql/`, the `GraphQL`
   lines of `notes.module.ts`, `app.module.ts` and `core/http/configure-app.ts`
   with their imports, and `test/notes-graphql.e2e-spec.ts`.
@@ -783,7 +816,9 @@ The integration events also need Redis. If you remove them too, delete then
 [what both share](#what-the-messages-and-the-jobs-share).
 
 1. In the api, delete `src/contexts/note-reports/`, `src/core/queue/` and the
-   `test/note-reports*.e2e-spec.ts` files.
+   `test/note-reports*.e2e-spec.ts` files. In `test/openapi.e2e-spec.ts`, delete
+   the `Jobs` test and the imports that only it uses, and
+   [write the document again](#openapi-document).
 2. Delete the lines under `// Jobs` in `src/app.module.ts` and `turbo.json` (what
    waits for `^build`).
 3. Remove `@repo/contracts` from `package.json`.
@@ -809,6 +844,7 @@ BullMQ:
   `test/setup-env.ts`.
 - `REDIS_URL` of `api`, under `# Jobs and messaging`, in
   `infra/compose/compose.yml`. The `redis` service stays for the worker.
+- `REDIS_URL` in the `openapi` script of `package.json`.
 - `bullmq` and `ioredis` in `package.json`. Keep `ioredis` if you share the
   [rate limit](#with-several-replicas) counts.
 
@@ -820,7 +856,8 @@ The report of the [jobs](#jobs) counts the notes, so
 
 1. Delete `src/contexts/notes/`, `src/contexts/activity/`, which listens to it,
    the `test/notes-*.e2e-spec.ts` files, `test/traced-process.ts` and
-   `test/messaging.e2e-spec.ts`.
+   `test/messaging.e2e-spec.ts`. In `test/openapi.e2e-spec.ts`, replace the
+   requests to `notes` with the ones of your contexts.
 2. Remove the `NotesModule` and `ActivityModule` lines from `app.module.ts`, and
    `notes` with its import from `src/app-router.constants.ts`.
 3. Delete the migrations in `src/core/database/migrations/` and `dist/`, and
