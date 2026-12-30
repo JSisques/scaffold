@@ -394,8 +394,8 @@ importers:
         specifier: 0.3.0
         version: 0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@jsisques/ui-kit':
-        specifier: 0.2.0
-        version: 0.2.0(@date-fns/tz@1.5.0)(@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.2.1
+        version: 0.2.1(@date-fns/tz@1.5.0)(@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@tanstack/react-query':
         specifier: 5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -1612,11 +1612,11 @@ packages:
       zustand:
         optional: true
 
-  '@jsisques/ui-kit@0.2.0':
-    resolution: {integrity: sha512-TTL+pU2F+EWieu2fWLjxjVLX7Y2YuGkViI/VgbnT40KIeS3TYnLe0usrNpqyox7W5TgXEQvYeSGLp7HG81lfnQ==}
+  '@jsisques/ui-kit@0.2.1':
+    resolution: {integrity: sha512-kOPGYem/1I5ormVT7+ymgBKY/reXaaufpaMhAqcptJXuZcJcSFewt9uNZvaOtrJXt9wzdXdnbnaxuGzmeO9GdQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
-      '@jsisques/react-kit': ^0.1.0 || ^0.2.0
+      '@jsisques/react-kit': ^0.1.0 || ^0.2.0 || ^0.3.0
       react: ^19.0.0
       react-dom: ^19.0.0
       tailwindcss: ^4.1.0
@@ -6589,7 +6589,7 @@ snapshots:
       rxjs: 7.8.2
       zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
-  '@jsisques/ui-kit@0.2.0(@date-fns/tz@1.5.0)(@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@jsisques/ui-kit@0.2.1(@date-fns/tz@1.5.0)(@jsisques/react-kit@0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jsisques/react-kit': 0.3.0(@jsisques/ddd-kit@0.8.0(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(@trpc/server@11.37.2(typescript@7.1.2))(graphql@16.15.0))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(typescript@7.1.2))(typescript@7.1.2))(@trpc/server@11.37.2(typescript@7.1.2))(i18next@27.2.16(typescript@7.1.2))(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
