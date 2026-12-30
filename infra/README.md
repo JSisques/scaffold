@@ -40,3 +40,8 @@ Each app owns its `Dockerfile`, next to its code; the targets here only build an
 run them. See the ones of [the API](../apps/api/README.md#container-images), of
 [the web app](../apps/web/README.md#container-image) and of
 [the worker](../apps/worker/README.md#container-images).
+
+CI builds and starts them in each pull request, with
+[`check-images.sh`](../.github/scripts/check-images.sh), and
+[each release publishes them](../README.md#releases). To add one, add its service
+to `compose/compose.yml` and to `compose/compose.images.yml`.

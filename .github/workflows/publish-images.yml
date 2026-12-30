@@ -1,0 +1,80 @@
+name: Publish images
+
+# The release has to come from a token that is not the one of GitHub Actions, as
+# in release-please.yml: that one does not start other workflows.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  # Each platform on a runner of its own: emulating the other one is slow, and
+  # would not check that its image works.
+  images:
+    name: images (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the images, start them and check that they are ready
+        run: .github/scripts/check-images.sh
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the images of this platform
+        env:
+          IMAGE_VERSION: ${{ github.sha }}-${{ matrix.arch }}
+        run: |
+          # The names of the images only admit lowercase.
+          export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          images=$(docker compose -f infra/compose/compose.images.yml config --images)
+          for image in $images; do
+            name=${image#"$IMAGE_PREFIX"-}
+            docker tag "images-${name%:*}:latest" "$image"
+            docker push "$image"
+          done
+
+  # Last, so that the version only appears once every image works on every platform.
+  publish:
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the version and the commit, for both platforms
+        env:
+          IMAGE_VERSION: ${{ github.sha }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          images=$(docker compose -f infra/compose/compose.images.yml config --images)
+          for image in $images; do
+            docker buildx imagetools create \
+              --tag "$image" --tag "${image%:*}:${TAG#v}" \
+              "$image-amd64" "$image-arm64"
+          done

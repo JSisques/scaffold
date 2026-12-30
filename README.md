@@ -59,3 +59,5 @@ turbo build --filter=@repo/web
 ## Releases
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please): merging conventional commits into `main` opens or updates a release PR.
+
+Each release also publishes the Docker images of the apps in the GitHub Container Registry, for `linux/amd64` and `linux/arm64`, with the version and the commit as tags. Their names come from the repository, such as `ghcr.io/<owner>/<repository>-api`. If it fails, run the `Publish images` workflow of that release again. To deploy the images, see [Docker Compose](infra/compose/README.md).

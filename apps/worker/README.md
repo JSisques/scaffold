@@ -308,7 +308,8 @@ Redis and move `docker-compose.yml` to the api.
 
 1. Delete `apps/worker/`.
 2. Delete the services `redis`, `worker` and `worker-migrate` and the volume
-   `redis-data` from `infra/compose/compose.yml`.
+   `redis-data` from `infra/compose/compose.yml`, and `worker` and
+   `worker-migrate` from `infra/compose/compose.images.yml`.
 3. Delete its lines, and the ones of Redis, from `.github/workflows/ci.yml` and the
    READMEs of the root, `infra/` and `infra/compose/`, and from `AGENTS.md`.
 4. Run `pnpm install`, and drop its tables if you applied its migrations.
