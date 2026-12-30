@@ -23,6 +23,9 @@ You need Docker with Compose 2.24 or later and an
 
    - **Built on the server:** `infra/compose`, in a clone of the repository.
 
+   To change a server from one to the other, copy its `.env` and skip steps 2 and 3:
+   the database keeps its password.
+
 2. Create `.env` with the database password. Git ignores the file.
 
    ```sh
@@ -240,17 +243,24 @@ Backups are not automated. To take one by hand:
 
 ```sh
 (umask 077 && docker compose exec -T postgres \
-  pg_dump -U scaffold -Fc scaffold > ~/scaffold.dump)
+  pg_dump -U scaffold -Fc scaffold > ~/scaffold-$(date +%Y%m%d-%H%M%S).dump)
 ```
 
-To restore it, which **replaces the whole database**:
+To restore one, which **replaces the whole database**, read it into a new database
+first. The current one is deleted only if that works:
 
 ```sh
-docker compose stop api worker
-docker compose exec -T postgres dropdb -U scaffold scaffold
-docker compose exec -T postgres createdb -U scaffold scaffold
-docker compose exec -T postgres pg_restore -U scaffold -d scaffold < ~/scaffold.dump
+docker compose exec -T postgres createdb -U scaffold restored &&
+  docker compose exec -T postgres \
+    pg_restore -U scaffold -d restored --exit-on-error < ~/scaffold-<date>.dump &&
+  docker compose stop api worker &&
+  docker compose exec -T postgres dropdb -U scaffold scaffold &&
+  docker compose exec -T postgres \
+    psql -U scaffold -d postgres -c "ALTER DATABASE restored RENAME TO scaffold"
 ```
+
+If it fails before that, delete the new one with
+`docker compose exec -T postgres dropdb -U scaffold restored` and try again.
 
 Then start the version of the backup.
 
