@@ -1,0 +1,58 @@
+# The OpenID Connect provider of development, which lets anyone sign in as
+# anyone. It is in the pod of the api because the api only accepts a provider
+# without HTTPS on `localhost`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    metadata:
+      annotations:
+        # `kubectl logs` shows the api, and not this one.
+        kubectl.kubernetes.io/default-container: api
+    spec:
+      containers:
+        - name: provider
+          image: ghcr.io/navikt/mock-oauth2-server:8.1.1
+          env:
+            - name: SERVER_PORT
+              value: "8090"
+            # Every user gets every permission.
+            - name: JSON_CONFIG
+              value: |
+                {
+                  "interactiveLogin": true,
+                  "tokenCallbacks": [
+                    {
+                      "issuerId": "default",
+                      "requestMappings": [
+                        {
+                          "requestParam": "grant_type",
+                          "match": "*",
+                          "claims": {
+                            "aud": ["scaffold-api", "${clientId}"],
+                            "azp": "${clientId}",
+                            "scope": "notes.read notes.write note-reports.write"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+          # Without it, the api that starts first answers 503 to every token.
+          readinessProbe:
+            httpGet:
+              path: /default/.well-known/openid-configuration
+              port: 8090
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

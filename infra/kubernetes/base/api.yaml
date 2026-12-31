@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/name: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  strategy:
+    rollingUpdate:
+      # An old pod only stops once a new one is ready.
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The user `node` of the image, by number, as `runAsNonRoot` needs.
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: scaffold-api
+          ports:
+            - name: http
+              containerPort: 3000
+            # gRPC
+            - name: grpc
+              containerPort: 50051
+          envFrom:
+            - configMapRef:
+                name: api
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: scaffold
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: scaffold
+                  key: REDIS_URL
+            - name: AUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: scaffold
+                  key: AUTH_CLIENT_SECRET
+            # Without it the metrics are off.
+            - name: METRICS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: scaffold
+                  key: METRICS_TOKEN
+                  optional: true
+          # It does not check the database: a restart would not bring it back.
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            timeoutSeconds: 3
+            # A minute, which is also the time to start.
+            failureThreshold: 6
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          lifecycle:
+            preStop:
+              exec:
+                # The nodes take a moment to stop sending requests to a pod that
+                # ends, and the app takes none after SIGTERM.
+                command: ["sleep", "5"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  # The web app calls this name.
+  name: api
+  labels:
+    app.kubernetes.io/name: api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+    # gRPC: plain text, only for the pods of the cluster.
+    - name: grpc
+      port: 50051
+      targetPort: grpc

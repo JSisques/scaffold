@@ -77,7 +77,7 @@ on port 8080 and as a non-root user. The build context is the repository root:
 docker build -f apps/web/Dockerfile -t scaffold-web .
 ```
 
-To deploy it with the API, see [`infra/compose`](../../infra/compose/README.md).
+To deploy it with the API, see [`infra/`](../../infra/README.md).
 `Caddyfile` says what the server does:
 
 - `/api` goes to `api:3000` without the prefix, with the address of the client in
@@ -125,7 +125,8 @@ set the headers of `Caddyfile`.
 ### Remove it
 
 Delete `Dockerfile`, `Dockerfile.dockerignore` and `Caddyfile`, and
-[take the web app out of the deployment](../../infra/compose/README.md#the-web-app).
+take the web app out of [Compose](../../infra/compose/README.md#the-web-app) and of
+[Kubernetes](../../infra/kubernetes/README.md#deploy-without-one-of-the-apps).
 
 ## REST, tRPC or GraphQL
 
@@ -318,7 +319,8 @@ server, so they keep passing.
 
 1. Delete `apps/web/`.
 2. [Remove the tests in a browser](../e2e/README.md#remove-the-tests).
-3. [Take it out of the deployment](../../infra/compose/README.md#the-web-app).
+3. Take it out of [Compose](../../infra/compose/README.md#the-web-app) and of
+   [Kubernetes](../../infra/kubernetes/README.md#deploy-without-one-of-the-apps).
 4. Delete its lines from the READMEs of the root, `apps/api/`, `infra/` and
    `infra/compose/`, and from `AGENTS.md`.
 5. Run `pnpm install`.

@@ -89,8 +89,9 @@ services. It always uses the Redis database 15, so that it does not take the job
   then 2. After that it stays in the failed jobs of its queue. Redis keeps the last
   100 finished jobs and 1000 failed ones of each queue.
 - **On SIGTERM** the app takes no more jobs and waits for the running ones.
-  `infra/compose` gives it one minute; if your jobs are longer, raise
-  `stop_grace_period`. A job that is cut runs again in another replica, and the
+  The deployments give it one minute; if your jobs are longer, raise
+  `stop_grace_period` in `infra/compose` or `terminationGracePeriodSeconds` in
+  `infra/kubernetes`. A job that is cut runs again in another replica, and the
   log has "Job stalled". If it is cut a second time, it goes to the failed jobs.
 
 A task that keeps the CPU busy for more than 30 seconds without an `await` does not
@@ -309,7 +310,9 @@ Redis and move `docker-compose.yml` to the api.
 1. Delete `apps/worker/`.
 2. Delete the services `redis`, `worker` and `worker-migrate` and the volume
    `redis-data` from `infra/compose/compose.yml`, and `worker` and
-   `worker-migrate` from `infra/compose/compose.images.yml`.
+   `worker-migrate` from `infra/compose/compose.images.yml`. Take it out of
+   [Kubernetes](../../infra/kubernetes/README.md#deploy-without-one-of-the-apps) too,
+   with `redis.yaml` of its local overlay.
 3. Delete its lines, and the ones of Redis, from `.github/workflows/ci.yml` and the
    READMEs of the root, `infra/` and `infra/compose/`, and from `AGENTS.md`.
 4. Run `pnpm install`, and drop its tables if you applied its migrations.

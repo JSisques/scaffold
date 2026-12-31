@@ -5,7 +5,7 @@ Everything needed to deploy the monorepo, one folder per target.
 | Folder                                | Contents                                    | Status          |
 | ------------------------------------- | ------------------------------------------- | --------------- |
 | [`compose/`](compose/README.md)       | A self-hosted server running Docker Compose | Ready           |
-| [`kubernetes/`](kubernetes/README.md) | A Kubernetes cluster                        | Not implemented |
+| [`kubernetes/`](kubernetes/README.md) | A Kubernetes cluster                        | Ready           |
 | [`aws/`](aws/README.md)               | AWS                                         | Not implemented |
 
 The local development services are not here: PostgreSQL is in
@@ -47,4 +47,5 @@ them. The only image of a target is the one of the
 CI builds and starts them in each pull request, with
 [`check-images.sh`](../.github/scripts/check-images.sh), and
 [each release publishes them](../README.md#releases). To add one, add its service
-to `compose/compose.yml` and to `compose/compose.images.yml`.
+to `compose/compose.yml` and to `compose/compose.images.yml`, and its manifests to
+`kubernetes/`.

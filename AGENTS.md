@@ -100,6 +100,13 @@ Docker and takes about five minutes:
 .github/scripts/check-backups.sh
 ```
 
+When you change `infra/kubernetes`, run its test, which needs Docker and
+[kind](https://kind.sigs.k8s.io) and creates a cluster of its own:
+
+```sh
+.github/scripts/check-kubernetes.sh
+```
+
 A change is done when `check` and `test` pass, and the end-to-end tests too when
 they apply. CI runs all of them.
 
@@ -122,7 +129,8 @@ they apply. CI runs all of them.
 - **Add an environment variable to the API:** read it in `src/core/config/`, and
   add it to `passThroughEnv` in `apps/api/turbo.json`, or `pnpm dev` does not
   pass it. Add it also to the table of the README and, if a deployment sets it,
-  to `infra/compose/compose.yml`.
+  to `infra/compose/compose.yml` and to the
+  [manifests](infra/kubernetes/README.md#deploy-to-a-real-cluster).
 
 ## Rules
 

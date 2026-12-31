@@ -1,0 +1,34 @@
+# A real cluster. Copy this folder and change its values. See ../../README.md.
+namespace: scaffold
+
+resources:
+  - ../../base
+
+# To add workers when jobs pile up. The cluster needs KEDA.
+# components:
+#   - ../../components/worker-autoscaling
+
+# The version of everything is the first `newTag`.
+images:
+  - name: scaffold-api
+    newName: ghcr.io/owner/repository-api
+    newTag: &version "1.2.0"
+  - name: scaffold-worker
+    newName: ghcr.io/owner/repository-worker
+    newTag: *version
+  - name: scaffold-web
+    newName: ghcr.io/owner/repository-web
+    newTag: *version
+
+replicas:
+  - name: api
+    count: 3
+
+# The passwords are not here: they come from the secret `scaffold`.
+configMapGenerator:
+  - name: api
+    literals:
+      - AUTH_ISSUER=https://your-provider.example
+      - AUTH_AUDIENCE=scaffold-api
+      - AUTH_CLIENT_ID=your-client
+      - AUTH_REDIRECT_URI=https://app.example/auth/callback
