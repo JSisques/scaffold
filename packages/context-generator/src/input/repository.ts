@@ -102,7 +102,7 @@ export function readRepository(root: string): IRepository {
     });
   const procedures = [
     ...read(join(api, "app-router.constants.ts")).matchAll(
-      /^\s*(?:APP_ROUTER\s*=\s*\{\s*)?(\w+)\s*:/gm,
+      /(?:^|\{)\s*(\w+)\s*:/gm,
     ),
   ].map(([, key]) => camelToKebab(key!));
   const web = join(root, "apps/web/src");

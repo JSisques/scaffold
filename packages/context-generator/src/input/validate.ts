@@ -104,10 +104,27 @@ export const INT32_MAX = 2_147_483_647;
 const MAX_STRING_LENGTH = 10_485_760;
 
 /** What is wrong with a name of the context or the entity. */
-export function nameProblem(name: string): string | undefined {
+export function nameProblem(
+  name: string,
+  what: "context" | "entity" | "plural",
+  { contexts, entities, routes }: IRepository,
+): string | undefined {
   if (!KEBAB_CASE.test(name)) return "write it in kebab-case";
   if (RESERVED_WORDS.has(name)) return "it is a reserved word";
-  return undefined;
+  switch (what) {
+    case "context":
+      return contexts.includes(name) ? "the context already exists" : undefined;
+    case "entity":
+      if (RESERVED_ENTITIES.has(name)) return "the name is reserved";
+      return entities.includes(name)
+        ? "another context already has the entity"
+        : undefined;
+    case "plural":
+      if (RESERVED_PLURALS.has(name) || RESERVED_ENTITIES.has(name)) {
+        return "the name is reserved";
+      }
+      return routes.includes(name) ? "the route is already taken" : undefined;
+  }
 }
 
 export function fieldProblem(field: IField): string | undefined {
@@ -180,32 +197,16 @@ export function validate(answers: IAnswers, repository: IRepository): IModel {
     entity: answers.entity,
     plural: answers.plural,
   };
-  for (const [what, name] of Object.entries(names)) {
-    const problem = nameProblem(name);
-    if (problem !== undefined) {
-      throw new GeneratorError(`Wrong ${what} "${name}": ${problem}`);
-    }
-  }
   const { context, entity, plural } = names;
   const fail = (message: string) => {
     throw new GeneratorError(message);
   };
+  for (const what of ["context", "entity", "plural"] as const) {
+    const problem = nameProblem(names[what], what, repository);
+    if (problem !== undefined)
+      fail(`Wrong ${what} "${names[what]}": ${problem}`);
+  }
   if (entity === plural) fail("The singular and the plural must be different");
-  if (RESERVED_ENTITIES.has(entity)) {
-    fail(`Wrong entity "${entity}": the name is reserved`);
-  }
-  if (RESERVED_PLURALS.has(plural) || RESERVED_ENTITIES.has(plural)) {
-    fail(`Wrong plural "${plural}": the name is reserved`);
-  }
-  if (repository.contexts.includes(context)) {
-    fail(`The context "${context}" already exists`);
-  }
-  if (repository.entities.includes(entity)) {
-    fail(`Another context already has the entity "${entity}"`);
-  }
-  if (repository.routes.includes(plural)) {
-    fail(`The route "${plural}" is already taken`);
-  }
 
   const { fields } = answers;
   if (fields.length === 0) fail("Give at least one field");

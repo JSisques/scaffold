@@ -31,18 +31,16 @@ export const terminalPrompter: IPrompter = {
 
 const NONE = "none";
 
-const name = (prompter: IPrompter, message: string) =>
-  prompter.input(message, (value) => nameProblem(value) ?? true);
-
 async function limit(
   prompter: IPrompter,
   message: string,
 ): Promise<number | undefined> {
-  const text = await prompter.input(
+  const answer = await prompter.input(
     `${message} (empty for none)`,
     (value) =>
-      value === "" || Number.isFinite(Number(value)) || "write a number",
+      value.trim() === "" || Number.isFinite(Number(value)) || "write a number",
   );
+  const text = answer.trim();
   return text === "" ? undefined : Number(text);
 }
 
@@ -86,12 +84,17 @@ export async function ask(
   repository: IRepository,
   prompter: IPrompter,
 ): Promise<IAnswers> {
+  const name = (what: "context" | "entity" | "plural", message: string) =>
+    prompter.input(
+      message,
+      (value) => nameProblem(value, what, repository) ?? true,
+    );
   const context =
-    given.context ?? (await name(prompter, "Name of the context"));
+    given.context ?? (await name("context", "Name of the context"));
   const entity =
-    given.entity ?? (await name(prompter, "Name of the entity, in singular"));
+    given.entity ?? (await name("entity", "Name of the entity, in singular"));
   const plural =
-    given.plural ?? (await name(prompter, "Name of the entity, in plural"));
+    given.plural ?? (await name("plural", "Name of the entity, in plural"));
   const answers: IAnswers = {
     context,
     entity,
