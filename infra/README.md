@@ -21,7 +21,8 @@ The local development services are not here: PostgreSQL is in
   passed to the API and to the worker as `REDIS_URL`.
 - The migrations of each app, run to completion before its new version starts, in
   any order. The apps never change the schema themselves.
-- Time for the worker to finish its running jobs after SIGTERM.
+- Time for the worker to finish its running jobs after SIGTERM, and 30 seconds for
+  the API [to stop](../apps/api/README.md#stop).
 - `GET /health/live` as the liveness check and `GET /health/ready` as the
   readiness check. After a long stop the worker can take
   [a minute to be ready](../apps/worker/README.md#health).
