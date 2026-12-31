@@ -193,6 +193,50 @@ eventually health_is healthy
 diff <(in_backup sh -c 'cd /backups && sha256sum *.dump') \
   <(docker exec backups-s3 sh -c 'cd /tmp/s3/copies/database && sha256sum *.dump')
 
+check "A failed backup deletes none, and still copies the ones missing outside"
+last=$(newest)
+in_backup cp "/backups/$last" /backups/scaffold-20200101-000000.dump
+in_backup rclone deletefile "s3:copies/database/$last"
+kept=$(backups)
+sql -d scaffold -c "UPDATE pg_class SET relfilenode = 999999 WHERE relname = 'zz_broken'"
+fails_with 'The backup failed' in_backup backup now
+[ "$(backups)" = "$kept" ]
+in_backup rclone lsf s3:copies/database | grep -qx "$last"
+sql -d scaffold -c "UPDATE pg_class SET relfilenode = oid WHERE relname = 'zz_broken'"
+in_backup backup now
+
+check "A restore does not wait for a copy to a bucket that does not answer"
+kept=$(backups)
+# It still accepts connections.
+docker pause backups-s3 >/dev/null
+in_backup backup copy &
+copy=$!
+sleep 3
+in_backup timeout 60 restore "$(newest)" --replace
+kill -0 "$copy"
+docker unpause backups-s3 >/dev/null
+wait "$copy" || true
+[ "$(rows)" = "$before" ]
+
+check "A backup waits for a restore, and has what it restored"
+last=$(newest)
+sql -d scaffold -c "UPDATE app.notes SET title = 'changed'"
+in_backup sh -c "(head -c 3000 /backups/$last; sleep 8; tail -c +3001 /backups/$last) | restore - --replace" &
+restore=$!
+sleep 2
+in_backup backup now
+wait "$restore"
+[ "$(newest)" != "$last" ]
+in_backup restore "$(newest)" --replace
+[ "$(rows)" = "$before" ]
+
+check "Without the lock no backup is made"
+kept=$(backups)
+in_backup chmod 000 /backups/.lock
+fails_with 'Permission denied' in_backup backup now
+in_backup chmod 600 /backups/.lock
+[ "$(backups)" = "$kept" ]
+
 check "A value that would delete every backup is rejected"
 fails_with 'must be whole numbers' docker compose run --rm --no-deps -e BACKUP_KEEP=0 backup backup now
 [ "$(backups)" = "$kept" ]
