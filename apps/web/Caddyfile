@@ -4,6 +4,10 @@
 	# It listens on plain HTTP: HTTPS belongs to what is in front.
 	auto_https off
 	persist_config off
+	# When it stops, it goes on answering for this time, and then gives the
+	# requests in progress the next one to finish.
+	shutdown_delay 5s
+	grace_period 10s
 }
 
 (security_headers) {
@@ -20,6 +24,11 @@
 }
 
 :8080 {
+	# Meanwhile it tells the clients to close the connections that they keep: a
+	# request sent on one of them while Caddy closes it is lost.
+	@stopping vars {http.shutting_down} true
+	header @stopping Connection close
+
 	# Only the requests that fail here or in the api, with 5xx.
 	log {
 		level ERROR
