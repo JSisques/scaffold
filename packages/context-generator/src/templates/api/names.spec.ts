@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
 import { describe, it } from "node:test";
 import { Script } from "node:vm";
+import { validate } from "../../input/validate.ts";
 import type { IField } from "../../model/model.ts";
 import { toName } from "../../model/names.ts";
 import { applicationTemplates } from "./application.ts";
@@ -37,6 +38,39 @@ describe("the name of the entity", () => {
           path,
         );
       }
+    });
+  }
+
+  // The templates cannot give these a variable of their own.
+  const accept = (entity: string, name: string) =>
+    validate(
+      {
+        context: "sales",
+        entity,
+        plural: `${entity}-list`,
+        fields: [{ ...field, name }],
+        operations: ["create", "update"],
+        transports: [],
+      },
+      {
+        transports: [],
+        webClients: [],
+        e2e: false,
+        contexts: [],
+        entities: [],
+        routes: [],
+        textKeys: [],
+      },
+    );
+
+  it("is not the name of a field", () => {
+    assert.throws(() => accept("comment", "comment"), /taken by the entity/);
+    assert.throws(() => accept("comment", "commentId"), /taken by the entity/);
+  });
+
+  for (const entity of ["app", "expect", "mapper", "recorded", "stored"]) {
+    it(`is not ${entity}, which the templates use`, () => {
+      assert.throws(() => accept(entity, "title"), /reserved/);
     });
   }
 });
