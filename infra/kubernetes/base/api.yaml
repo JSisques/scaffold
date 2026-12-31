@@ -78,8 +78,8 @@ spec:
           lifecycle:
             preStop:
               exec:
-                # The nodes take a moment to stop sending requests to a pod that
-                # ends, and the app takes none after SIGTERM.
+                # The nodes take a moment to stop sending new connections to a
+                # pod that ends, and the app soon takes none after SIGTERM.
                 command: ["sleep", "5"]
           resources:
             requests:

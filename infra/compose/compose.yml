@@ -121,6 +121,8 @@ services:
       AUTH_SCOPE: ${AUTH_SCOPE:-}
       AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
       AUTH_TENANT_CLAIM: ${AUTH_TENANT_CLAIM:-}
+    # The time to stop, as in Kubernetes. See apps/api/README.md.
+    stop_grace_period: 30s
     # Loopback only: it serves plain HTTP, and tokens need HTTPS.
     ports:
       - "127.0.0.1:3000:3000"

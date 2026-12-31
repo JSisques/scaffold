@@ -259,6 +259,18 @@ RateLimitModule.forRoot({
 
 If that Redis goes down, each replica counts in its memory until it is back.
 
+### Stop
+
+On SIGTERM the api goes on answering while clients keep HTTP connections open, for
+5 seconds at most, and each answer has `Connection: close`: the client opens the next
+connection to another replica. Without it, a request sent on a connection that is
+being closed is lost. `GET /health/ready` answers 503 meanwhile.
+
+Then it ends the tRPC subscriptions and gives the requests in progress 10 seconds
+to finish. [gRPC](#grpc) does not wait for this: it stops on SIGTERM too. All of it
+can take more than the 10 seconds that Docker gives by default, so both
+[deployments](../../infra/README.md) give it 30.
+
 ### Security headers and CORS
 
 Every response has the default headers of [helmet](https://helmetjs.github.io/),
@@ -1113,7 +1125,7 @@ and their imports.
   `infra/compose/compose.yml` and `infra/kubernetes/`.
   Then [remove the jobs](#remove-the-jobs), whose endpoint is REST.
   Then delete `transport/rest/`, the `REST` constants of `notes.module.ts`, `test/messaging.e2e-spec.ts` (it creates notes over REST),
-  `test/notes-rest.e2e-spec.ts`,
+  `test/notes-rest.e2e-spec.ts`, `test/shutdown.e2e-spec.ts`,
   `test/notes-traces.e2e-spec.ts` with `test/traced-process.ts`,
   `test/notes-trpc-rest.e2e-spec.ts` and `test/notes-grpc-rest.e2e-spec.ts`. Delete the versioning too: the `REST`
   lines of `core/http/configure-app.ts` with their import,
