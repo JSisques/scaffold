@@ -44,8 +44,12 @@ while true; do
     *Complete*) ;;
     */*BackOff | */CreateContainer*Error | */InvalidImageName | */ErrImageNeverPull)
       k get events --field-selector type=Warning >&2 || true
-      # Else it would run later, once its cause is gone.
-      k delete job "$job"
+      # Else the ones that did not start would run later, once the cause is gone.
+      pending=$(k get pods -l "$component=migrations" --field-selector status.phase=Pending \
+        -o 'jsonpath={.items[*].metadata.labels.job-name}')
+      for name in $pending; do
+        k delete job "$name"
+      done
       fail "$job cannot start: $waiting."
       ;;
     *)
