@@ -46,3 +46,4 @@ Issue: [#76](https://github.com/JSisques/scaffold/issues/76). Branch: `feat/work
 - L4 (evidence, S5, S6): with `pnpm dev`, the api and three workers are healthy in 3000 to 3003. In three minutes each heartbeat table has three rows, with the same ids: with one table for both, a worker would skip the runs of the other.
 - L5 (evidence, S8): `check-images.sh` builds and starts everything, with the two new workers.
 - L6 (evidence, S12): the same checks pass in a copy whose first worker has no `heartbeat`, where `--heartbeat` is refused.
+- L7 (independent verification, S3): the printed next steps did not say to create the `.env` of the new worker, and `db:migrate` fails without it. They do now, with a test.

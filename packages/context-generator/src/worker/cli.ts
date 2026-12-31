@@ -69,12 +69,14 @@ function parse(argv: string[]) {
 
 const nextSteps = (app: string) => `Created apps/${app}. Next:
 
-1. Apply its migrations, with PostgreSQL running. If it has none yet, this only
+1. Create its .env, with the PostgreSQL and the Redis of the other apps:
+     cp apps/${app}/.env.example apps/${app}/.env
+2. Apply its migrations, with PostgreSQL running. If it has none yet, this only
    creates their table:
      pnpm --filter @repo/${app} db:migrate
-2. Start the apps: pnpm dev
-3. Add its first context: see "Add a scheduled task" in apps/worker/README.md
-4. It is already in infra/compose. If you use Kubernetes, add it there too: see
+3. Start the apps: pnpm dev
+4. Add its first context: see "Add a scheduled task" in apps/worker/README.md
+5. It is already in infra/compose. If you use Kubernetes, add it there too: see
    "Add another worker" in infra/kubernetes/README.md
 `;
 

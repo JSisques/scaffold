@@ -183,6 +183,15 @@ EXPOSE 3003
     }
   });
 
+  it("says to create the .env before the migrations, which read it", async () => {
+    const { logged } = await generate(["--name", "example"]);
+
+    assert.match(
+      logged.at(-1)!,
+      /cp apps\/example-worker\/\.env\.example apps\/example-worker\/\.env\n[\s\S]*db:migrate/,
+    );
+  });
+
   it("copies the example with a table of its own, and no other context", async () => {
     const { app } = await generate(["--name", "example", "--heartbeat"]);
 
