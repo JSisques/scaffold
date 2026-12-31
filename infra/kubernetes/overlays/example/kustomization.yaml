@@ -4,6 +4,10 @@ namespace: scaffold
 resources:
   - ../../base
 
+# To add workers when jobs pile up. The cluster needs KEDA.
+# components:
+#   - ../../components/worker-autoscaling
+
 # The version of everything is the first `newTag`.
 images:
   - name: scaffold-api
@@ -15,6 +19,10 @@ images:
   - name: scaffold-web
     newName: ghcr.io/owner/repository-web
     newTag: *version
+
+replicas:
+  - name: api
+    count: 3
 
 # The passwords are not here: they come from the secret `scaffold`.
 configMapGenerator:

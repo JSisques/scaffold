@@ -1,0 +1,33 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+spec:
+  scaleTargetRef:
+    name: worker
+  # Never 0: the worker also runs the scheduled tasks.
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  # One for each queue whose jobs can pile up.
+  triggers:
+    - type: redis
+      metadata:
+        # Where BullMQ keeps the jobs that wait: <worker>:<queue>:wait.
+        listName: worker:note-report:wait
+        # The waiting jobs for each worker.
+        listLength: "10"
+      authenticationRef:
+        name: worker-redis
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: worker-redis
+spec:
+  secretTargetRef:
+    - parameter: address
+      name: scaffold
+      key: REDIS_ADDRESS
+    - parameter: password
+      name: scaffold
+      key: REDIS_PASSWORD

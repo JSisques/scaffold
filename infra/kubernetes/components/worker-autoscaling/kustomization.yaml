@@ -1,0 +1,16 @@
+# Optional: as many workers as the waiting jobs need. The cluster needs KEDA. See
+# ../../README.md.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - scaled-object.yaml
+
+patches:
+  # Else each deployment would go back to that number.
+  - target:
+      kind: Deployment
+      name: worker
+    patch: |
+      - op: remove
+        path: /spec/replicas

@@ -6,6 +6,7 @@ already have. The manifests use [Kustomize](https://kustomize.io), which comes w
 
 ```text
 base/               the apps and their migrations
+components/         optional parts, which an overlay can add
 overlays/local/     a local cluster, with its own PostgreSQL, Redis and provider
 overlays/example/   a real cluster, to copy and adapt
 deploy.sh           runs the migrations of an overlay and then updates its apps
@@ -96,6 +97,8 @@ You need a PostgreSQL, a Redis with
    - `newTag`: the version, without the `v`. It is in one place, the first one, and the
      others repeat it. The migrations use the image of their app.
    - The `AUTH_*` of the provider.
+   - `count`: how many copies of the API run, each with its own connections to
+     PostgreSQL. `web` has two, and accepts an entry like the one of `api`.
    - `namespace`, if you want another. The commands of this page use `scaffold`.
 
 2. Create the namespace and its secret. **The passwords never go in the
@@ -171,6 +174,49 @@ the API then believes the address that they say, and any pod can make one up. Th
 app also has to
 [trust what you put in front of it](../compose/README.md#the-web-app), in its
 `Caddyfile`. Each replica [has its own count](../../apps/api/README.md#with-several-replicas).
+
+## Add workers when jobs pile up
+
+There is one worker, which runs one job of each queue at a time. If the jobs mostly wait
+for something else, such as the database, first raise their
+[`concurrency`](../../apps/worker/README.md#how-a-job-runs): it needs nothing more.
+
+If that is not enough, `components/worker-autoscaling` adds a worker for every 10 jobs
+that wait in Redis, from 1 to 10 workers, and removes them once the queue is empty, after
+about 5 minutes. It uses [KEDA](https://keda.sh), which you install once in each cluster:
+
+1. Install it:
+
+   ```sh
+   kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml
+   ```
+
+2. Add to the secret where Redis is, because KEDA does not read `REDIS_URL`. It runs in
+   another namespace, so a Redis of the cluster needs its full name. Without a password,
+   leave it empty. These are the values of the local overlay:
+
+   ```sh
+   kubectl -n scaffold patch secret scaffold \
+     -p '{"stringData":{"REDIS_ADDRESS":"redis.scaffold.svc.cluster.local:6379","REDIS_PASSWORD":""}}'
+   ```
+
+3. Add the component to the `kustomization.yaml` of your overlay, and deploy:
+
+   ```yaml
+   components:
+     - ../../components/worker-autoscaling
+   ```
+
+See how many workers it asks for with `kubectl -n scaffold get hpa`. To change the numbers,
+to watch another queue or for a Redis with TLS (`enableTLS`), edit its
+`scaled-object.yaml`; the [trigger](https://keda.sh/docs/latest/scalers/redis-lists/) has
+the options.
+
+- It removes workers that may be running a job, which then have one minute to finish it.
+  If yours are longer, raise `terminationGracePeriodSeconds` in `base/worker.yaml`.
+- It adds pods, not machines. The ones that do not fit stay `Pending`.
+- To stop using it, take it out of the overlay, deploy, and run
+  `kubectl -n scaffold delete scaledobject,triggerauthentication --all`.
 
 ## Update
 

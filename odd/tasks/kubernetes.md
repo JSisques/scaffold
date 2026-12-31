@@ -18,13 +18,15 @@ Issue: https://github.com/JSisques/scaffold/issues/97. One pull request, `feat/i
 - S12. "`infra/README.md` no longer lists Kubernetes as not implemented"
 - S13. "the containers do not run as root, cannot gain privileges and do not mount the token of the service account". "CPU and memory requests and a memory limit, and a rolling update."
 - S14. "#90 adds the image of the web app, and #64 the worker with Redis. Whichever is done later adds its manifests here."
+- S15. "3 copias de la api y que los workers escalen con el trafico de redis"
 
-Out of scope: "Creating the cluster, and a domain or HTTPS. PostgreSQL in production inside the cluster, and its backups. Autoscaling, GitOps (Argo CD, Flux) and a secrets manager. `infra/aws`."
+Out of scope: "Creating the cluster, and a domain or HTTPS. PostgreSQL in production inside the cluster, and its backups. Autoscaling (except S15), GitOps (Argo CD, Flux) and a secrets manager. `infra/aws`."
 
 ## Tasks
 
 - [x] T1. Manifests, `deploy.sh`, test in CI and READMEs (S1-S14). Inline.
 - [x] T2. Pull request.
+- [x] T3. Three copies of the api in the example, and an optional component with KEDA for the workers (S15). Inline.
 
 ## Log
 
@@ -33,3 +35,5 @@ Out of scope: "Creating the cluster, and a domain or HTTPS. PostgreSQL in produc
 - L3. T1 done: `.github/scripts/check-kubernetes.sh` passes in a kind cluster with Kubernetes 1.37. The real overlay was only checked against the server, without starting it: there is no published release yet.
 - L4. `/health/ready` answers 503 on purpose while the api stops, so the update under load is measured with `GET /v1/notes`.
 - L5. Independent verification and native review: one failed `kubectl` call made `deploy.sh` go on without waiting for the migrations. Fixed, with a check that failed with the earlier script. Also fixed: a job that cannot start is deleted, so it does not run later; the pods of the earlier jobs end first; a pod without a place says why; and gaps of the README.
+- L6. "y si quiero 3 copias de la api y que los workers escalen con el trafico de redis?" and, to doing it in another pull request, "Hazlo aqui". It is a component that each overlay adds, because it needs KEDA in the cluster.
+- L7. The test found that, when no migration could start, `deploy.sh` only deleted the first job and the other ran later. It now deletes all the ones that did not start.

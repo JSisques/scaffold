@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks infra/kubernetes in a kind cluster of its own: deploys the local overlay
-# as the README says, and then fails a migration, updates under load and stops the
-# database. Needs Docker, kind and kubectl.
+# as the README says, and then fails a migration, updates under load, stops the
+# database and fills a queue. Needs Docker, kind and kubectl.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -94,6 +94,8 @@ kubectl apply -k "$deployed/overlays/example" --dry-run=server
 check "Nothing starts without its secret"
 fails_with 'secret "scaffold" not found' deploy
 fails_with NotFound k get deployment api
+# No migration is left to run later, when the secret exists.
+[ -z "$(k get jobs -o name)" ]
 
 check "Deploy"
 password=$(openssl rand -hex 16)
@@ -234,3 +236,49 @@ no_api_receives
 [ "$(api_restarts)" = "$before" ]
 k scale statefulset/postgres --replicas=1
 eventually two_apis_ready
+
+check "The workers follow the jobs that wait"
+# As the README says.
+keda=$(grep -o 'https://github.com/kedacore/keda/releases/download/[^ ]*' infra/kubernetes/README.md)
+kubectl apply --server-side -f "$keda" >/dev/null
+kubectl --namespace keda wait deployment --all --for=condition=Available --timeout=3m
+k patch secret scaffold \
+  -p '{"stringData":{"REDIS_ADDRESS":"redis.scaffold.svc.cluster.local:6379","REDIS_PASSWORD":""}}'
+cat >>"$local/kustomization.yaml" <<'YAML'
+
+components:
+  - ../../components/worker-autoscaling
+YAML
+# It removes workers after 5 minutes: here, after 10 seconds.
+cat >>"$deployed/components/worker-autoscaling/kustomization.yaml" <<'YAML'
+  - target:
+      kind: ScaledObject
+    patch: |
+      - op: add
+        path: /spec/advanced
+        value:
+          horizontalPodAutoscalerConfig:
+            behavior:
+              scaleDown:
+                stabilizationWindowSeconds: 10
+YAML
+deploy
+k wait scaledobject/worker --for=condition=Ready --timeout=2m
+workers_are() { [ "$(k get deployment worker -o 'jsonpath={.spec.replicas}/{.status.readyReplicas}')" = "$1/$1" ]; }
+workers_are 1
+# The jobs cannot end while another session has their table.
+k exec postgres-0 -- psql -U scaffold -c \
+  "SET application_name = 'blocker'; BEGIN; LOCK TABLE note_report; SELECT pg_sleep(600)" >/dev/null 2>&1 &
+k port-forward service/web 8081:8080 >/dev/null &
+eventually curl -fsS http://localhost:8081/api/health/ready
+# More than 20 wait, with 10 for each worker.
+for _ in $(seq 29); do
+  curl -fsS -X POST http://localhost:8081/api/v1/notes/reports -H "authorization: Bearer $token" >/dev/null
+done
+eventually workers_are 3
+# A deployment does not go back to one.
+deploy
+workers_are 3
+k exec postgres-0 -- psql -U scaffold -c \
+  "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'blocker'"
+eventually workers_are 1
