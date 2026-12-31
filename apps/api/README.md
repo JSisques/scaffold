@@ -1048,6 +1048,27 @@ export class NotesModule {}
 
 ## Add a context
 
+From the root:
+
+```sh
+pnpm gen:context
+```
+
+It asks for the names, the fields, the operations and the transports, and whether
+to create the context in the web app too. It creates the context following
+`notes`, with its specs and end-to-end tests, and adds it to the lists that need
+it. The answers can also be
+[arguments](../../packages/context-generator/README.md#arguments).
+
+It then prints what is left. The first step is its migration: run
+`pnpm --filter @repo/api db:migration:create`, read what it generates and apply it.
+
+It does not write gRPC, integration events or [example data](#example-data), and it
+only creates contexts: to add a field, an operation or a transport to one, follow
+the steps below.
+
+### Add a context by hand
+
 1. Create `src/contexts/<name>/` with the folders above, following `notes`. Each
    artifact has its own folder, `<kind>/<name>/<name>.<suffix>.ts`; lint says
    which ones need a spec. Use cases start with the entity: `note-create`, not
@@ -1183,6 +1204,10 @@ In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts`,
 `test/authentication.e2e-spec.ts` and `test/notes-metrics.e2e-spec.ts`, delete
 the cases of that transport too. Then
 remove the dependencies nothing else imports from `package.json`.
+
+The [generator](../../packages/context-generator/README.md) stops offering that
+transport. Take it out of its arguments in the `generator` job of
+`.github/workflows/ci.yml`.
 
 ## Remove messaging
 

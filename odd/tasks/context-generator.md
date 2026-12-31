@@ -1,7 +1,7 @@
 # Feature: context generator
 
 Issue: [#75](https://github.com/JSisques/scaffold/issues/75). Branch: `feat/context-generator` (from `origin/main` eb84d5e).
-`pnpm gen:context` asks a few questions, or takes them as arguments, and creates a bounded context in the api and, if asked, in the web app. Tests: `node --test` in the package, and `check`, `test` and the e2e of what it generates. Delivery: `ask-on-risk`.
+`pnpm gen:context` asks a few questions, or takes them as arguments, and creates a bounded context in the api and, if asked, in the web app. Tests: `node --test` in the package, and `check`, `test` and the e2e of what it generates. Delivery: feature branch chain.
 
 ## Specs
 
@@ -43,14 +43,22 @@ Assumptions of ours are marked (A).
 
 ## Tasks
 
-- [ ] T1 (S1, S2, S5, S11, S12, S14, S16): the package: answers, prompts, checks, edits, writing. Route: worker (context backstop).
-- [ ] T2 (S3, S6, S7, S8): templates of the api, with specs and e2e. Route: worker, with T1.
-- [ ] T3 (S4, S6, S8, S9, S10): templates of the web app, and its test in a browser. Route: worker.
-- [ ] T4 (S13): CI job. Route: inline.
-- [ ] T5 (S14, S16): checks after removing `notes`, a transport and a client. Route: inline.
-- [ ] T6 (S15): READMEs and `AGENTS.md`. Route: inline.
+- [x] T1 (S1, S2, S5, S11, S12, S14, S16): the package: answers, prompts, checks, edits, writing. Route: worker (context backstop). Commit: parts 1 and 5.
+- [x] T2 (S3, S6, S7, S8): templates of the api, with specs and e2e. Route: worker, with T1. Commit: parts 2 and 3.
+- [x] T3 (S4, S6, S8, S9, S10): templates of the web app, and its test in a browser. Route: worker. Commit: part 4.
+- [x] T4 (S13): CI job. Route: inline. Commit: part 5.
+- [x] T5 (S14, S16): checks after removing `notes`, a transport and a client. Route: inline. Commit: part 1 (`trpc-client.spec.ts`).
+- [x] T6 (S15): READMEs and `AGENTS.md`. Route: inline. Commit: part 5.
 
 ## Log
 
 - L1 (user, verbatim): "Tenemos que hacer esta https://github.com/JSisques/scaffold/issues/75 hay que meter tanto para el front como para el back"
 - L2 (evidence): #119, #78 and #64 are closed; #29 is open. The issue says `app.module.ts`, but modules are registered in `contexts.module.ts`.
+- L3 (evidence, T1, T2): in copies of the repository, `check` and the unit tests pass with the full context (`billing` / `invoice-line`, every operation and transport, six types of field) and with seven partial ones. Their e2e pass too, except `notes-mcp`, which listed every tool of the app: it now accepts the ones of other contexts.
+- L4 (evidence, S14): after removing `notes` with the READMEs, and with nothing generated, `check-types` of the web app already fails: `trpc-client.spec.ts` uses `trpcClient.notes`. To fix in T5.
+- L5 (decision): `node --test src/` of `nest-scripts` fails on Node 22, also in `main`; the repository asks for Node 24.
+- L6 (evidence, T3, S9): with each of the three clients, `check`, the unit tests and the tests in a browser pass, the existing ones included. Without `--web`, `apps/web` only changes `api.types.ts`.
+- L7 (evidence, T4, S6, S7, S13): both cases of the CI job, run in a copy with the arguments of `ci.yml`. The first run found that the minimum needs `pnpm run build` before its migration, and that the generated search test reloaded before the search was in the URL. After that everything passes: 375 and 1000 e2e tests of the api, and 62 in a browser (31, twice).
+- L8 (evidence, T5, S14, S16): in copies, with `notes` removed (each client), without tRPC and its client, and without the web app, `check` and `test` pass after generating, and what was removed is refused with nothing written. `trpc-client.spec.ts` no longer needs the router of the notes.
+- L9 (deviation, S10): without the web app, `api.types.ts` is still written when REST is chosen, because CI compares it with the OpenAPI document.
+- L10 (user): chose a chain of pull requests on a feature branch, and a native review of each part. The branch was split again before publishing it, with the same code: 1 answers, edits and imports; 2 layers of the api; 3 transports and e2e of the api; 4 web app; 5 command, CI and documentation.

@@ -193,6 +193,10 @@ edit the generated file.
 The client is the `graphql` method of `createHttpClient`, with no cache of its own:
 TanStack Query is the cache, as with the others.
 
+After you remove one, take the context that uses it out of the `generator` job of
+`.github/workflows/ci.yml`. The
+[generator](../../packages/context-generator/README.md) stops offering it.
+
 ### Remove tRPC
 
 1. If the hooks import `note.trpc`, change them to one that stays.
@@ -301,6 +305,13 @@ client of its module, unless a spec or a story gives another one.
 
 ## Add a context
 
+`pnpm gen:context`, from the root, creates it in the API and here, with the client
+that you choose: see
+[how to add a context to the API](../api/README.md#add-a-context). It writes the
+list with its dialogs, adds the route and joins the texts in both languages.
+
+By hand, or for another screen:
+
 1. Create `src/contexts/<name>/` with the folders that it needs, following
    `notes`.
 2. Add the route of its screen in `app.tsx`.
@@ -328,4 +339,6 @@ server, so they keep passing.
    [Kubernetes](../../infra/kubernetes/README.md#deploy-without-one-of-the-apps).
 4. Delete its lines from the READMEs of the root, `apps/api/`, `infra/` and
    `infra/compose/`, and from `AGENTS.md`.
-5. Run `pnpm install`.
+5. In the `generator` job of `.github/workflows/ci.yml`, delete `--web` and the
+   step of the browser.
+6. Run `pnpm install`.
