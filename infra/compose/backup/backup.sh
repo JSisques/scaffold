@@ -38,10 +38,6 @@ newer_than() {
 
 dump() {
   local file
-  # Not while a restore replaces the database. A restore only waits for this one,
-  # never for a copy, which can take long.
-  exec 9>/backups/.lock
-  flock 9
   file=/backups/scaffold-$(date -u +%Y%m%d-%H%M%S).dump
   # After the server restarts, both containers start at the same time.
   for _ in {1..30}; do
@@ -97,6 +93,10 @@ case ${1-} in
     ;;
   now)
     lock
+    # Not while a restore replaces the database. A restore only waits for the dump,
+    # never for a copy, which can take long.
+    exec 9>/backups/.lock
+    flock 9
     status=0
     dump || status=1
     flock -u 9

@@ -218,6 +218,25 @@ docker unpause backups-s3 >/dev/null
 wait "$copy" || true
 [ "$(rows)" = "$before" ]
 
+check "A backup waits for a restore, and has what it restored"
+last=$(newest)
+sql -d scaffold -c "UPDATE app.notes SET title = 'changed'"
+in_backup sh -c "(head -c 3000 /backups/$last; sleep 8; tail -c +3001 /backups/$last) | restore - --replace" &
+restore=$!
+sleep 2
+in_backup backup now
+wait "$restore"
+[ "$(newest)" != "$last" ]
+in_backup restore "$(newest)" --replace
+[ "$(rows)" = "$before" ]
+
+check "Without the lock no backup is made"
+kept=$(backups)
+in_backup chmod 000 /backups/.lock
+fails_with 'Permission denied' in_backup backup now
+in_backup chmod 600 /backups/.lock
+[ "$(backups)" = "$kept" ]
+
 check "A value that would delete every backup is rejected"
 fails_with 'must be whole numbers' docker compose run --rm --no-deps -e BACKUP_KEEP=0 backup backup now
 [ "$(backups)" = "$kept" ]
