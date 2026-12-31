@@ -1075,7 +1075,7 @@ ${lines(updates, (item) => `    ${item}`)}
 
 function persistence(context: IContext): IBody {
   const { entity, fields, has, commands } = context;
-  const { pascal: E, camel: e, constant } = entity;
+  const { pascal: E, constant } = entity;
   const field = changed(context);
   const written = `  describe("the write repository", () => {
     let repository: I${E}WriteRepository;
@@ -1146,10 +1146,10 @@ ${when(
   `
     it("stores an optional field without a value", async () => {
       const id = await save();
-      const ${e} = await find(id);
-      ${e}.update({ ${nulls(context)} });
+      const found = await find(id);
+      found.update({ ${nulls(context)} });
 
-      await repository.save(${e});
+      await repository.save(found);
 
       expect((await find(id)).toPrimitives()).toMatchObject({ ${nulls(context)} });
     });
