@@ -14,7 +14,8 @@ The local development services are not here: PostgreSQL is in
 
 ## What every target must provide
 
-- A PostgreSQL database, passed to the API and to the worker as `DATABASE_URL`.
+- A PostgreSQL database, passed to the API and to the worker as `DATABASE_URL`, and
+  its backups. A managed database has its own.
 - A Redis with
   [the settings that lose no message](../apps/api/README.md#when-redis-is-down),
   passed to the API and to the worker as `REDIS_URL`.
@@ -36,8 +37,10 @@ The local development services are not here: PostgreSQL is in
 
 ## Images
 
-Each app owns its `Dockerfile`, next to its code; the targets here only build and
-run them. See the ones of [the API](../apps/api/README.md#container-image), of
+Each app owns its `Dockerfile`, next to its code; the targets here build and run
+them. The only image of a target is the one of the
+[backups](compose/README.md#backups). See the ones of
+[the API](../apps/api/README.md#container-image), of
 [the web app](../apps/web/README.md#container-image) and of
 [the worker](../apps/worker/README.md#container-image).
 
