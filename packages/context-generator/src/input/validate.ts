@@ -20,18 +20,26 @@ const RESERVED_WORDS = new Set(
   undefined var void while with yield`.split(/\s+/),
 );
 
-/** Names that clash with a type of the libraries or of GraphQL. */
+/**
+ * Names that clash with a type of the libraries or of GraphQL, or with a
+ * variable of the templates.
+ */
 const RESERVED_ENTITIES = new Set([
+  "app",
   "boolean",
   "date",
   "date-time",
+  "expect",
   "float",
   "id",
   "int",
+  "mapper",
   "mutation",
   "number",
   "object",
   "query",
+  "recorded",
+  "stored",
   "string",
   "subscription",
   "symbol",
@@ -44,9 +52,7 @@ const RESERVED_PLURALS = new Set([
   "call",
   "clock",
   "command-bus",
-  "events",
   "fields",
-  "grants",
   "mapper",
   "options",
   "query-bus",
