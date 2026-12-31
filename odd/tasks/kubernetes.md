@@ -24,7 +24,7 @@ Out of scope: "Creating the cluster, and a domain or HTTPS. PostgreSQL in produc
 ## Tasks
 
 - [x] T1. Manifests, `deploy.sh`, test in CI and READMEs (S1-S14). Inline.
-- [ ] T2. Pull request.
+- [x] T2. Pull request.
 
 ## Log
 
