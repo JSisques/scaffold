@@ -238,17 +238,20 @@ k scale statefulset/postgres --replicas=1
 eventually two_apis_ready
 
 check "The workers follow the jobs that wait"
+cat >>"$local/kustomization.yaml" <<'YAML'
+
+components:
+  - ../../components/worker-autoscaling
+YAML
+# The cluster does not have KEDA yet, so not even the migrations run.
+fails_with "ensure CRDs are installed first" deploy
+[ -z "$(k get jobs -o name)" ]
 # As the README says.
 keda=$(grep -o 'https://github.com/kedacore/keda/releases/download/[^ ]*' infra/kubernetes/README.md)
 kubectl apply --server-side -f "$keda" >/dev/null
 kubectl --namespace keda wait deployment --all --for=condition=Available --timeout=3m
 k patch secret scaffold \
   -p '{"stringData":{"REDIS_ADDRESS":"redis.scaffold.svc.cluster.local:6379","REDIS_PASSWORD":""}}'
-cat >>"$local/kustomization.yaml" <<'YAML'
-
-components:
-  - ../../components/worker-autoscaling
-YAML
 # It removes workers after 5 minutes: here, after 10 seconds.
 cat >>"$deployed/components/worker-autoscaling/kustomization.yaml" <<'YAML'
   - target:
@@ -269,6 +272,11 @@ workers_are 1
 # The jobs cannot end while another session has their table.
 k exec postgres-0 -- psql -U scaffold -c \
   "SET application_name = 'blocker'; BEGIN; LOCK TABLE note_report; SELECT pg_sleep(600)" >/dev/null 2>&1 &
+table_is_locked() {
+  [ "$(k exec postgres-0 -- psql -U scaffold -qAt -c \
+    "SELECT count(*) FROM pg_locks WHERE granted AND mode = 'AccessExclusiveLock' AND relation = 'note_report'::regclass")" = 1 ]
+}
+eventually table_is_locked
 k port-forward service/web 8081:8080 >/dev/null &
 eventually curl -fsS http://localhost:8081/api/health/ready
 # More than 20 wait, with 10 for each worker.
@@ -276,9 +284,19 @@ for _ in $(seq 29); do
   curl -fsS -X POST http://localhost:8081/api/v1/notes/reports -H "authorization: Bearer $token" >/dev/null
 done
 eventually workers_are 3
-# A deployment does not go back to one.
+# A deployment does not go back to one, not even for a moment.
+worker_changes() { k get deployment worker -o 'jsonpath={.metadata.generation}'; }
+before=$(worker_changes)
 deploy
-workers_are 3
+[ "$(worker_changes)" = "$before" ]
 k exec postgres-0 -- psql -U scaffold -c \
   "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'blocker'"
+eventually workers_are 1
+
+check "Without the component, one worker is left"
+k delete scaledobject,triggerauthentication --all
+k scale deployment/worker --replicas=3
+sed -i.bak '/^components:/,$d' "$local/kustomization.yaml"
+deploy
+[ -z "$(k get hpa -o name)" ]
 eventually workers_are 1

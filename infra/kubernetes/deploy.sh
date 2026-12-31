@@ -26,6 +26,9 @@ active=$(jobs '{.items[?(@.status.ready>0)].metadata.name}')
 # A job cannot be changed, so each deployment creates them again. It also waits for
 # their pods to end: the new ones are found by the same name.
 k delete jobs -l "$component=migrations" --cascade=foreground
+# The cluster checks everything first: a migration must not run for apps that it then
+# rejects.
+kubectl apply -k "$overlay" --dry-run=server >/dev/null
 kubectl apply -k "$overlay" -l "$component=migrations"
 
 echo "Waiting for the migrations"

@@ -207,7 +207,8 @@ about 5 minutes. It uses [KEDA](https://keda.sh), which you install once in each
      - ../../components/worker-autoscaling
    ```
 
-See how many workers it asks for with `kubectl -n scaffold get hpa`. To change the numbers,
+Check that it reads Redis with `kubectl -n scaffold get scaledobject`: `READY` has to be
+`True`. See how many workers it asks for with `kubectl -n scaffold get hpa`. To change the numbers,
 to watch another queue or for a Redis with TLS (`enableTLS`), edit its
 `scaled-object.yaml`; the [trigger](https://keda.sh/docs/latest/scalers/redis-lists/) has
 the options.
@@ -215,8 +216,9 @@ the options.
 - It removes workers that may be running a job, which then have one minute to finish it.
   If yours are longer, raise `terminationGracePeriodSeconds` in `base/worker.yaml`.
 - It adds pods, not machines. The ones that do not fit stay `Pending`.
-- To stop using it, take it out of the overlay, deploy, and run
-  `kubectl -n scaffold delete scaledobject,triggerauthentication --all`.
+- To stop using it, run
+  `kubectl -n scaffold delete scaledobject,triggerauthentication --all`, take it out of
+  the overlay, and deploy. In another order, the workers that it added can stay.
 
 ## Update
 
