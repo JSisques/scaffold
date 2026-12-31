@@ -27,3 +27,4 @@ Issue: https://github.com/JSisques/scaffold/issues/84. One pull request, `feat/i
 - L2. The scripts are in an image of their own, `backup`, because a server with the published images only downloads the compose files. The old copies in the bucket are left to its lifecycle rules, so the server needs no permission to delete them.
 - L3. T1 done: `.github/scripts/check-backups.sh` passes, with `rclone serve s3` as the bucket. Not tried against a real provider of S3.
 - L4. Independent verification: S1-S9 met. Fixed what it and the native review found: a server that stops answering, a restore that failed without saying why, files with other names, and gaps of the README.
+- L5. After the merge of #162, the verification found that a restore waits for a copy to a bucket that does not answer. Now they have different locks, and only a backup makes a restore wait. "Si hazlo".

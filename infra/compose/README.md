@@ -280,7 +280,7 @@ docker compose exec backup backup now
 ### Know if they fail
 
 The service is `unhealthy` while the last backup or its copy outside failed, or if
-there is no recent one. It tries again every 10 minutes. This command prints why
+there is no recent one. It tries again 10 minutes later. This command prints why
 and fails, so a monitor of the server can run it:
 
 ```sh

@@ -193,6 +193,31 @@ eventually health_is healthy
 diff <(in_backup sh -c 'cd /backups && sha256sum *.dump') \
   <(docker exec backups-s3 sh -c 'cd /tmp/s3/copies/database && sha256sum *.dump')
 
+check "A failed backup deletes none, and still copies the ones missing outside"
+last=$(newest)
+in_backup cp "/backups/$last" /backups/scaffold-20200101-000000.dump
+in_backup rclone deletefile "s3:copies/database/$last"
+kept=$(backups)
+sql -d scaffold -c "UPDATE pg_class SET relfilenode = 999999 WHERE relname = 'zz_broken'"
+fails_with 'The backup failed' in_backup backup now
+[ "$(backups)" = "$kept" ]
+in_backup rclone lsf s3:copies/database | grep -qx "$last"
+sql -d scaffold -c "UPDATE pg_class SET relfilenode = oid WHERE relname = 'zz_broken'"
+in_backup backup now
+
+check "A restore does not wait for a copy to a bucket that does not answer"
+kept=$(backups)
+# It still accepts connections.
+docker pause backups-s3 >/dev/null
+in_backup backup copy &
+copy=$!
+sleep 3
+in_backup timeout 60 restore "$(newest)" --replace
+kill -0 "$copy"
+docker unpause backups-s3 >/dev/null
+wait "$copy" || true
+[ "$(rows)" = "$before" ]
+
 check "A value that would delete every backup is rejected"
 fails_with 'must be whole numbers' docker compose run --rm --no-deps -e BACKUP_KEEP=0 backup backup now
 [ "$(backups)" = "$kept" ]

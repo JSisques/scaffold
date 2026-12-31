@@ -22,10 +22,11 @@ partial=/backups/.partial
 dump_failed=/tmp/dump-failed
 copy_failed=/tmp/copy-failed
 
-# One backup or restore at a time, until this process ends.
+# One backup or copy at a time, until this process ends: a backup deletes the old
+# files, which a copy could be reading.
 lock() {
-  exec 9>/backups/.lock
-  flock 9
+  exec 8>/backups/.copy-lock
+  flock 8
 }
 
 # Whether the last backup has less than these hours.
@@ -37,6 +38,10 @@ newer_than() {
 
 dump() {
   local file
+  # Not while a restore replaces the database. A restore only waits for this one,
+  # never for a copy, which can take long.
+  exec 9>/backups/.lock
+  flock 9
   file=/backups/scaffold-$(date -u +%Y%m%d-%H%M%S).dump
   # After the server restarts, both containers start at the same time.
   for _ in {1..30}; do
@@ -94,6 +99,7 @@ case ${1-} in
     lock
     status=0
     dump || status=1
+    flock -u 9
     # Also when the dump failed: an earlier backup can be missing outside.
     copy || status=1
     exit "$status"

@@ -34,7 +34,7 @@ sql() {
 # No backup is made in the meantime: it would use the database.
 exec 9>/backups/.lock
 if ! flock -n 9; then
-  echo "Waiting for the backup, or its copy outside, that is in progress" >&2
+  echo "Waiting for the backup that is in progress" >&2
   flock 9
 fi
 
