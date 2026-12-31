@@ -10,6 +10,8 @@ namespace=$(sed -n 's/^namespace: *//p' "$overlay/kustomization.yaml")
 component=app.kubernetes.io/component
 
 k() { kubectl --namespace "$namespace" "$@"; }
+# Always into a variable: elsewhere, `set -e` does not see that the cluster gave no
+# answer, which is not the same as no jobs.
 jobs() { k get jobs -l "$component=migrations" -o "jsonpath=$1"; }
 fail() {
   echo "$1 The apps were not changed." >&2
@@ -17,17 +19,21 @@ fail() {
 }
 
 # To delete a job stops its migration in the middle.
-[ -z "$(jobs '{.items[?(@.status.ready>0)].metadata.name}')" ] ||
+active=$(jobs '{.items[?(@.status.ready>0)].metadata.name}')
+[ -z "$active" ] ||
   fail "The migrations of another deployment are running."
 
-# A job cannot be changed, so each deployment creates them again.
-k delete jobs -l "$component=migrations"
+# A job cannot be changed, so each deployment creates them again. It also waits for
+# their pods to end: the new ones are found by the same name.
+k delete jobs -l "$component=migrations" --cascade=foreground
 kubectl apply -k "$overlay" -l "$component=migrations"
 
 echo "Waiting for the migrations"
+names=$(jobs '{.items[*].metadata.name}')
+reported=
 while true; do
   running=
-  for job in $(jobs '{.items[*].metadata.name}'); do
+  for job in $names; do
     state=$(k get job "$job" -o 'jsonpath={.status.conditions[?(@.status=="True")].type}')
     waiting=$(k get pods -l "job-name=$job" -o 'jsonpath={.items[*].status.containerStatuses[*].state.waiting.reason}')
     case "$state/$waiting" in
@@ -38,9 +44,19 @@ while true; do
     *Complete*) ;;
     */*BackOff | */CreateContainer*Error | */InvalidImageName | */ErrImageNeverPull)
       k get events --field-selector type=Warning >&2 || true
+      # Else it would run later, once its cause is gone.
+      k delete job "$job"
       fail "$job cannot start: $waiting."
       ;;
-    *) running=yes ;;
+    *)
+      running=yes
+      # Why the cluster has no place for it. It may still make one.
+      unscheduled=$(k get pods -l "job-name=$job" -o 'jsonpath={.items[*].status.conditions[?(@.reason=="Unschedulable")].message}')
+      if [ -n "$unscheduled" ] && [ "$unscheduled" != "$reported" ]; then
+        echo "$job: $unscheduled"
+        reported=$unscheduled
+      fi
+      ;;
     esac
   done
   [ -n "$running" ] || break

@@ -75,9 +75,9 @@ about 4 GB of memory for Docker.
    [provider](../../apps/api/README.md#local-provider) **lets anyone sign in as
    anyone**: never use this overlay in a real cluster.
 
-To try a change, build its image with another tag, load it, set that tag in
-`overlays/local/kustomization.yaml` and run `deploy.sh`. With the same tag, the
-cluster sees nothing new. `kind delete cluster` removes everything.
+To try a change, build and load the three images again with another tag instead of
+`local`, set it in `newTag` of `overlays/local/kustomization.yaml` and run
+`deploy.sh`. With the same tag, the cluster sees nothing new. `kind delete cluster` removes everything.
 
 CI does this deployment in each pull request, with
 [`check-kubernetes.sh`](../../.github/scripts/check-kubernetes.sh).
@@ -114,7 +114,8 @@ You need a PostgreSQL, a Redis with
    | `AUTH_CLIENT_SECRET` | yes      | Secret of the client of the provider                                |
    | `METRICS_TOKEN`      | no       | Turns on the [metrics](../../apps/api/README.md#metrics) of the API |
 
-   Without a required one nothing starts.
+   Without the URL of the database or of Redis, the deployment stops at the
+   migrations. Without the secret of the client, the API does not start.
 
 3. If the packages of the images are private, as GitHub can create them, give the
    cluster a token that has `read:packages`:
@@ -181,7 +182,7 @@ requests. Meanwhile **the previous version runs on the new database**, so a migr
 must not remove what it still uses.
 
 If a migration fails, the script shows its logs and stops: the previous version is
-still running. The jobs stay until the next deployment:
+still running. The jobs that ran stay until the next deployment:
 
 ```sh
 kubectl -n scaffold logs job/api-migrations
@@ -220,7 +221,8 @@ Redis outside of the namespace keep their data.
 Delete its file from `base/`, its line from `base/kustomization.yaml`, its job from
 `base/migrations.yaml`, its entries in the overlays, and its name from the last loop of
 `deploy.sh` and from `.github/scripts/check-kubernetes.sh`. If it is the API, move
-`&version` to the first image that is left.
+`&version` to the first image that is left. If it is already deployed, delete it from the
+cluster too, with `kubectl -n scaffold delete deployment,service <app>`.
 
 If you do not use Kubernetes, delete this folder, `check-kubernetes.sh`, the `kubernetes`
 job of `.github/workflows/ci.yml` and the mentions in the READMEs and in `AGENTS.md`.

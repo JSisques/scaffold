@@ -131,6 +131,23 @@ k logs job/api-migrations 2>&1 | grep "the migration is broken"
 curl -fsS http://localhost:3000/health/ready
 echo
 
+check "Without an answer from the cluster, the apps are not updated"
+mkdir "$work/bin"
+# A kubectl that cannot list the migrations that it waits for.
+cat >"$work/bin/kubectl" <<SHIM
+#!/usr/bin/env bash
+case "\$*" in
+*"get jobs"*ready*) ;;
+*"get jobs"*) echo "no answer" >&2 && exit 1 ;;
+esac
+exec "$(command -v kubectl)" "\$@"
+SHIM
+chmod +x "$work/bin/kubectl"
+use_version next
+PATH="$work/bin:$PATH" fails_with "no answer" deploy
+[ "$(running_version)" = scaffold-api:local ]
+k wait job --all --for=condition=complete --timeout=2m
+
 check "The same version can be deployed again, with two replicas"
 use_version local
 # And without a limit of requests, for the next check.

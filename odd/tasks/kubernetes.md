@@ -32,3 +32,4 @@ Out of scope: "Creating the cluster, and a domain or HTTPS. PostgreSQL in produc
 - L2. #37, #64 and #90 are done, so the worker and the web app are here too, and the api has authentication: the warning of S11 says what a pod can still do.
 - L3. T1 done: `.github/scripts/check-kubernetes.sh` passes in a kind cluster with Kubernetes 1.37. The real overlay was only checked against the server, without starting it: there is no published release yet.
 - L4. `/health/ready` answers 503 on purpose while the api stops, so the update under load is measured with `GET /v1/notes`.
+- L5. Independent verification and native review: one failed `kubectl` call made `deploy.sh` go on without waiting for the migrations. Fixed, with a check that failed with the earlier script. Also fixed: a job that cannot start is deleted, so it does not run later; the pods of the earlier jobs end first; a pod without a place says why; and gaps of the README.
