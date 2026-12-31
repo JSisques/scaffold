@@ -90,6 +90,11 @@ To deploy it with the API, see [`infra/`](../../infra/README.md).
   browser when it loads the page.
 - Every answer has the security headers, except the ones of the API, which has
   [its own](../api/README.md#security-headers-and-cors).
+- On SIGTERM it goes on answering for 5 seconds, and each answer has
+  `Connection: close`: the client opens the next connection to another replica.
+  Without it, a request sent on a connection that is being closed is lost. Then it
+  gives the requests in progress 10 seconds to finish. It is more than the 10 seconds
+  that Docker gives by default, so both [deployments](../../infra/README.md) give it 30.
 
 There is no `Strict-Transport-Security`: whatever serves HTTPS has to add it.
 

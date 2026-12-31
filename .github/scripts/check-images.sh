@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the images of infra/compose, starts them as a deployment does and checks
-# that they are ready. Leaves them in Docker as `images-<service>:latest`.
+# that they are ready, and that the web app stops without losing requests. Leaves
+# them in Docker as `images-<service>:latest`.
 set -euo pipefail
 cd "$(dirname "$0")/../../infra/compose"
 
@@ -29,3 +30,11 @@ docker compose -f compose.yml build
 "${published[@]}" up -d --wait
 curl -fsS http://localhost:3000/health/ready
 curl -fsS http://localhost:8080/api/health/ready # through the web app
+
+# While it stops, the web app goes on answering and tells the clients to close the
+# connections that they keep.
+"${published[@]}" kill --signal SIGTERM web
+sleep 1
+for path in / /api/health/ready; do
+  curl -fsS -o /dev/null -D - "http://localhost:8080$path" | grep -i '^connection: close'
+done

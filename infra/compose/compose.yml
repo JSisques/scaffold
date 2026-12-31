@@ -161,6 +161,8 @@ services:
     networks:
       proxy:
         ipv4_address: 10.213.90.2
+    # The time to stop, as in Kubernetes. See apps/web/README.md.
+    stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 10s
