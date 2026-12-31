@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
   - "@nestjs/testing@12.7.6"
   - "@jsisques/ddd-kit@0.8.0"
   - "@jsisques/ddd-kit@0.10.0"
-  - "@jsisques/nestjs-kit@0.7.0"
+  - "@jsisques/nestjs-kit@0.8.0"
   - "@jsisques/eslint-config@5.0.0"
   - "@nestjs/apollo@14.3.0"
   - "@nestjs/graphql@14.3.0"
