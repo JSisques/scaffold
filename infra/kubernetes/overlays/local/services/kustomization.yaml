@@ -1,0 +1,6 @@
+# What a real cluster has outside of it. Applied once, before the apps.
+namespace: scaffold
+
+resources:
+  - postgres.yaml
+  - redis.yaml

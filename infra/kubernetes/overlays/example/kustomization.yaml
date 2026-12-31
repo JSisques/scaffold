@@ -1,0 +1,26 @@
+# A real cluster. Copy this folder and change its values. See ../../README.md.
+namespace: scaffold
+
+resources:
+  - ../../base
+
+# The version of everything is the first `newTag`.
+images:
+  - name: scaffold-api
+    newName: ghcr.io/owner/repository-api
+    newTag: &version "1.2.0"
+  - name: scaffold-worker
+    newName: ghcr.io/owner/repository-worker
+    newTag: *version
+  - name: scaffold-web
+    newName: ghcr.io/owner/repository-web
+    newTag: *version
+
+# The passwords are not here: they come from the secret `scaffold`.
+configMapGenerator:
+  - name: api
+    literals:
+      - AUTH_ISSUER=https://your-provider.example
+      - AUTH_AUDIENCE=scaffold-api
+      - AUTH_CLIENT_ID=your-client
+      - AUTH_REDIRECT_URI=https://app.example/auth/callback

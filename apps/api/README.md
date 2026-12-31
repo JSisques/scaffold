@@ -1109,8 +1109,8 @@ and their imports.
   `src/core/session/`, `src/core/config/session-config*`, the `REST` lines of
   `core/core.module.ts` with their import, `test/session.e2e-spec.ts` and its variables
   (`AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_REDIRECT_URI` and `AUTH_SCOPE`)
-  in `eslint.config.mjs`, `turbo.json`, `test/setup-env.ts` and
-  `infra/compose/compose.yml`.
+  in `eslint.config.mjs`, `turbo.json`, `test/setup-env.ts`,
+  `infra/compose/compose.yml` and `infra/kubernetes/`.
   Then [remove the jobs](#remove-the-jobs), whose endpoint is REST.
   Then delete `transport/rest/`, the `REST` constants of `notes.module.ts`, `test/messaging.e2e-spec.ts` (it creates notes over REST),
   `test/notes-rest.e2e-spec.ts`,
@@ -1162,7 +1162,8 @@ and their imports.
   `@repo/contracts` of the api. In the rest of the repository, delete the
   `proto` script and task of the root, its step in `.github/workflows/ci.yml`,
   its line of `.prettierignore`, `50051` in `EXPOSE` of the `Dockerfile`, and the
-  `gRPC` lines of `infra/compose/compose.yml`, of the example of the environment
+  `gRPC` lines of `infra/compose/compose.yml` and of
+  `infra/kubernetes/base/api.yaml`, of the example of the environment
   variables, of the READMEs and of `AGENTS.md`, which names the `.proto` files.
 
 In `test/security-headers.e2e-spec.ts`, `test/rate-limit.e2e-spec.ts`,
@@ -1248,7 +1249,8 @@ BullMQ:
 - The lines under `// Jobs and messaging` in `eslint.config.mjs`, `turbo.json` and
   `test/setup-env.ts`.
 - `REDIS_URL` of `api`, under `# Jobs and messaging`, in
-  `infra/compose/compose.yml`. The `redis` service stays for the worker.
+  `infra/compose/compose.yml`, and in `infra/kubernetes/base/api.yaml`. The `redis`
+  service stays for the worker.
 - `REDIS_URL` in the `openapi` and `graphql` scripts of `package.json`, with the
   comment about it in `src/openapi.ts`, and in `.env.example`.
 - `bullmq` and `ioredis` in `package.json`. Keep `ioredis` if you share the

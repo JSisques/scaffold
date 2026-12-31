@@ -123,3 +123,12 @@ jobs:
 
       - name: Make backups, restore them and copy them outside
         run: .github/scripts/check-backups.sh
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The runner has kind and kubectl.
+      - name: Deploy to a kind cluster, update it and make it fail
+        run: .github/scripts/check-kubernetes.sh

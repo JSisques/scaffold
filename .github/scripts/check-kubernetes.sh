@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Checks infra/kubernetes in a kind cluster of its own: deploys the local overlay
+# as the README says, and then fails a migration, updates under load and stops the
+# database. Needs Docker, kind and kubectl.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+cluster=scaffold-check
+work=$(mktemp -d)
+# Never the clusters of who runs it.
+export KUBECONFIG=$work/kubeconfig
+deployed=$work/kubernetes
+local=$deployed/overlays/local
+cp -R infra/kubernetes "$deployed"
+
+finish() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "FAILED: ${step-start}"
+    k get all || true
+    k get events --sort-by=.lastTimestamp | tail -n 40 || true
+    for app in api worker web; do
+      k logs "deployment/$app" --tail 50 || true
+    done
+  fi
+  jobs -p | xargs kill 2>/dev/null || true
+  kind delete cluster --name "$cluster" || true
+  rm -rf "$work"
+  exit "$status"
+}
+trap finish EXIT
+
+check() {
+  step=$1
+  echo "--- $step"
+}
+k() { kubectl --namespace scaffold "$@"; }
+deploy() { "$deployed/deploy.sh" "$local"; }
+# Fails, and says why.
+fails_with() {
+  local reason=$1 output
+  shift
+  if output=$("$@" 2>&1); then return 1; fi
+  echo "$output"
+  grep -q "$reason" <<<"$output"
+}
+# Waits for up to two minutes.
+eventually() {
+  for _ in $(seq 60); do
+    if "$@"; then return; fi
+    sleep 2
+  done
+  return 1
+}
+use_version() {
+  sed -i.bak "s/newTag: &version .*/newTag: \&version $1/" "$local/kustomization.yaml"
+  grep -q "&version $1\$" "$local/kustomization.yaml"
+}
+running_version() { k get deployment api -o 'jsonpath={.spec.template.spec.containers[?(@.name=="api")].image}'; }
+api_restarts() { k get pods -l app.kubernetes.io/name=api -o 'jsonpath={.items[*].status.containerStatuses[*].restartCount}'; }
+api_addresses() { k get endpointslices -l kubernetes.io/service-name=api -o 'jsonpath={.items[*].endpoints[?(@.conditions.ready==true)].addresses}'; }
+no_api_receives() { [ -z "$(api_addresses)" ]; }
+two_api_pods() { [ "$(k get pods -l app.kubernetes.io/name=api -o name | wc -l | tr -d ' ')" = 2 ]; }
+two_apis_ready() { [ "$(k get deployment api -o 'jsonpath={.status.readyReplicas}')" = 2 ]; }
+
+check "Build the images"
+images=()
+for app in api worker web; do
+  docker build -f "apps/$app/Dockerfile" -t "scaffold-$app:local" .
+  docker tag "scaffold-$app:local" "scaffold-$app:next"
+  images+=("scaffold-$app:local" "scaffold-$app:next")
+done
+# A version whose migration fails.
+docker build -t scaffold-api:broken - <<'DOCKERFILE'
+FROM scaffold-api:local
+USER root
+RUN echo 'throw new Error("the migration is broken")' >dist/migrate.js
+USER node
+DOCKERFILE
+docker tag scaffold-worker:local scaffold-worker:broken
+docker tag scaffold-web:local scaffold-web:broken
+images+=(scaffold-api:broken scaffold-worker:broken scaffold-web:broken)
+
+check "Create the cluster"
+kind create cluster --name "$cluster" --wait 2m
+kind load docker-image --name "$cluster" "${images[@]}"
+kubectl create namespace scaffold
+# Rejects the pods that run as root or can gain privileges.
+kubectl label namespace scaffold pod-security.kubernetes.io/enforce=restricted
+
+check "The manifests to copy are valid"
+kubectl apply -k "$deployed/overlays/example" --dry-run=server
+
+check "Nothing starts without its secret"
+fails_with 'secret "scaffold" not found' deploy
+fails_with NotFound k get deployment api
+
+check "Deploy"
+password=$(openssl rand -hex 16)
+k create secret generic scaffold \
+  --from-literal=POSTGRES_PASSWORD="$password" \
+  --from-literal=DATABASE_URL="postgres://scaffold:$password@postgres:5432/scaffold" \
+  --from-literal=REDIS_URL=redis://redis:6379 \
+  --from-literal=AUTH_CLIENT_SECRET=any
+kubectl apply -k "$local/services"
+k rollout status statefulset/postgres
+k rollout status deployment/redis
+deploy
+
+check "The api is ready, and creates a note through the web app"
+k port-forward deployment/api 3000 8090 >/dev/null &
+k port-forward service/web 8080 >/dev/null &
+eventually curl -fsS http://localhost:3000/health/ready
+eventually curl -fsS http://localhost:8080/api/health/ready
+token=$(curl -fsS http://localhost:8090/default/token -d grant_type=password \
+  -d username=me -d password=any -d scope=openid -d client_id=me -d client_secret=any |
+  tr -d '\n' | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
+curl -fsS http://localhost:8080/api/v1/notes -H "authorization: Bearer $token" \
+  -H 'content-type: application/json' -d '{"title":"Hello","content":"First note"}'
+echo
+
+check "Nothing is reachable from outside the cluster"
+[ "$(k get services -o 'jsonpath={.items[*].spec.type}' | tr ' ' '\n' | sort -u)" = ClusterIP ]
+[ -z "$(k get ingresses -o name)" ]
+
+check "A migration that fails leaves the api as it was"
+use_version broken
+fails_with "the migration is broken" deploy
+k logs job/api-migrations 2>&1 | grep "the migration is broken"
+[ "$(running_version)" = scaffold-api:local ]
+curl -fsS http://localhost:3000/health/ready
+echo
+
+check "The same version can be deployed again, with two replicas"
+use_version local
+# And without a limit of requests, for the next check.
+sed -i.bak -e 's/count: 1/count: 2/' -e 's/^    literals:/&\
+      - RATE_LIMIT=1000000/' "$local/kustomization.yaml"
+deploy
+two_apis_ready
+
+check "An update loses no request"
+# The pods of the earlier deployment still have the limit of requests.
+eventually two_api_pods
+# From inside the cluster, through the services, and with new and kept connections.
+# Not to /health/ready, which answers 503 on purpose while the api stops.
+sed "s/THE_TOKEN/$token/" <<'YAML' | k apply -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: load
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: load
+      image: scaffold-api:local
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      command:
+        - node
+        - -e
+        - |
+          const http = require("node:http");
+          const urls = ["http://api:3000/v1/notes", "http://web:8080/api/v1/notes"];
+          let sent = 0, lost = 0, stopping = false;
+          process.on("SIGTERM", () => (stopping = true));
+          const headers = { authorization: "Bearer THE_TOKEN" };
+          const get = (url, agent) => new Promise((resolve, reject) => {
+            http.get(url, { agent, headers, timeout: 10_000 }, (answer) => {
+              answer.resume().on("end", () => answer.statusCode === 200
+                ? resolve() : reject(new Error(`status ${answer.statusCode}`)));
+              answer.on("error", reject);
+            }).on("timeout", function () { this.destroy(new Error("timeout")); }).on("error", reject);
+          });
+          async function client(url, keepAlive) {
+            const agent = new http.Agent({ keepAlive });
+            while (!stopping) {
+              sent++;
+              await get(url, agent).catch((error) => {
+                lost++;
+                console.log(url, keepAlive ? "kept" : "new", error.message);
+              });
+              await new Promise((resolve) => setTimeout(resolve, 20));
+            }
+            agent.destroy();
+          }
+          const clients = urls.flatMap((url) => [true, true, false, false].map((keep) => client(url, keep)));
+          Promise.all(clients).then(() => console.log(`sent ${sent > 500 ? "enough" : sent}, lost ${lost}`));
+YAML
+k wait pod/load --for=condition=Ready --timeout=1m
+use_version next
+deploy
+[ "$(running_version)" = scaffold-api:next ]
+# The old pods are still ending.
+eventually two_api_pods
+k logs load --follow >"$work/load" &
+following=$!
+k exec load -- kill -TERM 1
+wait "$following"
+cat "$work/load"
+grep -q "sent enough, lost 0" "$work/load"
+
+check "Without the database no api receives requests, and none is restarted"
+eventually two_apis_ready
+before=$(api_restarts)
+k scale statefulset/postgres --replicas=0
+eventually no_api_receives
+# Longer than what the liveness check waits.
+sleep 75
+no_api_receives
+[ "$(api_restarts)" = "$before" ]
+k scale statefulset/postgres --replicas=1
+eventually two_apis_ready

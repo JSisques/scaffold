@@ -1,0 +1,30 @@
+# A local cluster, to try the deployment. See ../../README.md.
+namespace: scaffold
+
+resources:
+  - ../../base
+
+images:
+  - name: scaffold-api
+    newTag: &version local
+  - name: scaffold-worker
+    newTag: *version
+  - name: scaffold-web
+    newTag: *version
+
+replicas:
+  - name: api
+    count: 1
+  - name: web
+    count: 1
+
+configMapGenerator:
+  - name: api
+    literals:
+      - AUTH_ISSUER=http://localhost:8090/default
+      - AUTH_AUDIENCE=scaffold-api
+      - AUTH_CLIENT_ID=scaffold-web
+      - AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
+
+patches:
+  - path: provider.yaml
