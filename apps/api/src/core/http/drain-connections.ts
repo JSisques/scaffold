@@ -1,9 +1,13 @@
 import type { Server, ServerResponse } from "node:http";
 import type { Socket } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
+import { Logger } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
 const CHECK_INTERVAL_MS = 50;
+// The time that Node.js keeps an idle connection by default. It has to fit, with
+// the rest of the stop, in what the deployments give to the api.
+const MAX_DRAIN_MS = 5_000;
 
 /**
  * Before the app stops, it goes on answering and tells the clients to close the
@@ -27,10 +31,10 @@ export function drainConnections(app: NestExpressApplication): void {
   });
 
   // The stop waits for the others, as a tRPC subscription, by itself.
-  const someIsKept = () =>
-    [...connections.values()].some(
+  const countKept = () =>
+    [...connections.values()].filter(
       (response) => response?.shouldKeepAlive ?? true,
-    );
+    ).length;
 
   // NestJS waits for it before it stops anything.
   const adapter = app.getHttpAdapter();
@@ -41,8 +45,13 @@ export function drainConnections(app: NestExpressApplication): void {
     for (const response of connections.values()) {
       if (response && !response.headersSent) response.shouldKeepAlive = false;
     }
-    // What the server promises to keep an idle connection.
-    const end = Date.now() + server.keepAliveTimeout;
-    while (someIsKept() && Date.now() < end) await wait(CHECK_INTERVAL_MS);
+    const end = Date.now() + MAX_DRAIN_MS;
+    while (countKept() > 0 && Date.now() < end) await wait(CHECK_INTERVAL_MS);
+    const kept = countKept();
+    if (kept > 0) {
+      new Logger("Shutdown").warn(
+        `Closes the connections that clients still keep: ${kept}`,
+      );
+    }
   };
 }

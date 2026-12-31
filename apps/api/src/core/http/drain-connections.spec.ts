@@ -16,8 +16,8 @@ import { drainConnections } from "./drain-connections";
 @Module({})
 class EmptyModule {}
 
-// The agent of Node.js does not reuse a connection in its last second.
-const KEEP_ALIVE_MS = 3_000;
+/** Less than what it waits for the connections that clients keep. */
+const SOON_MS = 3_000;
 
 describe("drainConnections", () => {
   let app: NestExpressApplication;
@@ -46,7 +46,6 @@ describe("drainConnections", () => {
     });
     await app.listen(0);
     const server = app.getHttpServer() as Server;
-    server.keepAliveTimeout = KEEP_ALIVE_MS;
     port = (server.address() as AddressInfo).port;
     agent = new Agent({ keepAlive: true, maxSockets: 1 });
   });
@@ -89,7 +88,7 @@ describe("drainConnections", () => {
       reused: true,
       connection: "close",
     });
-    expect(await closed).toBeLessThan(KEEP_ALIVE_MS);
+    expect(await closed).toBeLessThan(SOON_MS);
   });
 
   it("closes the connection of a request that was in progress", async () => {
@@ -111,7 +110,7 @@ describe("drainConnections", () => {
     const closed = close();
     // What ends the subscriptions runs after the drain.
     await expect
-      .poll(() => app.getHttpServer().listening, { timeout: KEEP_ALIVE_MS / 2 })
+      .poll(() => app.getHttpServer().listening, { timeout: SOON_MS })
       .toBe(false);
     slow[0]?.end();
     await closed;

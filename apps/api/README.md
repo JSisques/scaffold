@@ -264,7 +264,8 @@ If that Redis goes down, each replica counts in its memory until it is back.
 On SIGTERM the api goes on answering while clients keep HTTP connections open, for
 5 seconds at most, and each answer has `Connection: close`: the client opens the next
 connection to another replica. Without it, a request sent on a connection that is
-being closed is lost. `GET /health/ready` answers 503 meanwhile.
+being closed is lost. `GET /health/ready` answers 503 meanwhile. After the 5 seconds it
+logs a warning with the number of connections that clients still keep, and closes them.
 
 Then it ends the tRPC subscriptions and gives the requests in progress 10 seconds
 to finish. [gRPC](#grpc) does not wait for this: it stops on SIGTERM too. All of it
