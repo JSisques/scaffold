@@ -136,18 +136,18 @@ describe("${E}Mapper", () => {
 ${when(
   commands,
   `
-  it.each([${cases}])("goes to the domain and back without losing anything %#", (record) => {
-    const ${e} = mapper.toDomain(record);
+  it.each([${cases}])("goes to the domain and back without losing anything %#", (stored) => {
+    const ${e} = mapper.toDomain(stored);
 
     expect(${e}.peekDomainEvents()).toEqual([]);
-    expect(mapper.toPersistence(${e})).toEqual(record);
+    expect(mapper.toPersistence(${e})).toEqual(stored);
   });
 `,
 )}${when(
     has("search"),
     `
-  it.each([${cases}])("builds the view model %#", (record) => {
-    expect(mapper.toViewModel(record)).toEqual(record);
+  it.each([${cases}])("builds the view model %#", (stored) => {
+    expect(mapper.toViewModel(stored)).toEqual(stored);
   });
 `,
   )}});

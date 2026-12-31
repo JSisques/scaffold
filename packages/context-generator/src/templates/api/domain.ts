@@ -366,9 +366,9 @@ ${lines(fields, (field) => `      ${field.name}: ${primitiveOf(field, "this")},`
 }
 `;
   const event = (done: string) => `
-    const [event, ...others] = ${e}.peekDomainEvents();
+    const [recorded, ...others] = ${e}.peekDomainEvents();
     expect(others).toEqual([]);
-    expect(event).toBeInstanceOf(${E}${done}Event);`;
+    expect(recorded).toBeInstanceOf(${E}${done}Event);`;
   const changes: [string, string][] = fields.flatMap((field) => [
     [
       `{ ${field.name}: ${vo(field, literal(field.sample.b))} }`,
@@ -409,7 +409,7 @@ ${when(
     ${e}.create();
 
     expect(${e}.version).toBe(0);${event("Created")}
-    expect(event).toMatchObject({
+    expect(recorded).toMatchObject({
       data: primitives,
       aggregateId: primitives.id,
       aggregateType: "${name}",
@@ -428,7 +428,7 @@ ${lines(changes, ([input, data]) => `    [${input}, ${data}],`)}
     ${e}.update(changes);
 
     expect(${e}.toPrimitives()).toEqual(data);${event("Updated")}
-    expect(event).toMatchObject({
+    expect(recorded).toMatchObject({
       data,
       aggregateId: primitives.id,
       aggregateType: "${name}",
@@ -444,7 +444,7 @@ ${lines(changes, ([input, data]) => `    [${input}, ${data}],`)}
     const ${e} = build${E}(3);
     ${e}.delete();
 ${event("Deleted")}
-    expect(event).toMatchObject({
+    expect(recorded).toMatchObject({
       data: primitives,
       aggregateId: primitives.id,
       aggregateType: "${name}",
@@ -592,16 +592,16 @@ ${withFields(context, (field) => field.name)}
   });
 
   it("gives a new ${entity.words} its own id and version 0", () => {
-    const build = () =>
+    const buildNew = () =>
       new ${E}Builder()
 ${withFields(context, (field) => field.name)}
         .withCreatedAt(createdAt)
         .build();
-    const ${e} = build();
+    const ${e} = buildNew();
 
     expect(${e}.version).toBe(0);
     expect(${e}.id).toBeInstanceOf(${E}IdValueObject);
-    expect(${e}.id.equals(build().id)).toBe(false);
+    expect(${e}.id.equals(buildNew().id)).toBe(false);
   });
 
   it.each([
