@@ -50,12 +50,15 @@ describe("Notes over MCP (e2e)", () => {
   it("lists the tools", async () => {
     const { tools } = await client.listTools();
 
-    expect(tools.map((tool) => tool.name)).toEqual([
-      "note-create",
-      "note-update",
-      "note-delete",
-      "note-find-by-criteria",
-    ]);
+    // Other contexts have their own tools.
+    expect(tools.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining([
+        "note-create",
+        "note-update",
+        "note-delete",
+        "note-find-by-criteria",
+      ]),
+    );
   });
 
   it("creates a note and finds it", async () => {
