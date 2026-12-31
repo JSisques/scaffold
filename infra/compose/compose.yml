@@ -208,8 +208,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
-      # After a long stop it is not ready until the next heartbeat, up to a
-      # minute later.
+      # After a long stop it is not ready until the scheduled tasks that it
+      # watches run again.
       start_period: 1m
 
 networks:

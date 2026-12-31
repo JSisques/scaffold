@@ -6,7 +6,7 @@ A [Turborepo](https://turborepo.dev/) monorepo scaffold with [pnpm](https://pnpm
 
 ### Packages
 
-- `@repo/context-generator`: the command that creates a bounded context in the API and in the web app; see [its README](packages/context-generator/README.md)
+- `@repo/context-generator`: the commands that create a bounded context in the API and in the web app, and another worker; see [its README](packages/context-generator/README.md)
 - `@repo/contracts`: what the API and the worker share about the jobs that one asks the other for, and the `.proto` files of the gRPC service of the API with their types
 - `@repo/eslint-config`: shared ESLint configurations (`base`, `next-js`, `nest` for DDD NestJS apps and `react` for React apps organised by contexts)
 - `@repo/nest-scripts`: the commands to develop and check the build of the NestJS apps, instead of the Nest CLI; see [its README](packages/nest-scripts/README.md)
@@ -50,6 +50,7 @@ pnpm check-types   # type-check
 pnpm test          # unit tests
 pnpm proto         # write the types of the .proto files again
 pnpm gen:context   # create a context in the API and, if you want, in the web app
+pnpm gen:worker    # create another worker app
 ```
 
 Run a task for a single package with a [Turbo filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
