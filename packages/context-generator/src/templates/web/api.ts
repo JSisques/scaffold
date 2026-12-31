@@ -16,8 +16,8 @@ const source = (context: IWebContext, types: string[], functions: string[]) =>
   `${header(context)}\n\n${types.join("\n\n")}\n\n${functions.join("\n\n")}\n`;
 
 function restApi(context: IWebContext): IBody {
-  const { entity, plural, has } = context;
-  const { pascal: E, camel: e } = entity;
+  const { entity, plural, has, prop } = context;
+  const { pascal: E } = entity;
   const path = `/v1/${plural.kebab}`;
   const client = `{ http = httpClient }: Pick<IDependencies, "http">`;
   const types = [
@@ -57,9 +57,9 @@ export type I${E}Update = ${E}ControllerUpdateV1Payload & Pick<I${E}, "id">;`,
       ? [
           `export function create${E}(
   ${client},
-  ${e}: INew${E},
+  ${prop}: INew${E},
 ): Promise<I${E}Created> {
-  return http.post<I${E}Created>("${path}", { body: ${e} });
+  return http.post<I${E}Created>("${path}", { body: ${prop} });
 }`,
         ]
       : []),
@@ -92,8 +92,8 @@ export type I${E}Update = ${E}ControllerUpdateV1Payload & Pick<I${E}, "id">;`,
 }
 
 function trpcApi(context: IWebContext): IBody {
-  const { entity, plural, has } = context;
-  const { pascal: E, camel: e } = entity;
+  const { entity, plural, has, prop } = context;
+  const { pascal: E } = entity;
   const client = `{ trpc = trpcClient }: Pick<IDependencies, "trpc">`;
   const types = [
     `export type I${E} = Outputs["findByCriteria"]["items"][number];`,
@@ -120,9 +120,9 @@ export type I${E}Update = Inputs["update"];`,
   const mutation = (action: string, type: string, result: string) =>
     `export function ${action}${E}(
   ${client},
-  ${e}: ${type},
+  ${prop}: ${type},
 ): Promise<${result}> {
-  return trpc.${plural.camel}.${action}.mutate(${e});
+  return trpc.${plural.camel}.${action}.mutate(${prop});
 }`;
   const functions = [
     `export function find${plural.pascal}(
@@ -240,8 +240,8 @@ ${lines(names, (name) => `    ${name}`)}
 }
 
 function graphqlApi(context: IWebContext): IBody {
-  const { entity, plural, has } = context;
-  const { pascal: E, camel: e, constant } = entity;
+  const { entity, plural, has, prop } = context;
+  const { pascal: E, constant } = entity;
   const client = `{ graphql = graphqlClient }: Pick<IDependencies, "graphql">`;
   const types = [
     `export type I${E} = I${E}FindByCriteriaQuery["${plural.camel}"]["items"][number];`,
@@ -274,9 +274,9 @@ export type I${E}Update = I${E}UpdateMutationVariables["input"];`,
     const Action = action.charAt(0).toUpperCase() + action.slice(1);
     return `export async function ${action}${E}(
   ${client},
-  ${e}: ${type},
+  ${prop}: ${type},
 ): Promise<${result}> {
-  const variables: I${E}${Action}MutationVariables = { input: ${e} };
+  const variables: I${E}${Action}MutationVariables = { input: ${prop} };
   const { ${action}${E}: ${done} } = await graphql.graphql<I${E}${Action}Mutation>(
     ${constant}_${action.toUpperCase()}_MUTATION,
     { variables },

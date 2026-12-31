@@ -53,11 +53,15 @@ const RESERVED_PLURALS = new Set([
   "clock",
   "command-bus",
   "fields",
+  "filters",
   "mapper",
   "options",
+  "pagination",
   "query-bus",
   "router",
+  "sorts",
   "then",
+  "variables",
 ]);
 
 /** Fields of every entity, and members of the base classes of ddd-kit. */

@@ -46,10 +46,20 @@ export interface IWebContext extends Omit<IContext, "fields"> {
 export const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Names that the code of the dialogs or of their specs already has. */
+/** Names that the code of the web app or its specs already has. */
 const TAKEN_PROPS = new Set(
-  `act children describe error expect isPending it key list mutate onDeleted
-  onDone open query ref render screen t test vi waitFor`.split(/\s+/),
+  `act action answer api app asked button call caught cell changes children
+  client closed column columns command control create created criteria data
+  dates default deleted dependencies describe detail dialog document element
+  empty error errors event expect extensions fetch field fields filter filters
+  find form graphql header http id index input invalidate invalidates isPending
+  issue it item items key label labels language list listed loading message meta
+  method mutate name next number object onDeleted onDone onError open operator
+  options page pagination parameters path pending pointer previous problem query
+  record ref refetch remove render request response result role row save screen
+  search selector send session signal size sorts span status store submit t table
+  target test text texts title total trigger trpc update updated url user value
+  values variables vi waitFor write`.split(/\s+/),
 );
 
 /** The longest text that an `Input` takes: a longer one is a `Textarea`. */

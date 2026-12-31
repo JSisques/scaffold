@@ -99,6 +99,7 @@ describe("validate", () => {
     ],
     ["a name with a slash", { ...answers, context: "../x" }, /kebab/],
     ["a reserved word", { ...answers, entity: "class" }, /reserved word/],
+    ["a reserved plural", { ...answers, plural: "filters" }, /reserved/],
     ["a reserved entity", { ...answers, entity: "date" }, /reserved/],
     ["a reserved plural", { ...answers, plural: "builders" }, /reserved/],
     [

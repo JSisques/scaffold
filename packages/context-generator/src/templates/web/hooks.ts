@@ -78,8 +78,8 @@ function commandHook(
   context: IWebContext,
   action: "create" | "update" | "delete",
 ): IBody[] {
-  const { entity, plural, fields, many } = context;
-  const { pascal: E, camel: e, constant } = entity;
+  const { entity, plural, fields, many, prop } = context;
+  const { pascal: E, constant } = entity;
   const Action = action.charAt(0).toUpperCase() + action.slice(1);
   const type = action === "create" ? `INew${E}` : `I${E}${Action}`;
   const changed = fields[0]!;
@@ -98,7 +98,7 @@ ${record(fields)}
   const dependencies = useDependencies();
 
   return useMutation({
-    mutationFn: (${e}: ${type}) => ${action}${E}(dependencies, ${e}),
+    mutationFn: (${prop}: ${type}) => ${action}${E}(dependencies, ${prop}),
     meta: { invalidates: [createQueryKeys(${constant}_QUERY_RESOURCE).all] },
   });
 }
