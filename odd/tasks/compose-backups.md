@@ -19,7 +19,7 @@ Issue: https://github.com/JSisques/scaffold/issues/84. One pull request, `feat/i
 ## Tasks
 
 - [x] T1. Service, scripts, test in CI and README (S1-S9). Inline.
-- [ ] T2. Pull request.
+- [x] T2. Pull request.
 
 ## Log
 

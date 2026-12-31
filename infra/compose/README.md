@@ -346,8 +346,9 @@ It **replaces the whole database**, and what was written after the backup is los
    ```
 
 On a new server, [deploy](#deploy) first, without the settings of the bucket, and
-then restore a copy from outside with the same steps. Otherwise the newest copy in
-the bucket would be the one of the empty database.
+then restore a copy from outside with the same steps. The deployment made a backup of
+the empty database: run `docker compose exec backup backup now` before you add the
+settings of the bucket, so that the newest one has the data.
 
 A new major version of PostgreSQL cannot read the existing volume: copy a backup
 out of the server's volumes and restore it into a new one. Renovate does not merge
