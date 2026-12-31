@@ -83,6 +83,7 @@ export function parseArguments(argv: string[]): IArguments {
     try {
       return parseArgs({
         args: argv,
+        tokens: true,
         options: {
           context: { type: "string" },
           entity: { type: "string" },
@@ -93,12 +94,22 @@ export function parseArguments(argv: string[]): IArguments {
           web: { type: "string" },
           help: { type: "boolean" },
         },
-      }).values;
+      });
     } catch (error) {
       throw new GeneratorError((error as Error).message);
     }
   };
-  const { field, operations, transports, help, ...names } = read();
+  const { values, tokens } = read();
+  // `parseArgs` keeps the last one and forgets the others.
+  const given = new Set<string>();
+  for (const token of tokens) {
+    if (token.kind !== "option" || token.name === "field") continue;
+    if (given.has(token.name)) {
+      throw new GeneratorError(`Give --${token.name} only once`);
+    }
+    given.add(token.name);
+  }
+  const { field, operations, transports, help, ...names } = values;
   return {
     ...names,
     ...(field && { fields: field.map(parseField) }),

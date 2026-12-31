@@ -85,4 +85,20 @@ describe("parseArguments", () => {
       assert.throws(() => parseArguments(argv), { name: "Error" });
     });
   }
+
+  for (const [name, first, second] of [
+    ["context", "billing", "sales"],
+    ["entity", "invoice", "order"],
+    ["plural", "invoices", "orders"],
+    ["operations", "create", "search"],
+    ["transports", "rest", "graphql"],
+    ["web", "rest", "trpc"],
+  ] as const) {
+    it(`rejects a second --${name}, instead of forgetting the first`, () => {
+      assert.throws(
+        () => parseArguments([`--${name}`, first, `--${name}=${second}`]),
+        { message: `Give --${name} only once` },
+      );
+    });
+  }
 });
