@@ -171,11 +171,7 @@ describe("validate", () => {
         fields: [
           { name: "dueAt", type: "date", optional: false },
           { name: "dueAT", type: "date", optional: false },
-          { name: "due", type: "date", optional: false },
-        ].map(
-          (item) =>
-            ({ ...item, name: item.name.replace("AT", "At") }) as IField,
-        ),
+        ] as IField[],
       },
       /Duplicated/,
     ],

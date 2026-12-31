@@ -98,6 +98,89 @@ jobs:
           name: playwright-traces
           path: apps/e2e/test-results
 
+  # The templates of the generator are only compiled when it runs, so it runs
+  # here. The clients of the web app need a context each.
+  generator:
+    name: generator (${{ matrix.case }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: everything
+            contexts: |
+              --context billing --entity invoice-line --plural invoice-lines --web rest
+              --context catalog --entity product --plural products --web trpc
+              --context planning --entity work-order --plural work-orders --web graphql
+            options: >-
+              --field title:string:min=2:max=80
+              --field details:string:optional
+              --field units:integer:min=1
+              --field price:number:optional:min=0:max=1000
+              --field active:boolean
+              --field dueAt:date:optional
+              --operations create,search,update,delete
+              --transports rest,graphql,mcp,trpc
+          - case: minimum
+            contexts: |
+              --context tags --entity tag --plural tags
+            options: >-
+              --field name:string
+              --operations create
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
+      REDIS_URL: redis://localhost:6379
+      CONTEXTS: ${{ matrix.contexts }}
+      OPTIONS: ${{ matrix.options }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Unquoted: each word is an argument.
+      - name: Generate the contexts
+        run: |
+          while read -r context; do
+            if [ -n "$context" ]; then
+              pnpm gen:context $context $OPTIONS < /dev/null
+            fi
+          done <<< "$CONTEXTS"
+
+      - name: Start PostgreSQL, the local provider and Redis
+        run: |
+          docker compose -f apps/api/docker-compose.yml up -d --wait
+          docker compose -f apps/worker/docker-compose.yml up -d --wait
+
+      # The api needs its contracts built.
+      - run: pnpm run build
+
+      - name: Create and apply the migrations
+        run: |
+          pnpm --filter @repo/api db:migrate
+          pnpm --filter @repo/api db:migration:create
+          pnpm --filter @repo/api db:migrate
+          pnpm --filter @repo/worker db:migrate
+
+      - run: pnpm run check
+
+      - run: pnpm run test
+
+      - name: End-to-end tests of the api
+        run: pnpm --filter @repo/api test:e2e
+
+      - name: Tests of the web app and the api in a browser
+        if: matrix.case == 'everything'
+        run: |
+          pnpm --filter @repo/e2e exec playwright install-deps chromium
+          pnpm --filter @repo/e2e test:e2e --forbid-only
+
   # It publishes nothing: publish-images.yml does, in each release.
   images:
     name: images (${{ matrix.arch }})

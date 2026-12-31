@@ -67,7 +67,8 @@ Delete `tests/notes.spec.ts`. The tests of sign in and out stay.
 ## Remove the tests
 
 1. Delete `apps/e2e/`.
-2. Delete the last three steps of `.github/workflows/ci.yml`, which use it.
+2. In `.github/workflows/ci.yml`, delete the last three steps of the job `check` and
+   the last one of the job `generator`, which use it.
 3. Delete its lines from the README of the root, `apps/web/README.md` and
    `AGENTS.md`, and `test-results` from `.gitignore`.
 4. Run `pnpm install`.
