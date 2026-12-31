@@ -1,6 +1,6 @@
+import { EntityNamingStrategy } from "@jsisques/nestjs-kit/mikro-orm";
 import { Migrator } from "@mikro-orm/migrations";
 import { defineConfig } from "@mikro-orm/postgresql";
-import { EntityNamingStrategy } from "./entity-naming-strategy";
 
 /** The options that the app, `migrate.ts` and the migrations CLI share. */
 export function mikroOrmOptions(clientUrl: string) {

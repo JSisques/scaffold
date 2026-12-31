@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@jsisques/ddd-kit": "0.10.0",
-    "@jsisques/nestjs-kit": "0.7.0",
+    "@jsisques/nestjs-kit": "0.8.0",
     "@mikro-orm/core": "7.2.16",
     "@mikro-orm/migrations": "7.2.16",
     "@mikro-orm/nestjs": "7.1.0",
