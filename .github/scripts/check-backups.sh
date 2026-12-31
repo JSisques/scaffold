@@ -128,6 +128,38 @@ rm /tmp/outside.dump
 [ "$(rows)" = "$before" ]
 [ "$(sql -d postgres -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'scaffold%'")" = 1 ]
 
+check "A restore that cannot start says why"
+sql -d postgres -c 'CREATE DATABASE scaffold_restored'
+docker compose exec -T postgres psql -U scaffold -d scaffold_restored -c 'SELECT pg_sleep(60)' >/dev/null 2>&1 &
+sleep 2
+fails_with 'being accessed' in_backup restore "$good" --replace
+[ "$(rows)" = "$before" ]
+sql -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%'" >/dev/null
+wait
+sql -d postgres -c 'DROP DATABASE scaffold_restored'
+
+check "A file with another name does not count as a backup"
+in_backup sh -c "cp /backups/$good /backups/scaffold-mine.dump && touch -d '2020-01-01 00:00' /backups/scaffold-mine.dump"
+in_backup backup check
+in_backup rm /backups/scaffold-mine.dump
+
+check "A backup notices that PostgreSQL is gone"
+kept=$(backups)
+sql -d scaffold -c 'BEGIN; LOCK TABLE app.notes; SELECT pg_sleep(300)' >/dev/null 2>&1 &
+sleep 2
+in_backup backup now &
+dump=$!
+sleep 3
+# Without its network it closes no connection, as when the server is gone.
+docker network disconnect backups_default "$(docker compose ps -q postgres)"
+fails wait "$dump"
+[ "$(backups)" = "$kept" ]
+docker compose restart postgres
+wait
+docker network connect --alias postgres backups_default "$(docker compose ps -q postgres)"
+eventually in_backup pg_isready -q
+in_backup backup now
+
 check "A failed backup leaves the good ones, no incomplete one, and is noticed"
 kept=$(backups)
 # It fails in the middle of the dump, with a part of the file already written.

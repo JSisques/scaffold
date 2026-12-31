@@ -30,7 +30,7 @@ lock() {
 
 # Whether the last backup has less than these hours.
 newer_than() {
-  local files=(/backups/scaffold-*.dump)
+  local files=(/backups/scaffold-[0-9]*.dump)
   ((${#files[@]} > 0)) &&
     (($(date +%s) - $(stat -c %Y "${files[-1]}") < $1 * 3600))
 }
@@ -38,8 +38,15 @@ newer_than() {
 dump() {
   local file
   file=/backups/scaffold-$(date -u +%Y%m%d-%H%M%S).dump
-  # It gets its name only when it is complete and on the disk.
-  if ! { pg_dump -Fc -f "$partial" && mv "$partial" "$file"; }; then
+  # After the server restarts, both containers start at the same time.
+  for _ in {1..30}; do
+    if pg_isready -q; then break; fi
+    sleep 2
+  done
+  # It gets its name only when it is complete and on the disk. The keepalives
+  # notice a server that is gone, which otherwise takes two hours.
+  if ! { pg_dump -Fc -f "$partial" \
+    -d "keepalives_idle=30 keepalives_interval=10 keepalives_count=3" && mv "$partial" "$file"; }; then
     rm -f "$partial"
     touch "$dump_failed"
     echo "The backup failed" >&2
@@ -48,7 +55,7 @@ dump() {
   rm -f "$dump_failed"
   echo "Created $(basename "$file")"
 
-  local files=(/backups/scaffold-*.dump)
+  local files=(/backups/scaffold-[0-9]*.dump)
   if ((${#files[@]} > keep)); then
     rm -- "${files[@]:0:${#files[@]}-keep}"
   fi
@@ -58,7 +65,9 @@ copy() {
   [ -n "$BACKUP_S3_BUCKET" ] || return 0
   # A copy never changes: a damaged file here must not replace a good one there.
   # With the last slash, an error of the connection is reported as what it is.
-  if ! rclone copy --ignore-existing --include 'scaffold-*.dump' \
+  # The limits are for a server that does not answer: `schedule` tries again.
+  if ! rclone copy --retries 1 --low-level-retries 3 --timeout 1m \
+    --ignore-existing --include 'scaffold-[0-9]*.dump' \
     /backups "s3:$BACKUP_S3_BUCKET/"; then
     touch "$copy_failed"
     echo "The copy outside the server failed" >&2
@@ -83,8 +92,11 @@ case ${1-} in
     ;;
   now)
     lock
-    dump
-    copy
+    status=0
+    dump || status=1
+    # Also when the dump failed: an earlier backup can be missing outside.
+    copy || status=1
+    exit "$status"
     ;;
   copy)
     lock

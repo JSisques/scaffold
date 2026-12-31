@@ -25,13 +25,18 @@ if [ "$file" != - ]; then
   exec <"$file"
 fi
 
+# Without the notices of what does not exist.
+export PGOPTIONS="-c client_min_messages=warning"
 sql() {
   psql -X -q -At -v ON_ERROR_STOP=1 -d "$1" -c "$2" </dev/null
 }
 
 # No backup is made in the meantime: it would use the database.
 exec 9>/backups/.lock
-flock 9
+if ! flock -n 9; then
+  echo "Waiting for the backup, or its copy outside, that is in progress" >&2
+  flock 9
+fi
 
 tables=$(sql "$PGDATABASE" "SELECT count(*) FROM information_schema.tables
   WHERE table_schema NOT IN ('pg_catalog', 'information_schema')")
@@ -56,8 +61,8 @@ failed() {
   dropdb --if-exists "$restored" || true
 }
 # Left by a restore that was interrupted.
-dropdb --if-exists "$restored" 2>/dev/null
-dropdb --if-exists "$replaced" 2>/dev/null
+dropdb --if-exists "$restored"
+dropdb --if-exists "$replaced"
 
 trap failed EXIT
 createdb -T template0 "$restored"

@@ -71,8 +71,8 @@ more than 5 minutes, the worker is ready once it
 [stores a heartbeat again](../../apps/worker/README.md#health), up to a minute
 later.
 
-`--wait` fails too if the [first backup](#backups) does, or its copy outside the
-server, although the apps are running.
+`--wait` fails too if the [first backup](#backups) fails or takes more than about two
+minutes, or if its copy outside the server fails, although the apps are running.
 
 If a migration fails, its app does not start. See why with
 `docker compose logs migrate worker-migrate`.
@@ -192,6 +192,9 @@ If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
    docker compose exec backup backup now
    ```
 
+   A deployment from before the `backup` service does not have it. Do step 2 first,
+   and then run `docker compose up -d --wait backup`, which makes the first one.
+
 2. Get the new version:
 
    - **Published:** download its two files again, as in [Deploy](#deploy), change
@@ -260,7 +263,8 @@ BACKUP_KEEP=28
 - **What you can lose:** everything written after the last backup, so up to one
   day, or your `BACKUP_INTERVAL_HOURS`.
 - **They are on the same disk as the database.** If the disk fails, both are lost:
-  [copy them outside](#copy-them-outside-the-server). They also take its space.
+  [copy them outside](#copy-them-outside-the-server). They also take its space,
+  and PostgreSQL stops working if none is left.
 - **They only have the database.** The jobs and the messages that wait in Redis are
   not in them.
 - They are not encrypted. They have all the data of the users, and only the user
@@ -300,14 +304,15 @@ BACKUP_S3_SECRET_ACCESS_KEY=your-secret
 The bucket can have a folder after it. Leave the region out if your storage has
 none. Each backup is copied when it is made, and the ones that are missing too.
 
-**The copies are never deleted**, so that who enters the server needs no permission
-to do it. Set in the bucket a lifecycle rule that deletes the old ones, later than
-the server does, or they are copied again.
+**The server never deletes the copies**, so its key needs no permission to do it. It
+can still overwrite them: turn on the versions of the bucket to be able to undo that.
+Set in the bucket a lifecycle rule that deletes the old ones, later than the server
+does, or they are copied again.
 
 Without S3, copy them to a folder, and from there to another machine:
 
 ```sh
-(umask 077 && docker compose cp backup:/backups ./copies)
+(umask 077 && mkdir -p copies && docker compose cp backup:/backups/. ./copies)
 ```
 
 ### Restore a backup
@@ -340,8 +345,9 @@ It **replaces the whole database**, and what was written after the backup is los
    docker compose up -d --wait
    ```
 
-On a new server, [deploy](#deploy) first, and then restore a copy from outside with
-the same steps.
+On a new server, [deploy](#deploy) first, without the settings of the bucket, and
+then restore a copy from outside with the same steps. Otherwise the newest copy in
+the bucket would be the one of the empty database.
 
 A new major version of PostgreSQL cannot read the existing volume: copy a backup
 out of the server's volumes and restore it into a new one. Renovate does not merge
