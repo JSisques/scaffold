@@ -8,8 +8,14 @@ import sharedEn from "@/shared/i18n/en.json";
 import sharedEs from "@/shared/i18n/es.json";
 
 // The texts of a context go under its name, so two contexts cannot collide.
-const en = { ...sharedEn, notes: notesEn };
-const es = { ...sharedEs, notes: notesEs };
+const en = {
+  ...sharedEn,
+  notes: notesEn, // setup:if notes
+};
+const es = {
+  ...sharedEs,
+  notes: notesEs, // setup:if notes
+};
 
 i18n.on("languageChanged", () => {
   document.documentElement.lang = i18n.resolvedLanguage ?? "en";

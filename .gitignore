@@ -43,8 +43,10 @@ yarn-error.log*
 # Written by eslint-plugin-project-structure
 projectStructure.cache.json
 
+# setup:if web
 # Storybook
 storybook-static
 
 # Playwright
 test-results
+# setup:end

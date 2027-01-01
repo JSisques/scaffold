@@ -36,7 +36,7 @@ describe("drainConnections", () => {
       slow.push(response);
     });
     app.use("/stream", (_request: unknown, response: ServerResponse) => {
-      // As a tRPC subscription.
+      // As a subscription.
       response.shouldKeepAlive = false;
       response.write("open");
       slow.push(response);

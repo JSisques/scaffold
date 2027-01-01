@@ -1,6 +1,6 @@
 # What every cluster runs. The overlays add the versions and the configuration.
 resources:
-  - api.yaml
-  - worker.yaml
-  - web.yaml
+  - api.yaml # setup:if api
+  - worker.yaml # setup:if worker
+  - web.yaml # setup:if web
   - migrations.yaml

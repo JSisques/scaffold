@@ -185,6 +185,18 @@ describe("runCli", () => {
     rmSync(root, { recursive: true });
   });
 
+  it("leaves out of the help what was removed", async () => {
+    const { root, logged, options } = cli();
+    rmSync(join(root, "apps/api/src/core/graphql"), { recursive: true });
+    rmSync(join(root, "apps/web"), { recursive: true });
+
+    await runCli(["--help"], options);
+
+    assert.match(logged.join(""), /--transports a,b +rest, mcp, trpc\./);
+    assert.doesNotMatch(logged.join(""), /graphql|--web/);
+    rmSync(root, { recursive: true });
+  });
+
   it("asks only for what was not given", async () => {
     const asked: string[] = [];
     const answer =

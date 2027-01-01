@@ -51,7 +51,7 @@ const token = () => ({ accessToken: "token" });
 
 describe("createAppSession", () => {
   it("restores the session when the app starts", async () => {
-    const { session, browser, paths, status } = setup(`${ORIGIN}/notes`, {
+    const { session, browser, paths, status } = setup(`${ORIGIN}/items`, {
       "/v1/auth/refresh": token,
     });
 
@@ -136,8 +136,8 @@ describe("createAppSession", () => {
   });
 
   it.each([
-    "//evil.example/notes",
-    "https://evil.example/notes",
+    "//evil.example/items",
+    "https://evil.example/items",
     "/\\evil.example",
   ])("never goes back to another origin: %s", async (saved) => {
     const { session, browser } = setup(

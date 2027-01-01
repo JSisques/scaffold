@@ -44,6 +44,21 @@ const CONTEXT_MODULES = [];
     assert.match(edited, /const CONTEXT_MODULES = \[\n {2}BillingModule,\n\];/);
   });
 
+  it("adds it after an item with a comment, in a list with its type", () => {
+    const edited =
+      billing.apply(`import { Module, type Type } from "@nestjs/common";
+
+const CONTEXT_MODULES: Type[] = [
+  NotesModule, // setup:if notes
+];
+`);
+
+    assert.match(
+      edited,
+      /NotesModule, \/\/ setup:if notes\n {2}BillingModule,\n\];/,
+    );
+  });
+
   it("aborts without its list", () => {
     assert.throws(() => billing.apply("export {};\n"), /Cannot edit/);
   });

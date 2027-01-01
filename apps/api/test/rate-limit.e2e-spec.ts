@@ -2,28 +2,29 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { accessToken } from "./fake-provider";
-// gRPC
-import { status } from "@grpc/grpc-js";
+import { status as grpcStatus } from "@grpc/grpc-js";
 import { startGrpcApp, unary } from "./grpc-app";
 import { startApp } from "./start-app";
 
-// One request for each transport. `core.module.ts` reads it when it is imported.
+// Few, to use them up soon. `core.module.ts` reads it when it is imported.
 const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "4")));
 
 type Http = ReturnType<typeof request>;
 
+// setup:if mcp
 let token: string;
+// setup:end
 
 const TRANSPORTS: [string, number, (http: Http) => request.Test][] = [
-  // REST
-  ["REST", 404, (http) => http.get("/missing")],
-  // GraphQL
+  ["an unknown route", 404, (http) => http.get("/missing")],
+  // setup:if graphql
   [
     "GraphQL",
     200,
     (http) => http.post("/graphql").send({ query: "{ __typename }" }),
   ],
-  // MCP
+  // setup:end
+  // setup:if mcp
   [
     "MCP",
     200,
@@ -34,8 +35,8 @@ const TRANSPORTS: [string, number, (http: Http) => request.Test][] = [
         .set("accept", "application/json, text/event-stream")
         .send({ jsonrpc: "2.0", id: 1, method: "ping" }),
   ],
-  // tRPC
-  ["tRPC", 404, (http) => http.get("/trpc/missing")],
+  // setup:end
+  ["tRPC", 404, (http) => http.get("/trpc/missing")], // setup:if trpc
 ];
 
 describe("Rate limit (e2e)", () => {
@@ -44,7 +45,7 @@ describe("Rate limit (e2e)", () => {
 
   beforeEach(async () => {
     app = await startApp();
-    token = await accessToken();
+    token = await accessToken(); // setup:if mcp
     http = request(app.getHttpServer());
   });
 
@@ -77,7 +78,8 @@ describe("Rate limit (e2e)", () => {
   );
 
   it("shares one count between the transports", async () => {
-    for (const [, status, send] of TRANSPORTS) {
+    for (let sent = 0; sent < LIMIT; sent++) {
+      const [, status, send] = TRANSPORTS[sent % TRANSPORTS.length]!;
       await send(http).expect(status);
     }
 
@@ -141,7 +143,7 @@ describe("Rate limit (e2e)", () => {
   });
 });
 
-// gRPC
+// setup:if grpc
 describe("Rate limit over gRPC (e2e)", () => {
   it("counts the calls with the HTTP requests", async () => {
     const grpc = await startGrpcApp();
@@ -157,9 +159,10 @@ describe("Rate limit over gRPC (e2e)", () => {
     await http.get("/missing").expect(404);
 
     await expect(call()).rejects.toMatchObject({
-      code: status.RESOURCE_EXHAUSTED,
+      code: grpcStatus.RESOURCE_EXHAUSTED,
     });
     await http.get("/missing").expect(429);
     await grpc.close();
   });
 });
+// setup:end

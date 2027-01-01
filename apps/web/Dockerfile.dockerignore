@@ -4,7 +4,9 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !.npmrc
+# setup:if web-trpc
 !apps/api/package.json
+# setup:end
 !apps/web
 !packages
 **/.env*

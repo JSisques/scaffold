@@ -71,6 +71,11 @@ while true; do
 done
 
 kubectl apply -k "$overlay" -l "$component!=migrations"
-for app in api worker web; do
+apps=(
+  api # setup:if api
+  worker # setup:if worker
+  web # setup:if web
+)
+for app in "${apps[@]}"; do
   k rollout status "deployment/$app"
 done

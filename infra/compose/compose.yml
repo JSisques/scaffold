@@ -57,6 +57,7 @@ services:
       # The time of the first backup, or of the one after a long stop.
       start_period: 2m
 
+  # setup:if redis
   redis:
     image: redis:8-alpine
     restart: unless-stopped
@@ -80,7 +81,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+  # setup:end
 
+  # setup:if api
   migrate:
     build: &api-build
       context: ../..
@@ -91,7 +94,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  # setup:end
 
+  # setup:if api
   api:
     build: *api-build
     restart: unless-stopped
@@ -103,36 +108,47 @@ services:
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       # Empty turns the traces off.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      # setup:if web
       # The address of `web`, the only one that can say who the client is.
       TRUST_PROXY: 10.213.90.2
-      # gRPC
+      # setup:end
+      # setup:if grpc
       GRPC_PORT: 50051
       # Empty leaves the reflection off.
       GRPC_REFLECTION: ${GRPC_REFLECTION:-}
-      # Jobs and messaging. No `depends_on`: the API starts and runs without Redis.
+      # setup:end
+      # setup:if jobs|events
+      # No `depends_on`: the API starts and runs without Redis.
       REDIS_URL: redis://redis:6379
+      # setup:end
       # The OpenID Connect provider. See README.md.
       AUTH_ISSUER: ${AUTH_ISSUER:?set it in .env}
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:?set it in .env}
+      # setup:if web
       AUTH_CLIENT_ID: ${AUTH_CLIENT_ID:?set it in .env}
       AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:?set it in .env}
       AUTH_REDIRECT_URI: ${AUTH_REDIRECT_URI:?set it in .env}
+      # setup:end
       # Empty uses the defaults of the API.
-      AUTH_SCOPE: ${AUTH_SCOPE:-}
+      AUTH_SCOPE: ${AUTH_SCOPE:-} # setup:if web
       AUTH_PERMISSIONS_CLAIM: ${AUTH_PERMISSIONS_CLAIM:-}
       AUTH_TENANT_CLAIM: ${AUTH_TENANT_CLAIM:-}
-    # The time to stop, as in Kubernetes. See apps/api/README.md.
+    # The time to stop. See apps/api/README.md.
     stop_grace_period: 30s
     # Loopback only: it serves plain HTTP, and tokens need HTTPS.
     ports:
       - "127.0.0.1:3000:3000"
+    # setup:if grpc
     # gRPC: only on the networks of Compose, not published, because it is plain
     # text. Nothing calls it yet.
     expose:
       - "50051"
+    # setup:end
+    # setup:if web
     networks:
       - default
       - proxy
+    # setup:end
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -148,7 +164,9 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+  # setup:end
 
+  # setup:if web
   # It does not wait for the API: without it, the app loads and shows its error.
   web:
     build:
@@ -161,14 +179,16 @@ services:
     networks:
       proxy:
         ipv4_address: 10.213.90.2
-    # The time to stop, as in Kubernetes. See apps/web/README.md.
+    # The time to stop. See apps/web/README.md.
     stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 10s
       timeout: 3s
       retries: 6
+  # setup:end
 
+  # setup:if worker
   worker-migrate:
     build: &worker-build
       context: ../..
@@ -208,10 +228,14 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+      # setup:if heartbeat
       # After a long stop it is not ready until the scheduled tasks that it
       # watches run again.
       start_period: 1m
+      # setup:end
+  # setup:end
 
+# setup:if web
 networks:
   # Between `web` and the API, with a fixed range so that `web` has a fixed
   # address. The others come from `ip_range`, which leaves that one free.
@@ -222,8 +246,9 @@ networks:
           # The server itself, for `web`: what comes through its ports.
           gateway: 10.213.90.1
           ip_range: 10.213.90.8/29
+# setup:end
 
 volumes:
   postgres-data:
-  redis-data:
+  redis-data: # setup:if redis
   backups:

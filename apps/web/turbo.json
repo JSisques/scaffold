@@ -11,13 +11,13 @@
     "lint": {
       "dependsOn": ["^build", "^lint"]
     },
-    // REST
-    "openapi": {
-      "dependsOn": ["@repo/api#openapi"]
-    },
-    // GraphQL
+    // setup:if web-graphql
     "graphql": {
       "dependsOn": ["@repo/api#graphql"]
+    },
+    // setup:end
+    "openapi": {
+      "dependsOn": ["@repo/api#openapi"]
     }
   }
 }

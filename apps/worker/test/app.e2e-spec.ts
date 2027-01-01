@@ -35,7 +35,7 @@ describe("App (e2e)", () => {
           indicators: {
             database: healthy,
             jobs: healthy,
-            schedules: healthy,
+            schedules: healthy, // setup:if heartbeat
           },
         },
       }),
@@ -76,7 +76,7 @@ describe.each([
           indicators: {
             database: indicator === "database" ? unhealthy : healthy,
             jobs: indicator === "jobs" ? unhealthy : healthy,
-            schedules: indicator === "jobs" ? unhealthy : healthy,
+            schedules: indicator === "jobs" ? unhealthy : healthy, // setup:if heartbeat
           },
         },
       }),

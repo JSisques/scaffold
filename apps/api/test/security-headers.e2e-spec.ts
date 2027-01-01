@@ -5,24 +5,26 @@ import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 const JSON_TYPE = "application/json";
+// setup:if mcp
 const MCP_ACCEPT = "application/json, text/event-stream";
 const MCP_PING = { jsonrpc: "2.0", id: 1, method: "ping" };
+// setup:end
 
 type Http = ReturnType<typeof request>;
 
+// setup:if mcp
 let token: string;
+// setup:end
 
 const ANSWERS: [string, number, (http: Http) => request.Test][] = [
-  // Health
   ["health", 200, (http) => http.get("/health/live")],
-  // REST
   ["an unknown route", 404, (http) => http.get("/missing")],
   [
     "a body that is not JSON",
     400,
     (http) => http.post("/missing").type(JSON_TYPE).send("{"),
   ],
-  // GraphQL
+  // setup:if graphql
   [
     "GraphQL",
     200,
@@ -33,7 +35,8 @@ const ANSWERS: [string, number, (http: Http) => request.Test][] = [
     400,
     (http) => http.post("/graphql").send({ query: "{ missing }" }),
   ],
-  // MCP
+  // setup:end
+  // setup:if mcp
   [
     "MCP",
     200,
@@ -54,8 +57,8 @@ const ANSWERS: [string, number, (http: Http) => request.Test][] = [
         .set("origin", "https://other.example")
         .send(MCP_PING),
   ],
-  // tRPC
-  ["an error of tRPC", 404, (http) => http.get("/trpc/missing")],
+  // setup:end
+  ["an error of tRPC", 404, (http) => http.get("/trpc/missing")], // setup:if trpc
 ];
 
 describe("Security headers (e2e)", () => {
@@ -63,7 +66,7 @@ describe("Security headers (e2e)", () => {
 
   beforeAll(async () => {
     app = await startApp();
-    token = await accessToken();
+    token = await accessToken(); // setup:if mcp
   });
 
   afterAll(async () => {
@@ -89,7 +92,7 @@ describe("Security headers (e2e)", () => {
 
     const answer = await http.get("/health/live").set("origin", origin);
     const preflight = await http
-      .options("/graphql")
+      .options("/health/live")
       .set("origin", origin)
       .set("access-control-request-method", "POST")
       .set("access-control-request-headers", "content-type");
@@ -99,7 +102,7 @@ describe("Security headers (e2e)", () => {
     }
   });
 
-  // GraphQL
+  // setup:if graphql
   describe("GET /graphql", () => {
     const getPage = async (server: INestApplication) =>
       request(server.getHttpServer())
@@ -131,4 +134,5 @@ describe("Security headers (e2e)", () => {
       );
     });
   });
+  // setup:end
 });

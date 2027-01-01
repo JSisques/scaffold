@@ -10,8 +10,8 @@ export interface IGrant {
 }
 
 /**
- * What the token of each request allows. `IAuthorizer` gets no token, and MCP
- * opens another message inside the request, so it is kept apart from them.
+ * What the token of each request allows. `IAuthorizer` gets no token, and a
+ * transport can open another message inside the request, so it is kept apart.
  */
 @Injectable()
 export class RequestGrants {
@@ -31,6 +31,7 @@ export class RequestGrants {
     return this.requests.getStore()?.grant;
   }
 
+  // setup:if notes&trpc|grpc
   /** Aborts when the token expires, for what stays open after the answer. */
   expiry(): AbortSignal {
     const left = (this.current()?.expiresAt ?? Date.now()) - Date.now();
@@ -38,4 +39,5 @@ export class RequestGrants {
     const delay = Math.min(Math.max(Math.ceil(left), 0), 2 ** 31 - 1);
     return AbortSignal.timeout(delay);
   }
+  // setup:end
 }

@@ -21,7 +21,7 @@ export const REDIRECT_URI = "http://localhost:5173/auth/callback";
 const DEFAULT_CLAIMS: JWTPayload = {
   sub: "user-1",
   tenant_id: "tenant-1",
-  scope: "notes.read notes.write note-reports.write",
+  scope: "probe.read probe.write notes.read notes.write note-reports.write",
 };
 
 export interface ISignOptions {

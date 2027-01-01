@@ -14,10 +14,10 @@ describe("resolvePort", () => {
   });
 
   it("resolves another variable, with its own default and name", () => {
-    expect(resolvePort(undefined, "GRPC_PORT", 50051)).toBe(50051);
-    expect(resolvePort("6000", "GRPC_PORT", 50051)).toBe(6000);
-    expect(() => resolvePort("70000", "GRPC_PORT", 50051)).toThrow(
-      'Invalid GRPC_PORT: "70000"',
+    expect(resolvePort(undefined, "OTHER_PORT", 6001)).toBe(6001);
+    expect(resolvePort("6000", "OTHER_PORT", 6001)).toBe(6000);
+    expect(() => resolvePort("70000", "OTHER_PORT", 6001)).toThrow(
+      'Invalid OTHER_PORT: "70000"',
     );
   });
 

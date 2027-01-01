@@ -1,6 +1,5 @@
 import { AUTHORIZER } from "@jsisques/nestjs-kit/auth";
 import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
-// MCP
 import { AUTHENTICATOR } from "@jsisques/nestjs-kit/mcp";
 import { Module } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
@@ -27,16 +26,21 @@ const CORE_PROVIDERS = [
   { provide: AUTHORIZER, useClass: TokenAuthorizer },
 ];
 
+// setup:if mcp
 const MCP_PROVIDERS = [
   { provide: AUTHENTICATOR, useExisting: JwtAuthenticator },
 ];
+// setup:end
 
 const EXPORTS = [AUTH_CONFIG_TOKEN, IdentityProvider, RequestGrants];
 
 /** Who calls, and what they may do, as the tokens of the provider say. */
 @Module({
   imports: [...CORE_MODULES],
-  providers: [...CORE_PROVIDERS, ...MCP_PROVIDERS],
+  providers: [
+    ...CORE_PROVIDERS,
+    ...MCP_PROVIDERS, // setup:if mcp
+  ],
   exports: [...EXPORTS],
 })
 export class AuthenticationModule {

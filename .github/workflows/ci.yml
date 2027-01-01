@@ -19,7 +19,7 @@ jobs:
     env:
       # The ones of the compose files of the apps.
       DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
-      REDIS_URL: redis://localhost:6379
+      REDIS_URL: redis://localhost:6379 # setup:if redis
     steps:
       - uses: actions/checkout@v7
 
@@ -36,33 +36,40 @@ jobs:
 
       - run: pnpm run test
 
-      - name: The OpenAPI document and the types of the web app are up to date
+      # setup:if versioned
+      - name: The OpenAPI document and the types written from it are up to date
         run: |
           pnpm run openapi
-          git diff --exit-code -- apps/api/openapi.json apps/web/src/core/api/api.types.ts
+          git diff --exit-code
+      # setup:end
 
-      - name: The GraphQL schema and the types of the web app are up to date
+      # setup:if graphql
+      - name: The GraphQL schema and the types written from it are up to date
         run: |
           pnpm run graphql
-          git diff --exit-code -- apps/api/schema.graphql apps/web/src/core/api/graphql.types.ts
+          git diff --exit-code
+      # setup:end
 
+      # setup:if grpc
       - name: The types of the .proto files are up to date
         run: |
           pnpm run proto
           git diff --exit-code -- packages/contracts/src/generated
           test -z "$(git status --porcelain -- packages/contracts/src/generated)"
+      # setup:end
 
-      - name: Start PostgreSQL, the local provider and Redis
+      - name: Start the services of the apps
         run: |
-          docker compose -f apps/api/docker-compose.yml up -d --wait
-          docker compose -f apps/worker/docker-compose.yml up -d --wait
+          docker compose -f apps/api/docker-compose.yml up -d --wait # setup:if api
+          docker compose -f apps/worker/docker-compose.yml up -d --wait # setup:if worker
 
       # `*worker` is every worker, also the ones that `pnpm gen:worker` creates.
       - name: Apply the migrations of the apps to the same database
         run: |
-          pnpm --filter @repo/api db:migrate
-          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
+          pnpm --filter @repo/api db:migrate # setup:if api
+          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate # setup:if worker
 
+      # setup:if api&worker
       - name: Apply them in the other order
         env:
           DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold_reverse
@@ -70,35 +77,46 @@ jobs:
           docker compose -f apps/api/docker-compose.yml exec -T postgres createdb -U scaffold scaffold_reverse
           pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
           pnpm --filter @repo/api db:migrate
+      # setup:end
 
       # After the migrations, to see that none of them changed a snapshot.
       - name: Every entity change has its migration
         run: |
-          pnpm --filter @repo/api db:migration:check
-          pnpm --filter "@repo/*worker" run db:migration:check
+          pnpm --filter @repo/api db:migration:check # setup:if api
+          pnpm --filter "@repo/*worker" run db:migration:check # setup:if worker
 
-      # They also need Redis, the migrations of both apps and the worker that
-      # `check` built.
+      # setup:if api
+      # They also need the migrations of the other apps, and what `check` built.
       - name: End-to-end tests of the api
         run: pnpm --filter @repo/api test:e2e
+      # setup:end
 
+      # setup:if worker
       - name: End-to-end tests of the workers
         run: pnpm --filter "@repo/*worker" --workspace-concurrency=1 run test:e2e
+      # setup:end
 
+      # setup:if web
       - name: Install the libraries of the browser
         run: pnpm --filter @repo/e2e exec playwright install-deps chromium
+      # setup:end
 
+      # setup:if web
       - name: Tests of the web app and the api in a browser
         id: browser
         run: pnpm --filter @repo/e2e test:e2e --forbid-only
+      # setup:end
 
+      # setup:if web
       - name: Upload the traces of the tests that failed
         if: failure() && steps.browser.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
           name: playwright-traces
           path: apps/e2e/test-results
+      # setup:end
 
+  # setup:if api
   # The templates of the generator are only compiled when it runs, so it runs
   # here. The clients of the web app need a context each.
   generator:
@@ -108,10 +126,11 @@ jobs:
       matrix:
         include:
           - case: everything
-            contexts: |
-              --context billing --entity invoice-line --plural invoice-lines --web rest
-              --context catalog --entity product --plural products --web trpc
-              --context planning --entity work-order --plural work-orders --web graphql
+            contexts:
+              - --context billing --entity invoice-line --plural invoice-lines
+              - --context sales --entity sale --plural sales --web rest # setup:if web-rest
+              - --context catalog --entity product --plural products --web trpc # setup:if web-trpc
+              - --context planning --entity work-order --plural work-orders --web graphql # setup:if web-graphql
             options: >-
               --field title:string:min=2:max=80
               --field details:string:optional
@@ -120,19 +139,24 @@ jobs:
               --field active:boolean
               --field dueAt:date:optional
               --operations create,search,update,delete
-              --transports rest,graphql,mcp,trpc
+            transports:
+              - rest # setup:if rest
+              - graphql # setup:if graphql
+              - mcp # setup:if mcp
+              - trpc # setup:if trpc
           - case: minimum
-            contexts: |
-              --context tags --entity tag --plural tags
+            contexts:
+              - --context tags --entity tag --plural tags
             options: >-
               --field name:string
               --operations create
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
-      REDIS_URL: redis://localhost:6379
-      CONTEXTS: ${{ matrix.contexts }}
+      REDIS_URL: redis://localhost:6379 # setup:if redis
+      CONTEXTS: ${{ join(matrix.contexts, ';') }}
       OPTIONS: ${{ matrix.options }}
+      TRANSPORTS: ${{ join(matrix.transports, ',') }}
     steps:
       - uses: actions/checkout@v7
 
@@ -149,15 +173,17 @@ jobs:
       - name: Generate the contexts
         run: |
           while read -r context; do
-            if [ -n "$context" ]; then
-              pnpm gen:context $context $OPTIONS < /dev/null
-            fi
-          done <<< "$CONTEXTS"
+            pnpm gen:context $context $OPTIONS ${TRANSPORTS:+--transports "$TRANSPORTS"} < /dev/null
+          done <<< "${CONTEXTS//;/$'\n'}"
+          # setup:if template
+          # These describe the template as it is cloned.
+          rm packages/setup/src/{cli,template}.spec.ts
+          # setup:end
 
-      - name: Start PostgreSQL, the local provider and Redis
+      - name: Start the services of the apps
         run: |
-          docker compose -f apps/api/docker-compose.yml up -d --wait
-          docker compose -f apps/worker/docker-compose.yml up -d --wait
+          docker compose -f apps/api/docker-compose.yml up -d --wait # setup:if api
+          docker compose -f apps/worker/docker-compose.yml up -d --wait # setup:if worker
 
       # The api needs its contracts built.
       - run: pnpm run build
@@ -167,7 +193,7 @@ jobs:
           pnpm --filter @repo/api db:migrate
           pnpm --filter @repo/api db:migration:create
           pnpm --filter @repo/api db:migrate
-          pnpm --filter @repo/worker db:migrate
+          pnpm --filter @repo/worker db:migrate # setup:if worker
 
       - run: pnpm run check
 
@@ -176,12 +202,16 @@ jobs:
       - name: End-to-end tests of the api
         run: pnpm --filter @repo/api test:e2e
 
+      # setup:if web
       - name: Tests of the web app and the api in a browser
         if: matrix.case == 'everything'
         run: |
           pnpm --filter @repo/e2e exec playwright install-deps chromium
           pnpm --filter @repo/e2e test:e2e --forbid-only
+      # setup:end
+  # setup:end
 
+  # setup:if worker
   # The new workers are copies of the first one, with other names.
   worker-generator:
     name: generator (workers)
@@ -201,10 +231,14 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Generate a worker with the example and another without it
+      - name: Generate the workers
         run: |
-          pnpm gen:worker --name example --heartbeat < /dev/null
+          pnpm gen:worker --name example --heartbeat < /dev/null # setup:if heartbeat
           pnpm gen:worker --name empty < /dev/null
+          # setup:if template
+          # These describe the template as it is cloned.
+          rm packages/setup/src/{cli,template}.spec.ts
+          # setup:end
 
       - run: pnpm run check
 
@@ -212,14 +246,15 @@ jobs:
 
       - name: Start PostgreSQL and Redis
         run: |
-          docker compose -f apps/api/docker-compose.yml up -d --wait postgres
-          docker compose -f apps/worker/docker-compose.yml up -d --wait
+          docker compose -f apps/api/docker-compose.yml up -d --wait postgres # setup:if api
+          docker compose -f apps/worker/docker-compose.yml up -d --wait # setup:if worker
 
       - name: Apply the migrations of the apps to the same database
         run: |
-          pnpm --filter @repo/api db:migrate
+          pnpm --filter @repo/api db:migrate # setup:if api
           pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
 
+      # setup:if api
       - name: Apply them in the other order
         env:
           DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold_reverse
@@ -228,17 +263,67 @@ jobs:
           pnpm --filter "@repo/*-worker" --workspace-concurrency=1 run db:migrate
           pnpm --filter @repo/worker db:migrate
           pnpm --filter @repo/api db:migrate
+      # setup:end
 
       - name: Every entity change has its migration
         run: |
-          pnpm --filter @repo/api db:migration:check
-          pnpm --filter "@repo/*worker" run db:migration:check
+          pnpm --filter @repo/api db:migration:check # setup:if api
+          pnpm --filter "@repo/*worker" run db:migration:check # setup:if worker
 
       - name: End-to-end tests of the new workers
         run: pnpm --filter "@repo/*-worker" --workspace-concurrency=1 run test:e2e
 
       - name: Build the images, start them and check that they are ready
         run: .github/scripts/check-images.sh
+  # setup:end
+
+  # setup:if template
+  # Some projects that the setup makes, with all their tests. Its own tests look at
+  # every combination, without running it.
+  setup:
+    name: setup (${{ matrix.case }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: api
+            options: --apps api --transports rest
+            generate: --transports rest
+          - case: worker
+            options: --apps worker --heartbeat --kubernetes
+          - case: empty worker
+            options: --apps worker
+          - case: grpc
+            options: --apps api --transports grpc --notes --events
+          - case: web with GraphQL
+            options: --apps api,web --transports graphql --web-client graphql --notes --events
+            generate: --transports graphql --web graphql
+          - case: no examples
+            options: --apps api,worker,web --transports mcp,trpc --web-client trpc --kubernetes
+            generate: --transports mcp,trpc --web trpc
+          - case: everything
+            options: >-
+              --apps api,worker,web --transports rest,graphql,mcp,trpc,grpc --web-client rest
+              --notes --heartbeat --jobs --events --kubernetes --setup
+            generate: --transports rest,graphql,mcp,trpc --web rest
+    runs-on: ubuntu-latest
+    env:
+      GENERATE: ${{ matrix.generate }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Set up a project and run its tests
+        run: .github/scripts/check-setup.sh ${{ matrix.options }}
+  # setup:end
 
   # It publishes nothing: publish-images.yml does, in each release.
   images:
@@ -266,6 +351,7 @@ jobs:
       - name: Make backups, restore them and copy them outside
         run: .github/scripts/check-backups.sh
 
+  # setup:if kubernetes
   kubernetes:
     runs-on: ubuntu-latest
     # A pod that the cluster has no place for waits for it.
@@ -276,3 +362,4 @@ jobs:
       # The runner has kind and kubectl.
       - name: Deploy to a kind cluster, update it and make it fail
         run: .github/scripts/check-kubernetes.sh
+  # setup:end

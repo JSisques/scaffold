@@ -11,7 +11,7 @@ const MAX_DRAIN_MS = 5_000;
 
 /**
  * Before the app stops, it goes on answering and tells the clients to close the
- * connections that they keep. NestJS and Apollo close them with no warning, and a
+ * connections that they keep. NestJS and its libraries close them with no warning, and a
  * request that a client sends at that moment is lost.
  */
 export function drainConnections(app: NestExpressApplication): void {
@@ -30,7 +30,7 @@ export function drainConnections(app: NestExpressApplication): void {
     if (draining) response.shouldKeepAlive = false;
   });
 
-  // The stop waits for the others, as a tRPC subscription, by itself.
+  // The stop waits for the others, as a subscription, by itself.
   const countKept = () =>
     [...connections.values()].filter(
       (response) => response?.shouldKeepAlive ?? true,

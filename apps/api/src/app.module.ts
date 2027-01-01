@@ -5,17 +5,20 @@ import { ContextsModule } from "./contexts/contexts.module";
 import { CoreModule } from "./core/core.module";
 import { versionNeutral } from "./core/http/version-neutral";
 
+// setup:if trpc
+// Here and not in `CoreModule`, because its routers are of the contexts.
+const trpcModule = TrpcModule.forRoot({
+  routers: APP_ROUTER,
+  maxBatchSize: 10,
+  maxSubscriptions: 5,
+});
+versionNeutral(trpcModule); // setup:if versioned
+// setup:end
+
 const APP_MODULES = [
   CoreModule,
   ContextsModule,
-  // tRPC: here and not in `CoreModule`, because its routers are of the contexts.
-  versionNeutral(
-    TrpcModule.forRoot({
-      routers: APP_ROUTER,
-      maxBatchSize: 10,
-      maxSubscriptions: 5,
-    }),
-  ),
+  trpcModule, // setup:if trpc
 ];
 
 @Module({

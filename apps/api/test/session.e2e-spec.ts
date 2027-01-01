@@ -146,7 +146,7 @@ describe("Session of the web app (e2e)", () => {
       cleared("auth_sign_in"),
     );
     await request(app.getHttpServer())
-      .get("/v1/notes")
+      .get("/probe")
       .auth(response.body.accessToken, { type: "bearer" })
       .expect(200);
   });

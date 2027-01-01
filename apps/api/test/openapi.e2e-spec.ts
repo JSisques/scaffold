@@ -16,11 +16,14 @@ import { NOTE_READ_REPOSITORY_TOKEN } from "../src/contexts/notes/domain/reposit
 import { REDIRECT_URI, testProvider } from "./fake-provider";
 import { signedIn, startApp } from "./start-app";
 
+// setup:if notes&rest
 // `core.module.ts` reads it when it is imported.
 const LIMIT = vi.hoisted(() => Number((process.env["RATE_LIMIT"] = "50")));
+// setup:end
 
 const file = path.resolve(__dirname, "../openapi.json");
 
+// setup:if notes&rest|web
 /** Rejects also the fields that the document does not have. */
 function closeObjects(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(closeObjects);
@@ -32,8 +35,10 @@ function closeObjects(schema: unknown): unknown {
     ? { ...closed, additionalProperties: false }
     : closed;
 }
+// setup:end
 
 describe("OpenAPI document (e2e)", () => {
+  // setup:if notes&rest|web
   const ajv = new Ajv({ allErrors: true });
   addFormats.default(ajv);
   let app: INestApplication;
@@ -69,11 +74,13 @@ describe("OpenAPI document (e2e)", () => {
     vi.restoreAllMocks();
     await app.close();
   });
+  // setup:end
 
   it("is valid", async () => {
     await expect(SwaggerParser.validate(file)).resolves.toBeDefined();
   });
 
+  // setup:if notes&rest
   it("describes the creation of a note and its errors", async () => {
     const create = (body: object) => http().post("/v1/notes").send(body);
 
@@ -121,27 +128,27 @@ describe("OpenAPI document (e2e)", () => {
   });
 
   // The api reads the body before it knows the endpoint.
-  it.each(["/v1/notes", "/v1/notes/reports"])(
-    "describes the errors of a body that %s cannot read",
-    async (route) => {
-      const send = (body: string, type = "application/json") =>
-        http().post(route).set("content-type", type).send(body);
+  it.each([
+    "/v1/notes",
+    "/v1/notes/reports", // setup:if jobs
+  ])("describes the errors of a body that %s cannot read", async (route) => {
+    const send = (body: string, type = "application/json") =>
+      http().post(route).set("content-type", type).send(body);
 
-      expectDocumented(await send("{"), "post", route, 400);
-      expectDocumented(
-        await send(JSON.stringify({ title: "a".repeat(200_000) })),
-        "post",
-        route,
-        413,
-      );
-      expectDocumented(
-        await send("{}", "application/json; charset=foo"),
-        "post",
-        route,
-        415,
-      );
-    },
-  );
+    expectDocumented(await send("{"), "post", route, 400);
+    expectDocumented(
+      await send(JSON.stringify({ title: "a".repeat(200_000) })),
+      "post",
+      route,
+      413,
+    );
+    expectDocumented(
+      await send("{}", "application/json; charset=foo"),
+      "post",
+      route,
+      415,
+    );
+  });
 
   it("describes the list of notes and its errors", async () => {
     // The document says that `in` repeats the parameter for each value.
@@ -202,8 +209,9 @@ describe("OpenAPI document (e2e)", () => {
 
     await http().get(`/v1/notes?${query}`).expect(200);
   });
+  // setup:end
 
-  // REST: the session of the web app.
+  // setup:if web
   it("describes the session and its errors", async () => {
     const provider = await testProvider();
     const post = (endpoint: string) =>
@@ -242,7 +250,9 @@ describe("OpenAPI document (e2e)", () => {
     );
     await post("sign-out").expect(204);
   });
+  // setup:end
 
+  // setup:if notes&rest
   it("describes the errors of who has no token or permission", async () => {
     const anonymous = () => request(app.getHttpServer());
     const reader = await signedIn(app, { scope: "" });
@@ -252,7 +262,7 @@ describe("OpenAPI document (e2e)", () => {
       ["post", "/v1/notes"],
       ["patch", "/v1/notes/{id}"],
       ["delete", "/v1/notes/{id}"],
-      ["post", "/v1/notes/reports"],
+      ["post", "/v1/notes/reports"], // setup:if jobs
     ] as const) {
       expectDocumented(await anonymous()[method](route), method, route, 401);
       expectDocumented(await reader[method](route), method, route, 403);
@@ -261,8 +271,9 @@ describe("OpenAPI document (e2e)", () => {
       ]);
     }
   });
+  // setup:end
 
-  // Jobs
+  // setup:if jobs
   it("describes the request of a report and its errors", async () => {
     const enqueue = vi.spyOn(
       app.get<INoteReportQueuePort>(NOTE_REPORT_QUEUE_PORT_TOKEN, {
@@ -277,11 +288,14 @@ describe("OpenAPI document (e2e)", () => {
     enqueue.mockRejectedValueOnce(new JobNotPublishedException("note-report"));
     expectDocumented(await report(), "post", "/v1/notes/reports", 503);
   });
+  // setup:end
 
+  // setup:if notes&rest
   // Last: the other tests would get 429 too.
   it("describes the answer over the rate limit", async () => {
     for (let sent = 0; sent < LIMIT; sent++) await http().get("/v1/notes");
 
     expectDocumented(await http().get("/v1/notes"), "get", "/v1/notes", 429);
   });
+  // setup:end
 });

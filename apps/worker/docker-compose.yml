@@ -1,5 +1,7 @@
-# Local Redis for development and `test:e2e`. PostgreSQL is the one of the api:
-# apps/api/docker-compose.yml.
+# What the worker needs for development and `test:e2e`.
+# setup:if api
+# PostgreSQL is the one of the api: apps/api/docker-compose.yml.
+# setup:end
 name: scaffold-worker
 services:
   redis:

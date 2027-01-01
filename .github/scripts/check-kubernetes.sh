@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # Checks infra/kubernetes in a kind cluster of its own: deploys the local overlay
 # as the README says, and then fails a migration, updates under load, stops the
-# database and fills a queue. Needs Docker, kind and kubectl.
+# database and, if there are jobs, fills a queue. Needs Docker, kind and kubectl.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 cluster=scaffold-check
+apps=(
+  api # setup:if api
+  worker # setup:if worker
+  web # setup:if web
+)
+first=${apps[0]}
 work=$(mktemp -d)
 # Never the clusters of who runs it.
 export KUBECONFIG=$work/kubeconfig
@@ -19,7 +25,7 @@ finish() {
     echo "FAILED: ${step-start}"
     k get all || true
     k get events --sort-by=.lastTimestamp | tail -n 40 || true
-    for app in api worker web; do
+    for app in "${apps[@]}"; do
       k logs "deployment/$app" --tail 50 || true
     done
   fi
@@ -56,30 +62,32 @@ use_version() {
   sed -i.bak "s/newTag: &version .*/newTag: \&version $1/" "$local/kustomization.yaml"
   grep -q "&version $1\$" "$local/kustomization.yaml"
 }
-running_version() { k get deployment api -o 'jsonpath={.spec.template.spec.containers[?(@.name=="api")].image}'; }
+running_version() { k get deployment "$first" -o "jsonpath={.spec.template.spec.containers[?(@.name==\"$first\")].image}"; }
+# setup:if api
 api_restarts() { k get pods -l app.kubernetes.io/name=api -o 'jsonpath={.items[*].status.containerStatuses[*].restartCount}'; }
 api_addresses() { k get endpointslices -l kubernetes.io/service-name=api -o 'jsonpath={.items[*].endpoints[?(@.conditions.ready==true)].addresses}'; }
 no_api_receives() { [ -z "$(api_addresses)" ]; }
 two_api_pods() { [ "$(k get pods -l app.kubernetes.io/name=api -o name | wc -l | tr -d ' ')" = 2 ]; }
 two_apis_ready() { [ "$(k get deployment api -o 'jsonpath={.status.readyReplicas}')" = 2 ]; }
+# setup:end
 
 check "Build the images"
 images=()
-for app in api worker web; do
+for app in "${apps[@]}"; do
   docker build -f "apps/$app/Dockerfile" -t "scaffold-$app:local" .
   docker tag "scaffold-$app:local" "scaffold-$app:next"
   images+=("scaffold-$app:local" "scaffold-$app:next")
 done
 # A version whose migration fails.
-docker build -t scaffold-api:broken - <<'DOCKERFILE'
-FROM scaffold-api:local
+for app in "${apps[@]}"; do
+  docker build -t "scaffold-$app:broken" - <<DOCKERFILE
+FROM scaffold-$app:local
 USER root
-RUN echo 'throw new Error("the migration is broken")' >dist/migrate.js
-USER node
+RUN mkdir -p dist && echo 'throw new Error("the migration is broken")' >dist/migrate.js
+USER 1000
 DOCKERFILE
-docker tag scaffold-worker:local scaffold-worker:broken
-docker tag scaffold-web:local scaffold-web:broken
-images+=(scaffold-api:broken scaffold-worker:broken scaffold-web:broken)
+  images+=("scaffold-$app:broken")
+done
 
 check "Create the cluster"
 kind create cluster --name "$cluster" --wait 2m
@@ -93,45 +101,55 @@ kubectl apply -k "$deployed/overlays/example" --dry-run=server
 
 check "Nothing starts without its secret"
 fails_with 'secret "scaffold" not found' deploy
-fails_with NotFound k get deployment api
+fails_with NotFound k get deployment "$first"
 # No migration is left to run later, when the secret exists.
 [ -z "$(k get jobs -o name)" ]
 
 check "Deploy"
 password=$(openssl rand -hex 16)
-k create secret generic scaffold \
-  --from-literal=POSTGRES_PASSWORD="$password" \
-  --from-literal=DATABASE_URL="postgres://scaffold:$password@postgres:5432/scaffold" \
-  --from-literal=REDIS_URL=redis://redis:6379 \
-  --from-literal=AUTH_CLIENT_SECRET=any
+secrets=(
+  --from-literal=POSTGRES_PASSWORD="$password"
+  --from-literal=DATABASE_URL="postgres://scaffold:$password@postgres:5432/scaffold"
+  --from-literal=REDIS_URL=redis://redis:6379 # setup:if redis
+  --from-literal=AUTH_CLIENT_SECRET=any # setup:if web
+)
+k create secret generic scaffold "${secrets[@]}"
 kubectl apply -k "$local/services"
 k rollout status statefulset/postgres
-k rollout status deployment/redis
+k rollout status deployment/redis # setup:if redis
 deploy
 
-check "The api is ready, and creates a note through the web app"
+# setup:if api
+check "The api is ready, and takes the tokens of the provider"
 k port-forward deployment/api 3000 8090 >/dev/null &
-k port-forward service/web 8080 >/dev/null &
 eventually curl -fsS http://localhost:3000/health/ready
-eventually curl -fsS http://localhost:8080/api/health/ready
 token=$(curl -fsS http://localhost:8090/default/token -d grant_type=password \
   -d username=me -d password=any -d scope=openid -d client_id=me -d client_secret=any |
   tr -d '\n' | sed -E 's/.*"access_token" *: *"([^"]+)".*/\1/')
+# setup:if web
+k port-forward service/web 8080 >/dev/null &
+eventually curl -fsS http://localhost:8080/api/health/ready
+# setup:end
+# setup:if web&notes&rest
 curl -fsS http://localhost:8080/api/v1/notes -H "authorization: Bearer $token" \
   -H 'content-type: application/json' -d '{"title":"Hello","content":"First note"}'
 echo
+# setup:end
+# setup:end
 
 check "Nothing is reachable from outside the cluster"
 [ "$(k get services -o 'jsonpath={.items[*].spec.type}' | tr ' ' '\n' | sort -u)" = ClusterIP ]
 [ -z "$(k get ingresses -o name)" ]
 
-check "A migration that fails leaves the api as it was"
+check "A migration that fails leaves the apps as they were"
 use_version broken
 fails_with "the migration is broken" deploy
-k logs job/api-migrations 2>&1 | grep "the migration is broken"
-[ "$(running_version)" = scaffold-api:local ]
+k logs "job/$first-migrations" 2>&1 | grep "the migration is broken"
+[ "$(running_version)" = "scaffold-$first:local" ]
+# setup:if api
 curl -fsS http://localhost:3000/health/ready
 echo
+# setup:end
 
 check "Without an answer from the cluster, the apps are not updated"
 mkdir "$work/bin"
@@ -147,9 +165,10 @@ SHIM
 chmod +x "$work/bin/kubectl"
 use_version next
 PATH="$work/bin:$PATH" fails_with "no answer" deploy
-[ "$(running_version)" = scaffold-api:local ]
+[ "$(running_version)" = "scaffold-$first:local" ]
 k wait job --all --for=condition=complete --timeout=2m
 
+# setup:if api
 check "The same version can be deployed again, with two replicas"
 use_version local
 # And without a limit of requests, for the next check.
@@ -186,7 +205,14 @@ spec:
         - -e
         - |
           const http = require("node:http");
-          const urls = ["http://api:3000/v1/notes", "http://web:8080/api/v1/notes"];
+          const gateways = [
+            "http://api:3000",
+            "http://web:8080/api", // setup:if web
+          ];
+          // Reads the database, if an endpoint does.
+          let path = "/health/live";
+          path = "/v1/notes"; // setup:if notes&rest
+          const urls = gateways.map((gateway) => gateway + path);
           let sent = 0, lost = 0, stopping = false;
           process.on("SIGTERM", () => (stopping = true));
           const headers = { authorization: "Bearer THE_TOKEN" };
@@ -236,7 +262,9 @@ no_api_receives
 [ "$(api_restarts)" = "$before" ]
 k scale statefulset/postgres --replicas=1
 eventually two_apis_ready
+# setup:end
 
+# setup:if jobs
 check "The workers follow the jobs that wait"
 cat >>"$local/kustomization.yaml" <<'YAML'
 
@@ -277,11 +305,11 @@ table_is_locked() {
     "SELECT count(*) FROM pg_locks WHERE granted AND mode = 'AccessExclusiveLock' AND relation = 'note_report'::regclass")" = 1 ]
 }
 eventually table_is_locked
-k port-forward service/web 8081:8080 >/dev/null &
-eventually curl -fsS http://localhost:8081/api/health/ready
+k port-forward service/api 3001:3000 >/dev/null &
+eventually curl -fsS http://localhost:3001/health/ready
 # More than 20 wait, with 10 for each worker.
 for _ in $(seq 29); do
-  curl -fsS -X POST http://localhost:8081/api/v1/notes/reports -H "authorization: Bearer $token" >/dev/null
+  curl -fsS -X POST http://localhost:3001/v1/notes/reports -H "authorization: Bearer $token" >/dev/null
 done
 eventually workers_are 3
 # A deployment does not go back to one, not even for a moment.
@@ -300,3 +328,4 @@ sed -i.bak '/^components:/,$d' "$local/kustomization.yaml"
 deploy
 [ -z "$(k get hpa -o name)" ]
 eventually workers_are 1
+# setup:end

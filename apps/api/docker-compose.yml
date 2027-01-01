@@ -1,5 +1,5 @@
-# Local PostgreSQL and OpenID Connect provider for development and the tests in
-# a browser. Throwaway credentials.
+# What the api needs for development and the tests: PostgreSQL and the OpenID
+# Connect provider. Throwaway credentials.
 # The `metrics` profile adds Prometheus, and the `traces` one Jaeger.
 name: scaffold-api
 services:

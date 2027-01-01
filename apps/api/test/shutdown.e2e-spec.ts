@@ -5,7 +5,6 @@ import { type AddressInfo, connect } from "node:net";
 import { Logger } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { accessToken } from "./fake-provider";
 import { startApp } from "./start-app";
 
 describe("Shutdown (e2e)", () => {
@@ -40,16 +39,15 @@ describe("Shutdown (e2e)", () => {
   };
 
   it.each([
-    ["/v1/notes", 200],
+    ["/health/live", 200],
     // So that no new request comes to it.
     ["/health/ready", 503],
   ])(
     "answers %s with %i on a kept connection, and closes it",
     async (path, status) => {
       const agent = new Agent({ keepAlive: true, maxSockets: 1 });
-      const headers = { authorization: `Bearer ${await accessToken()}` };
       const send = async () => {
-        const request = get({ port, path, agent, headers });
+        const request = get({ port, path, agent });
         const [response] = (await once(request, "response")) as [
           IncomingMessage,
         ];

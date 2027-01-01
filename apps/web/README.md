@@ -34,9 +34,13 @@ pnpm --filter @repo/web test         # unit tests, no API
 
 The tests with the real API, in a browser, are in [`apps/e2e`](../e2e/README.md).
 
+<!-- setup:if web-trpc -->
+
 `check-types` and `lint` read the compiled types of the API. From the root,
 `pnpm run check` builds them first. To run one of these two alone, build the API
 before: `pnpm --filter "@repo/api..." build`.
+
+<!-- setup:end -->
 
 ## The `/api` proxy
 
@@ -56,8 +60,8 @@ no setting of the provider: the API has them all.
   JavaScript cannot read.
 - "Sign in" sends the user to the provider, which sends them back to
   `/auth/callback`. They then return to the page where they were.
-- A reload restores the session. After a 401, the clients get a new access token
-  and repeat the call. If the API cannot give one, the app asks to sign in again.
+- A reload restores the session. After a 401, the app gets a new access token and
+  repeats the call. If the API cannot give one, the app asks to sign in again.
 - A 403 does not sign out: the screen says that the user has no permission.
 
 `src/core/session/` has the session, which is in `useDependencies`. The specs
@@ -65,8 +69,9 @@ and the stories use `core/testing/fake-session.ts`. `SessionGate`, in the root
 layout, shows the pages only to a user who signed in. It is not what protects the
 data: the API is.
 
-To call the API, use `httpClient`, `trpcClient` or `graphqlClient`: they send the token. A client
-of your own needs `authorizationHeaders` and `session.refresh`, as they do.
+To [call the API](#call-the-api), use what `src/core/dependencies/` gives: it sends
+the token. A client of your own needs `authorizationHeaders` and `session.refresh`
+to do the same.
 
 ## Container image
 
@@ -82,7 +87,7 @@ To deploy it with the API, see [`infra/`](../../infra/README.md).
 
 - `/api` goes to `api:3000` without the prefix, with the address of the client in
   `X-Forwarded-For`. The one that the client writes is discarded.
-- A path of the app, such as `/notes`, answers `index.html`. A path under
+- A path of the app<!-- setup:if notes -->, such as `/notes`,<!-- setup:end --> answers `index.html`. A path under
   `/assets/`, or with a dot in its last part, is a file: if it does not exist, the
   answer is 404. **So the last part of a route cannot have a dot.**
 - The files of `/assets/` have a hash in their name and are cached for a year. The
@@ -94,7 +99,7 @@ To deploy it with the API, see [`infra/`](../../infra/README.md).
   `Connection: close`: the client opens the next connection to another replica.
   Without it, a request sent on a connection that is being closed is lost. Then it
   gives the requests in progress 10 seconds to finish. It is more than the 10 seconds
-  that Docker gives by default, so both [deployments](../../infra/README.md) give it 30.
+  that Docker gives by default, so the [deployments](../../infra/README.md) give it 30.
 
 There is no `Strict-Transport-Security`: whatever serves HTTPS has to add it.
 
@@ -127,17 +132,28 @@ browser with the image too.
 A static host or a CDN also works. It has to do what the list above says, and
 set the headers of `Caddyfile`.
 
+<!-- setup:if template -->
+
+A new project runs `pnpm run setup` ([README](../../packages/setup/README.md)) for this.
+The steps below are for a project that is already running.
+
 ### Remove it
 
 Delete `Dockerfile`, `Dockerfile.dockerignore` and `Caddyfile`, and
 take the web app out of [Compose](../../infra/compose/README.md#the-web-app) and of
 [Kubernetes](../../infra/kubernetes/README.md#deploy-without-one-of-the-apps).
 
-## REST, tRPC or GraphQL
+<!-- setup:end -->
 
-The app can call the API in three ways. All have the same functions, types of the
-same shape and errors (`ProblemDetailsError`), so the screens do not know which
-one is in use:
+## Call the API
+
+The screens only see functions, types and errors (`ProblemDetailsError`), so they
+do not know how the API is called.
+
+<!-- setup:if template -->
+
+The app can call the API in three ways. All have the same functions and types of the
+same shape:
 
 |                    | Functions                          | Client                                |
 | ------------------ | ---------------------------------- | ------------------------------------- |
@@ -156,27 +172,47 @@ else:
 The build only has the client that the hooks import.
 
 - **REST** is better when others call the API too, or when the web app must not
-  depend on the code of the API: another repository or another language. Its
-  types are in `core/api/api.types.ts`, which is generated from the
-  [OpenAPI document](../api/README.md#openapi-document) of the API. After a
-  change there, run `pnpm run openapi` from the root: a field that is different
-  then fails `check-types` here. Do not edit that file.
+  depend on the code of the API: another repository or another language.
 - **tRPC** is better when the web app and the API live in this repository and
-  change together. The types come from the router of the API (`AppRouter`), so a
-  field that changes there fails `check-types` here. It also sends several calls
-  in one request.
+  change together. It also sends several calls in one request.
 - **GraphQL** is better when each screen needs different fields, or data of
   several contexts in one request: the screen asks for the ones that it uses. Like
   REST, it does not depend on the code of the API.
 
-The specs and the stories of `notes` fake the three clients with
-`core/testing/fake-note-clients.ts`, so they pass with any of them.
+<!-- setup:end -->
+
+<!-- setup:if web-rest -->
+
+With REST, the client is `core/dependencies/http-client.ts`. The types are in
+`core/api/api.types.ts`, which is generated from the
+[OpenAPI document](../api/README.md#openapi-document) of the API. After a change
+there, run `pnpm run openapi` from the root: a field that is different then fails
+`check-types` here. Do not edit that file.
+
+<!-- setup:end -->
+
+<!-- setup:if web-trpc -->
+
+With tRPC, the client is `core/dependencies/trpc-client.ts`. The types come from the
+router of the API (`AppRouter`), so a field that changes there fails `check-types`
+here.
+
+<!-- setup:end -->
+
+<!-- setup:if notes -->
+
+The specs and the stories of `notes` fake the API with
+`core/testing/fake-note-clients.ts`<!-- setup:if template -->, which fakes the three clients, so they pass with any of them<!-- setup:end -->.
+
+<!-- setup:end -->
+
+<!-- setup:if web-graphql -->
 
 ### GraphQL documents
 
 Each query, mutation and fragment is in a file of its own, in
 `api/graphql/queries/`, `mutations/` and `fragments/`. Write it as
-``String(/* GraphQL */ `...`)``, as the ones of the notes: the comment is how the
+``String(/* GraphQL */ `...`)``<!-- setup:if notes -->, as the ones of the notes<!-- setup:end -->: the comment is how the
 generator finds it, and the lint does not accept the text alone.
 
 The types are in `core/api/graphql.types.ts`, which is generated from the
@@ -191,7 +227,11 @@ It fails if a document asks for something that the schema does not have. Do not
 edit the generated file.
 
 The client is the `graphql` method of `createHttpClient`, with no cache of its own:
-TanStack Query is the cache, as with the others.
+TanStack Query is the cache<!-- setup:if template -->, as with the others<!-- setup:end -->.
+
+<!-- setup:end -->
+
+<!-- setup:if template -->
 
 After you remove one, take the context that uses it out of the `generator` job of
 `.github/workflows/ci.yml`. The
@@ -202,9 +242,10 @@ After you remove one, take the context that uses it out of the `generator` job o
 1. If the hooks import `note.trpc`, change them to one that stays.
 2. Delete `src/contexts/notes/api/trpc/` and
    `src/core/dependencies/trpc-client*.ts`.
-3. Remove `trpc` and its import from `src/core/dependencies/dependencies.ts`.
-4. In `src/core/testing/fake-note-clients.ts`, remove the `// tRPC` lines,
-   `ITrpcClient` and what only they use.
+3. In `src/core/dependencies/dependencies.ts`, remove the lines marked
+   `setup:if web-trpc`, and the import that only they use.
+4. In `src/core/testing/fake-note-clients.ts`, remove the lines marked
+   `setup:if web-trpc` and what only they use.
 5. Remove `@repo/api`, `@trpc/client` and `@trpc/server` from `package.json`,
    and run `pnpm install`.
 
@@ -214,12 +255,12 @@ After you remove one, take the context that uses it out of the `generator` job o
 2. Delete `src/contexts/notes/api/graphql/`,
    `src/core/dependencies/graphql-client*.ts`, `src/core/api/graphql.types.ts` and
    `codegen.yml`.
-3. Remove `graphql` from `src/core/dependencies/dependencies.ts`, and the import
-   of `IHttpClient` if REST is gone too.
-4. In `src/core/testing/fake-note-clients.ts`, remove the `// GraphQL` lines and
-   what only they use.
+3. In `src/core/dependencies/dependencies.ts`, remove the lines marked
+   `setup:if web-graphql`, and the import of `IHttpClient` if REST is gone too.
+4. In `src/core/testing/fake-note-clients.ts`, remove the lines marked
+   `setup:if web-graphql` and what only they use.
 5. Remove the `graphql` script, `graphql` and the `@graphql-codegen/*` packages
-   from `package.json` and the `GraphQL` task from `turbo.json`, and run
+   from `package.json` and the `graphql` task from `turbo.json`, and run
    `pnpm install`.
 6. Remove the path of the types from `.prettierignore` and from the step of
    `.github/workflows/ci.yml` that checks the schema.
@@ -232,13 +273,15 @@ the `openapi` script stay.
 1. If the hooks import `note.rest`, change them to one that stays.
 2. Delete `src/contexts/notes/api/rest/` and
    `src/core/dependencies/http-client*.ts`.
-3. Remove `http` from `src/core/dependencies/dependencies.ts`, and the import of
-   `IHttpClient` if GraphQL is gone too.
-4. In `src/core/testing/fake-note-clients.ts`, remove the `// REST` lines and
-   what only they use.
+3. In `src/core/dependencies/dependencies.ts`, remove the lines marked
+   `setup:if web-rest`, and the import of `IHttpClient` if GraphQL is gone too.
+4. In `src/core/testing/fake-note-clients.ts`, remove the lines marked
+   `setup:if web-rest` and what only they use.
 5. In `apps/e2e/tests/notes.spec.ts`, change the path that the test of the renewal
    intercepts: `**/api/trpc/notes.findByCriteria*` for tRPC, or `**/api/graphql`
    for GraphQL.
+
+<!-- setup:end -->
 
 ## Theme
 
@@ -267,7 +310,7 @@ other tabs.
 
 The shared texts are in `src/shared/i18n/en.json` and `es.json`, and each
 context has its own in `src/contexts/<name>/i18n/`. `src/i18n.ts` joins them,
-with the ones of a context under its name (`notes.noteList.title`). Both
+with the ones of a context under its name<!-- setup:if notes --> (`notes.noteList.title`)<!-- setup:end -->. Both
 languages need the same keys (a test checks it). The errors of the API are
 translated by their `code`, with the texts of react-kit. The language is the
 saved choice, then the one of the browser, and English when there is no text for
@@ -286,13 +329,15 @@ src/
   i18n.ts       starts the languages and joins the texts
   core/         dependencies, the session, logger, the theme and test providers
   shared/       components, hooks, the root layout and texts
-  contexts/
+  contexts/     one folder for each bounded context
+    # setup:if notes
     notes/      the example bounded context
-      api/             calls to the API (REST, tRPC and GraphQL) and their types
+      api/             calls to the API and their types
       components/      note table, its form and the create, edit and delete dialogs
       hooks/           the list, the creation, the update and the delete
       screens/         note list
       i18n/            its texts
+    # setup:end
 ```
 
 The folders and file names are enforced by lint: see the
@@ -305,24 +350,26 @@ client of its module, unless a spec or a story gives another one.
 
 ## Add a context
 
-`pnpm gen:context`, from the root, creates it in the API and here, with the client
-that you choose: see
+`pnpm gen:context`, from the root, creates it in the API and, with `--web`, here:
+see
 [how to add a context to the API](../api/README.md#add-a-context). It writes the
 list with its dialogs, adds the route and joins the texts in both languages.
 
 By hand, or for another screen:
 
-1. Create `src/contexts/<name>/` with the folders that it needs, following
-   `notes`.
+1. Create `src/contexts/<name>/` with the folders that it needs<!-- setup:if notes -->, following `notes`<!-- setup:end -->.
 2. Add the route of its screen in `app.tsx`.
 3. Add its texts in its `i18n/` folder, and join them in `src/i18n.ts`.
+
+<!-- setup:if template -->
 
 ## Remove the example
 
 1. Delete `src/contexts/notes/`, `src/app.spec.tsx` and
    `src/core/testing/fake-note-clients.ts`.
-2. Remove the route of `app.tsx` and the `notes` texts of `src/i18n.ts`, with
-   their imports. In `src/i18n.spec.ts`, remove the line that expects a text of
+2. In `app.tsx`, change `<NoteListScreen />` to `null`: without a route for `/`
+   the layout does not show. Remove the `notes` texts of `src/i18n.ts`, with their
+   imports. In `src/i18n.spec.ts`, remove the line that expects a text of
    `notes`. Remove `errors.NOTE_NOT_FOUND` from `src/shared/i18n/`.
 3. Delete `apps/e2e/tests/notes.spec.ts`.
 4. Run `pnpm run graphql` from the root, to write the
@@ -342,3 +389,5 @@ server, so they keep passing.
 5. In the `generator` job of `.github/workflows/ci.yml`, delete `--web` and the
    step of the browser.
 6. Run `pnpm install`.
+
+<!-- setup:end -->

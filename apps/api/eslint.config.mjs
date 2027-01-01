@@ -26,15 +26,18 @@ export default [
             "TRUST_PROXY",
             // Authentication
             "AUTH_AUDIENCE",
+            // setup:if web
             "AUTH_CLIENT_ID",
             "AUTH_CLIENT_SECRET",
+            // setup:end
             "AUTH_ISSUER",
             "AUTH_PERMISSIONS_CLAIM",
+            // setup:if web
             "AUTH_REDIRECT_URI",
             "AUTH_SCOPE",
+            // setup:end
             "AUTH_TENANT_CLAIM",
-            // Jobs and messaging
-            "REDIS_URL",
+            "REDIS_URL", // setup:if jobs|events
           ],
         },
       ],

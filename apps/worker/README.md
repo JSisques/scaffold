@@ -1,8 +1,7 @@
 # @repo/worker
 
 A [NestJS](https://nestjs.com/) app that runs tasks outside a request: on a
-schedule, or when something puts a job in its queues. It has the DDD/CQRS base
-of [`@repo/api`](../api/README.md), with PostgreSQL for the data and the
+schedule, or when something puts a job in its queues. It has a DDD/CQRS base<!-- setup:if api -->, the one of [`@repo/api`](../api/README.md)<!-- setup:end -->, with PostgreSQL for the data and the
 [jobs module of nestjs-kit](https://github.com/JSisques/nestjs-kit#jobs), over
 [BullMQ](https://docs.bullmq.io/) on Redis, for the queues. The app only
 configures the module, in `src/core/core.module.ts`.
@@ -11,8 +10,14 @@ configures the module, in `src/core/core.module.ts`.
 Schedule -> BullMQ queue -> job -> command -> PostgreSQL
 ```
 
-It has two examples: `heartbeat` stores one row every minute, and `note-reports`
-stores a report that [the api asks for](../api/README.md#jobs).
+<!-- setup:if heartbeat|jobs -->
+
+Its examples:
+
+- `heartbeat` stores one row every minute. <!-- setup:if heartbeat -->
+- `note-reports` stores a report that [the api asks for](../api/README.md#jobs). <!-- setup:if jobs -->
+
+<!-- setup:end -->
 
 ## Quick start
 
@@ -20,15 +25,15 @@ From the repository root:
 
 ```sh
 pnpm install
-docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL
-docker compose -f apps/worker/docker-compose.yml up -d --wait  # Redis
+docker compose -f apps/api/docker-compose.yml up -d --wait     # PostgreSQL # setup:if api
+docker compose -f apps/worker/docker-compose.yml up -d --wait  # the services of the worker
 cp apps/worker/.env.example apps/worker/.env
-pnpm --filter @repo/contracts build  # Turborepo does it; `pnpm --filter` does not
+pnpm --filter @repo/contracts build  # Turborepo does it; `pnpm --filter` does not # setup:if jobs
 pnpm --filter @repo/worker db:migrate
 pnpm --filter @repo/worker start
 ```
 
-`pnpm dev` starts it in watch mode together with the other apps.
+`pnpm dev` starts it in watch mode<!-- setup:if api -->, together with the other apps<!-- setup:end -->.
 
 ## Environment variables
 
@@ -46,7 +51,11 @@ URL.
 variable that is already in the environment wins. Git ignores that file, and the
 image does not have it.
 
+<!-- setup:if api -->
+
 It does not read `PORT`, because with `pnpm dev` the api would get the same one.
+
+<!-- setup:end -->
 
 Redis must have `maxmemory-policy noeviction`, as in the compose files: with
 another policy it deletes jobs when it has no memory left.
@@ -63,8 +72,12 @@ pnpm --filter @repo/worker test         # unit tests, no services
 pnpm --filter @repo/worker test:e2e     # the real app against PostgreSQL and Redis
 ```
 
+<!-- setup:if jobs -->
+
 `db:*`, `test:e2e` and the other commands with `pnpm --filter` need
 `pnpm --filter @repo/contracts build` first.
+
+<!-- setup:end -->
 
 `test:e2e` needs the migrations applied. Without variables it uses the compose
 services. It always uses the Redis database 15, so that it does not take the jobs of
@@ -80,18 +93,17 @@ services. It always uses the Redis database 15, so that it does not take the job
 - **A job may run more than once:** when it fails, or when its replica stops in
   the middle. Every run gets the same `id`, a UUID, so use it as the id of the row
   you write. An assert service of the command rejects an id that exists, and the job
-  takes that exception as done, as `heartbeat` does.
+  takes that exception as done<!-- setup:if heartbeat -->, as `heartbeat` does<!-- setup:end -->.
 - **The ids of the scheduled runs changed** with the move to the jobs module of
   nestjs-kit. A scheduled run that was stored before the update and is delivered
   again after it gets another `id`, so it writes a second row. A job whose own id
-  is a UUID, as the ones of `note-reports`, keeps the same `id`.
+  is a UUID<!-- setup:if jobs -->, as the ones of `note-reports`,<!-- setup:end --> keeps the same `id`.
 - **A job that fails is retried** up to 3 times in total, waiting 1 second and
   then 2. After that it stays in the failed jobs of its queue. Redis keeps the last
   100 finished jobs and 1000 failed ones of each queue.
 - **On SIGTERM** the app takes no more jobs and waits for the running ones.
   The deployments give it one minute; if your jobs are longer, raise
-  `stop_grace_period` in `infra/compose` or `terminationGracePeriodSeconds` in
-  `infra/kubernetes`. A job that is cut runs again in another replica, and the
+  `stop_grace_period` in `infra/compose`<!-- setup:if kubernetes --> or `terminationGracePeriodSeconds` in `infra/kubernetes`<!-- setup:end -->. A job that is cut runs again in another replica, and the
   log has "Job stalled". If it is cut a second time, it goes to the failed jobs.
 
 A task that keeps the CPU busy for more than 30 seconds without an `await` does not
@@ -112,30 +124,41 @@ the `stack`. A connection that fails logs `Redis error`, once for each outage.
 - `schedules`: a schedule with `maxSilenceMs` has not finished well for longer
   than that, or Redis does not answer.
 
-`maxSilenceMs` is an option of the `schedule` of `@QueueJob`. `heartbeat` has 5
-minutes, so the worker is not ready when its row stops being stored:
+`maxSilenceMs` is an option of the `schedule` of `@QueueJob`:
 
 ```ts
 @QueueJob({
-  queue: "heartbeat-record",
+  queue: "report-build",
   schedule: { pattern: "* * * * *", maxSilenceMs: 5 * 60 * 1_000 },
 })
 ```
 
+<!-- setup:if heartbeat -->
+
+`heartbeat` has 5 minutes, so the worker is not ready when its row stops being
+stored.
+
+<!-- setup:end -->
+
 Make it longer than the interval plus what a run takes. The date of the last good
 run is in Redis, so a restart does not lose it: after a stop longer than
-`maxSilenceMs`, the worker is not ready until the next run, up to a minute for
-`heartbeat`. `infra/compose` waits for it. A task that fails then takes the
-instance out of service and can stop a deployment: leave the option out of a
-schedule for which that is worse than the silence.
+`maxSilenceMs`, the worker is not ready until the next run.
+For `heartbeat` that is up to a minute, and `infra/compose` waits for it. <!-- setup:if heartbeat -->
+
+A task that fails then takes the instance out of service and can stop a
+deployment: leave the option out of a schedule for which that is worse than the
+silence.
 
 ## Traces
 
-They work like [the ones of the api](../api/README.md#traces): off without
-`OTEL_EXPORTER_OTLP_ENDPOINT`, with the same variables, and with no data of the
-jobs or values of the queries. Each run of a job has a span with the name of its
-queue. The run continues the trace of the request that enqueued it, also when it is
-retried, and a scheduled one starts its own:
+They are off without `OTEL_EXPORTER_OTLP_ENDPOINT`<!-- setup:if api -->, and work like [the ones of the api](../api/README.md#traces), with the same variables<!-- setup:end -->. They have no data
+of the jobs or values of the queries. Each run of a job has a span with the name of
+its queue. The run continues the trace of the request that enqueued it, also when it
+is retried, and a scheduled one starts its own.
+
+<!-- setup:if jobs -->
+
+For example, for a report:
 
 ```text
 POST                              api
@@ -145,14 +168,21 @@ POST                              api
         pg.query:INSERT           worker
 ```
 
-The api sends that trace in the `telemetry.metadata` option of the job, which is
-where BullMQ keeps it: an object with `traceparent`, as JSON. Anyone else who
-enqueues a job can do the same.
+<!-- setup:end -->
 
-[Jaeger](../api/README.md#see-them-in-local) shows them in local, in the service
-`worker`. The health checks and the requests that a job makes over HTTP are not
-traced: for the second ones, add their instrumentation in
-`src/core/tracing/start-tracing.ts`.
+Whatever enqueues a job sends its trace in the `telemetry.metadata` option of the
+job, which is where BullMQ keeps it: an object with `traceparent`, as JSON.<!-- setup:if jobs --> The api does.<!-- setup:end -->
+
+[Jaeger](../api/README.md#see-them-in-local) shows them in local, in the service `worker`. <!-- setup:if api -->
+
+The health checks and the requests that a job makes over HTTP are not traced: for
+the second ones, add their instrumentation in `src/core/tracing/start-tracing.ts`.
+
+The variable is the base URL of any destination that takes OTLP over HTTP, and the
+app adds `/v1/traces`. If it needs a credential, set `OTEL_EXPORTER_OTLP_HEADERS`.
+To see the traces in local, run [Jaeger](https://www.jaegertracing.io) and set the
+variable to its port 4318: they are in the service `worker`. On SIGTERM the app
+sends the last ones before it exits.
 
 ## Add a context or a worker
 
@@ -165,34 +195,31 @@ worker for a task that:
 - must not affect the others when it fails.
 
 ```sh
-pnpm gen:worker                             # asks for the name and the example
-pnpm gen:worker --name example --heartbeat  # apps/example-worker, without questions
+pnpm gen:worker                             # asks for what it needs
+pnpm gen:worker --name example              # apps/example-worker, without questions
 ```
 
-It copies the base of this app, without its contexts. `--heartbeat` adds the example
-of a scheduled task, if this app still has it. The new worker uses the same
-PostgreSQL and Redis, and has its own:
+It copies the base of this app, without its contexts.<!-- setup:if heartbeat --> `--heartbeat` adds the example of a scheduled task.<!-- setup:end -->
+The new worker uses the same PostgreSQL and Redis, and has its own:
 
 - name, `example-worker`: the prefix of its queues, the service of its traces, the
   table of its migrations and its snapshot
 - port of the health checks, the next one that is free, and its variable,
   `EXAMPLE_WORKER_PORT`
-- table for the example, `example_worker_heartbeat`
+- table for the example, `example_worker_heartbeat` <!-- setup:if heartbeat -->
 - services in `infra/compose`, and image in each release
 
 CI runs its checks and its tests with no change, because its steps select every
-package that ends in `worker`. What a new worker does not have is
-[Kubernetes](../../infra/kubernetes/README.md#add-another-worker).
+package that ends in `worker`.
+What a new worker does not have is [Kubernetes](../../infra/kubernetes/README.md#add-another-worker). <!-- setup:if kubernetes -->
 
 A change in the base of this app does not reach the workers that exist: make it in
 each one.
 
 ## Add a scheduled task
 
-1. Write the command in `src/contexts/<name>/`, as in the api: see
-   [Add a context](../api/README.md#add-a-context).
-2. Write `transport/cron/jobs/<task>/<task>.job.ts`, following
-   `heartbeat-record.job.ts`:
+1. Write the command in `src/contexts/<name>/`, in its [layers](#structure)<!-- setup:if api -->, as in the api: see [Add a context](../api/README.md#add-a-context)<!-- setup:end -->.
+2. Write `transport/cron/jobs/<task>/<task>.job.ts`<!-- setup:if heartbeat -->, following `heartbeat-record.job.ts`<!-- setup:end -->:
 
    ```ts
    @QueueJob({ queue: "report-build", schedule: { pattern: "0 * * * *" } })
@@ -231,21 +258,21 @@ change the limits in `src/core/database/database.module.ts`.
 ## Add a job that something else enqueues
 
 It is the same class, without `schedule`, in
-`transport/bullmq/consumers/<task>/<task>.consumer.ts`. The example is
-`note-report.consumer.ts`, whose job [the api asks for](../api/README.md#jobs).
+`transport/bullmq/consumers/<task>/<task>.consumer.ts`.
+The example is `note-report.consumer.ts`, whose job [the api asks for](../api/README.md#jobs). <!-- setup:if jobs -->
 
 1. Declare the prefix, the queue, the name and the schema of the data, in `data`,
-   in [`@repo/contracts`](../../packages/contracts/), as `note-report.contract.ts`
-   does, with its line in the `exports` of the package. The prefix is the name of
-   the worker.
+   where whoever enqueues it can import them. The prefix is the name of the worker.
+   They go in [`@repo/contracts`](../../packages/contracts/), as in `note-report.contract.ts`, with their line in the `exports` of the package. <!-- setup:if jobs -->
 2. The data comes from outside the app: give the schema to `@QueueJob`, as
    `schema`, and `run` gets its output. Data that does not match fails the job
    without retries, and the failed job names the fields.
 
-Whoever enqueues it publishes the contract with `JOB_PUBLISHER`, as
-[the api does](../api/README.md#jobs), or uses a BullMQ `Queue` with that name and
+Whoever enqueues it publishes the contract with `JOB_PUBLISHER`<!-- setup:if jobs -->, as [the api does](../api/README.md#jobs)<!-- setup:end -->, or uses a BullMQ `Queue` with that name and
 prefix, and chooses `attempts` and `backoff` there. If the id of the job is a
 UUID, the run gets that same `id`.
+
+<!-- setup:if api -->
 
 ## Read data of the api
 
@@ -255,9 +282,9 @@ writes the ones of the api. To read one, declare a virtual entity in the
 a read repository of your own:
 
 ```ts
-export const NoteEntity = defineEntity({
-  name: "NoteEntity",
-  expression: "select id, title from note",
+export const InvoiceEntity = defineEntity({
+  name: "InvoiceEntity",
+  expression: "select id, title from invoice",
   properties: { id: p.uuid(), title: p.string() },
 });
 ```
@@ -266,16 +293,28 @@ It has no table for MikroORM: it cannot be written, and it stays out of the
 migrations. Register it with `MikroOrmModule.forFeature`, like any other. If the api
 changes one of those columns, change it here too.
 
+<!-- setup:if jobs -->
+
 `note-reports` counts the notes this way. Its command cannot import a `-read`
 repository port of `domain/`, a rule of lint, so the port is in
 `application/ports/`.
 
+<!-- setup:end -->
+
+<!-- setup:end -->
+
 ## Migrations
 
-The commands are the ones of the api, `db:migrate`, `db:migration:create` and
-`db:migration:check`, and so are [its rules](../api/README.md#migrations). The
-applied ones are in the table `worker_migrations`, so the migrations of both apps
-can run in any order.
+The commands are `db:migrate`, `db:migration:create` and `db:migration:check`<!-- setup:if api -->, as in the api, and so are [its rules](../api/README.md#migrations)<!-- setup:end -->. The applied ones are
+in the table `worker_migrations`<!-- setup:if api -->, so the migrations of both apps can run in any order<!-- setup:end -->.
+
+- `db:migrate` applies the pending migrations: the app never changes the schema at
+  startup. `db:migration:create` writes one with the changes of the entities, and
+  `db:migration:check` fails if a change has none.
+- Commit the migrations and their snapshot, in `src/core/database/migrations/`.
+  Keep the generated file name, and never edit one that was already applied.
+- The build does not clean `dist/`: delete it after removing or renaming a
+  migration or an entity.
 
 ## Structure
 
@@ -286,29 +325,41 @@ src/
     core.module.ts      the technical setup of the app
   contexts/
     contexts.module.ts  the list of the contexts
+    # setup:if heartbeat
     heartbeat/  the example of a scheduled task
       domain/          aggregate and its builder, value object, repository port
       application/     heartbeat-record command, assert service
       infrastructure/  MikroORM entity, mapper and write repository
       transport/       cron: the scheduled job
+    # setup:end
+    # setup:if jobs
     note-reports/  the example of a job of the api
       application/     note-report-create command, assert service, port that counts the notes
       transport/       bullmq: the consumer
+    # setup:end
 test/           end-to-end specs
 ```
 
-The rules of the layers, and of the constants of each module, are the ones of
-[the api](../api/README.md#structure).
+The layers and file names are enforced by lint: `domain` depends on nothing,
+`application` on `domain`, and `infrastructure` and `transport` on both, never on
+each other. Transports only use the bus ports. Inside `src/`, only `./` is relative:
+other folders are imported with `@/`. Every module declares its groups as constants,
+and `@Module` only spreads them.
 
 ## Container image
 
-`Dockerfile` builds one image, which also applies the migrations, like
-[the one of the api](../api/README.md#container-image). The build context is the
-repository root:
+`Dockerfile` builds one image, which also applies the migrations, with the command
+`node dist/migrate.js`<!-- setup:if api -->, like [the one of the api](../api/README.md#container-image)<!-- setup:end -->.
+The build context is the repository root:
 
 ```sh
 docker build -f apps/worker/Dockerfile -t scaffold-worker .
 ```
+
+<!-- setup:if template -->
+
+A new project runs `pnpm run setup` ([README](../../packages/setup/README.md)) for this.
+The steps below are for a project that is already running.
 
 ## Remove the example
 
@@ -347,3 +398,5 @@ one of them and keep Redis everywhere. `pnpm gen:worker` needs this app.
 3. Delete its lines, and the ones of Redis, from `.github/workflows/ci.yml` and the
    READMEs of the root, `infra/` and `infra/compose/`, and from `AGENTS.md`.
 4. Run `pnpm install`, and drop its tables if you applied its migrations.
+
+<!-- setup:end -->

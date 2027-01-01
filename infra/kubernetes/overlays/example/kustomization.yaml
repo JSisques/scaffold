@@ -4,31 +4,45 @@ namespace: scaffold
 resources:
   - ../../base
 
+# setup:if jobs
 # To add workers when jobs pile up. The cluster needs KEDA.
 # components:
 #   - ../../components/worker-autoscaling
+# setup:end
 
 # The version of everything is the first `newTag`.
 images:
+  # setup:if api
   - name: scaffold-api
     newName: ghcr.io/owner/repository-api
     newTag: &version "1.2.0"
+  # setup:end
+  # setup:if worker
   - name: scaffold-worker
     newName: ghcr.io/owner/repository-worker
     newTag: *version
+  # setup:end
+  # setup:if web
   - name: scaffold-web
     newName: ghcr.io/owner/repository-web
     newTag: *version
+  # setup:end
 
+# setup:if api
 replicas:
   - name: api
     count: 3
+# setup:end
 
 # The passwords are not here: they come from the secret `scaffold`.
+# setup:if api
 configMapGenerator:
   - name: api
     literals:
       - AUTH_ISSUER=https://your-provider.example
       - AUTH_AUDIENCE=scaffold-api
+      # setup:if web
       - AUTH_CLIENT_ID=your-client
       - AUTH_REDIRECT_URI=https://app.example/auth/callback
+      # setup:end
+# setup:end

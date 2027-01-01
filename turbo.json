@@ -14,15 +14,21 @@
       "dependsOn": ["^check-types"]
     },
     "test": {},
+    // setup:if versioned
     "openapi": {
       "cache": false
     },
+    // setup:end
+    // setup:if graphql
     "graphql": {
       "cache": false
     },
+    // setup:end
+    // setup:if grpc
     "proto": {
       "cache": false
     },
+    // setup:end
     "dev": {
       "cache": false,
       "persistent": true

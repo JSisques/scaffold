@@ -2,7 +2,6 @@
 // the rest of the app, which only happens in the real process.
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-// gRPC
 import { notesClient, unary } from "./grpc-app";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { accessToken } from "./fake-provider";
@@ -19,6 +18,7 @@ const title = `traces-${Date.now()}`;
 const content = `content-of-${title}`;
 let token: string;
 
+// setup:if rest
 describe("Traces of the notes (e2e)", () => {
   let paths: string[];
   let bodies: string[];
@@ -132,8 +132,9 @@ describe("Traces of the notes (e2e)", () => {
     expect(app.output()).not.toContain("trace_id");
   }, 30_000);
 });
+// setup:end
 
-// gRPC
+// setup:if grpc
 describe("Traces of the notes over gRPC (e2e)", () => {
   let collector: Server;
   let bodies: string[];
@@ -195,3 +196,4 @@ describe("Traces of the notes over gRPC (e2e)", () => {
     }
   });
 });
+// setup:end

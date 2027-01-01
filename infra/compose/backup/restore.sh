@@ -68,8 +68,8 @@ trap failed EXIT
 createdb -T template0 "$restored"
 pg_restore --exit-on-error -d "$restored"
 # In one transaction: there is always a complete database with the name.
-sql postgres "ALTER DATABASE $PGDATABASE RENAME TO $replaced;
-  ALTER DATABASE $restored RENAME TO $PGDATABASE"
+sql postgres "ALTER DATABASE \"$PGDATABASE\" RENAME TO \"$replaced\";
+  ALTER DATABASE \"$restored\" RENAME TO \"$PGDATABASE\""
 trap - EXIT
 
 dropdb "$replaced"

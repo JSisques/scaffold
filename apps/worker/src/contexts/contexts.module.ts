@@ -1,12 +1,13 @@
-import { Module } from "@nestjs/common";
+import { Module, type Type } from "@nestjs/common";
 import { HeartbeatModule } from "./heartbeat/heartbeat.module";
 import { NoteReportsModule } from "./note-reports/note-reports.module";
 
-const CONTEXT_MODULES = [
+const CONTEXT_MODULES: Type[] = [
+  // setup:if heartbeat
   // Example context
   HeartbeatModule,
-  // Jobs of the api
-  NoteReportsModule,
+  // setup:end
+  NoteReportsModule, // setup:if jobs
 ];
 
 @Module({

@@ -15,10 +15,11 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.use(helmet());
 
-  // REST
+  // setup:if versioned
   app.enableVersioning(REST_VERSIONING);
+  // setup:end
 
-  // GraphQL
+  // setup:if graphql
   // GraphiQL, which is only served outside production, has an inline script and
   // loads the others from unpkg.
   if (process.env["NODE_ENV"] !== "production") {
@@ -33,4 +34,5 @@ export function configureApp(app: NestExpressApplication): void {
       }),
     );
   }
+  // setup:end
 }

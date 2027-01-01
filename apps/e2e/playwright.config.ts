@@ -19,8 +19,10 @@ export default defineConfig({
       url: `${API_URL}/health/live`,
       env: {
         DATABASE_URL: "postgres://scaffold:scaffold@localhost:5432/scaffold",
+        // setup:if jobs|events
         // The api needs the variable, but these tests do not need Redis.
         REDIS_URL: "redis://localhost:6379",
+        // setup:end
         // All the tests are the same client.
         RATE_LIMIT: "10000",
         // The provider of the compose file, which accepts any secret.
