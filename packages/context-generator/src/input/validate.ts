@@ -96,7 +96,7 @@ const WEB_ENTITIES = new Set(["data", "dependencies", "http-client"]);
 /** Contexts whose imports in `i18n.ts` are already there. */
 const IMPORTED_TEXTS = ["shared", "kit"];
 
-const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$/;
+export const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$/;
 const CAMEL_CASE = /^[a-z][a-zA-Z0-9]*$/;
 /** The limits of `integer` and of `varchar` in PostgreSQL. */
 export const INT32_MIN = -2_147_483_648;

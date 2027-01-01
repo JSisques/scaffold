@@ -264,6 +264,21 @@ kubectl delete namespace scaffold
 It also deletes the secret and, in the local overlay, the database. A PostgreSQL and a
 Redis outside of the namespace keep their data.
 
+## Add another worker
+
+[`pnpm gen:worker`](../../apps/worker/README.md#add-a-context-or-a-worker) does not add
+the new worker here. For `apps/example-worker`:
+
+1. Copy `base/worker.yaml` to `base/example-worker.yaml`. Change the name `worker` to
+   `example-worker`, the image to `scaffold-example-worker`, and the port to the one
+   in its README. Add the file to `base/kustomization.yaml`.
+2. In `base/migrations.yaml`, copy the job `worker-migrations` as
+   `example-worker-migrations`, with the new image.
+3. In the overlays, copy the entry of the image `scaffold-worker`.
+4. Add `example-worker` to the last loop of `deploy.sh`, to the two loops of
+   `.github/scripts/check-kubernetes.sh` that have `worker`, and to
+   [the one that builds the images](#try-it-on-a-local-cluster).
+
 ## Deploy without one of the apps
 
 Delete its file from `base/`, its line from `base/kustomization.yaml`, its job from

@@ -13,6 +13,9 @@ changes any file. It formats what it writes, writes the OpenAPI document and the
 GraphQL schema of the chosen transports, and prints the next steps. It does not
 create the migration, because it has to be read first.
 
+`pnpm gen:worker`, which creates another worker app, is also here: see
+[The workers](#the-workers).
+
 ## Arguments
 
 ```sh
@@ -106,6 +109,30 @@ A template writes the body of a file without its imports. `src/output/imports.ts
 adds the ones that the body reads: the names that other templates declare are
 found in them, and the rest are listed in `symbols.ts`. A class that a file only
 uses as a type goes in the `types` of the file.
+
+## The workers
+
+`pnpm gen:worker --name example` creates `apps/example-worker`. When to use it is in
+[the README of the worker](../../apps/worker/README.md#add-a-context-or-a-worker).
+
+| Argument      | What it is                                           |
+| ------------- | ---------------------------------------------------- |
+| `--name`      | Its name, without `worker`. With it, no question     |
+| `--heartbeat` | With the example of a scheduled task. Without it, no |
+| `--help`      | Prints this                                          |
+
+It has no templates: `src/worker/generation.ts` copies the base of `apps/worker` and
+changes the names, so a change there reaches the next worker. Only the README and
+`contexts.module.ts` are written by it. It copies:
+
+- the files of `ROOT_FILES`
+- `src/`, without the contexts and the migrations
+- `test/`, but only the `.e2e-spec.ts` files of `BASE_SPECS`
+- with `--heartbeat`, that context, with its entity and table renamed, and its `test/heartbeat*.e2e-spec.ts`
+
+If you add to the base a file outside `src/` and `test/`, or a spec that needs no
+context, add it to those lists. It also copies the services `worker` and
+`worker-migrate` of `infra/compose`, and updates the lockfile with `pnpm install`.
 
 ## Change a template and check it
 
