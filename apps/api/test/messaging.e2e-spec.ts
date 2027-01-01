@@ -36,7 +36,7 @@ describe("Messaging (e2e)", () => {
   beforeAll(async () => {
     const databaseUrl = new URL(process.env["DATABASE_URL"]!);
     admin = await MikroORM.init(mikroOrmOptions(databaseUrl.href));
-    await admin.em.getConnection().execute(`create database ${DATABASE}`);
+    await admin.em.getConnection().execute(`create database "${DATABASE}"`);
     databaseUrl.pathname = `/${DATABASE}`;
     const options = mikroOrmOptions(databaseUrl.href);
     database = await MikroORM.init({
@@ -69,7 +69,7 @@ describe("Messaging (e2e)", () => {
     await database?.close();
     await admin?.em
       .getConnection()
-      .execute(`drop database if exists ${DATABASE} with (force)`);
+      .execute(`drop database if exists "${DATABASE}" with (force)`);
     await admin?.close();
   });
 

@@ -9,8 +9,8 @@ POSTGRES_PASSWORD=$(openssl rand -hex 16)
 BACKUP_S3_SECRET_ACCESS_KEY=$(openssl rand -hex 16)
 export POSTGRES_PASSWORD BACKUP_S3_SECRET_ACCESS_KEY BACKUP_KEEP=2
 # Compose asks for them, but the API does not run here.
-export AUTH_ISSUER=- AUTH_AUDIENCE=- AUTH_CLIENT_ID=- AUTH_CLIENT_SECRET=-
-export AUTH_REDIRECT_URI=-
+export AUTH_ISSUER=- AUTH_AUDIENCE=- # setup:if api
+export AUTH_CLIENT_ID=- AUTH_CLIENT_SECRET=- AUTH_REDIRECT_URI=- # setup:if web
 
 finish() {
   status=$?
@@ -97,7 +97,7 @@ count_is 2
 fails grep -q "$first" <<<"$(backups)"
 
 check "The backup goes back into an empty database, with the same rows"
-sql -d postgres -c 'DROP DATABASE scaffold' -c 'CREATE DATABASE scaffold'
+sql -d postgres -c 'DROP DATABASE "scaffold"' -c 'CREATE DATABASE "scaffold"'
 in_backup restore "$good"
 [ "$(rows)" = "$before" ]
 
@@ -129,14 +129,14 @@ rm /tmp/outside.dump
 [ "$(sql -d postgres -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'scaffold%'")" = 1 ]
 
 check "A restore that cannot start says why"
-sql -d postgres -c 'CREATE DATABASE scaffold_restored'
+sql -d postgres -c 'CREATE DATABASE "scaffold_restored"'
 docker compose exec -T postgres psql -U scaffold -d scaffold_restored -c 'SELECT pg_sleep(60)' >/dev/null 2>&1 &
 sleep 2
 fails_with 'being accessed' in_backup restore "$good" --replace
 [ "$(rows)" = "$before" ]
 sql -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%'" >/dev/null
 wait
-sql -d postgres -c 'DROP DATABASE scaffold_restored'
+sql -d postgres -c 'DROP DATABASE "scaffold_restored"'
 
 check "A file with another name does not count as a backup"
 in_backup sh -c "cp /backups/$good /backups/scaffold-mine.dump && touch -d '2020-01-01 00:00' /backups/scaffold-mine.dump"
