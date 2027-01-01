@@ -154,6 +154,39 @@ enqueues a job can do the same.
 traced: for the second ones, add their instrumentation in
 `src/core/tracing/start-tracing.ts`.
 
+## Add a context or a worker
+
+One worker can hold many contexts, so a new kind of task is usually a new context
+of this one: follow [Add a scheduled task](#add-a-scheduled-task). Add another
+worker for a task that:
+
+- scales apart,
+- needs heavy dependencies of its own, such as a browser, or
+- must not affect the others when it fails.
+
+```sh
+pnpm gen:worker                             # asks for the name and the example
+pnpm gen:worker --name example --heartbeat  # apps/example-worker, without questions
+```
+
+It copies the base of this app, without its contexts. `--heartbeat` adds the example
+of a scheduled task, if this app still has it. The new worker uses the same
+PostgreSQL and Redis, and has its own:
+
+- name, `example-worker`: the prefix of its queues, the service of its traces, the
+  table of its migrations and its snapshot
+- port of the health checks, the next one that is free, and its variable,
+  `EXAMPLE_WORKER_PORT`
+- table for the example, `example_worker_heartbeat`
+- services in `infra/compose`, and image in each release
+
+CI runs its checks and its tests with no change, because its steps select every
+package that ends in `worker`. What a new worker does not have is
+[Kubernetes](../../infra/kubernetes/README.md#add-another-worker).
+
+A change in the base of this app does not reach the workers that exist: make it in
+each one.
+
 ## Add a scheduled task
 
 1. Write the command in `src/contexts/<name>/`, as in the api: see
@@ -267,11 +300,6 @@ test/           end-to-end specs
 The rules of the layers, and of the constants of each module, are the ones of
 [the api](../api/README.md#structure).
 
-What must be different in another worker is in `src/core/worker/` (its name, which
-gives the prefix of the queues, the service of the traces, the table of the migrations and the snapshot), in
-`src/core/config/port.ts` (the port and its variable) and in `package.json` (the
-name of the package).
-
 ## Container image
 
 `Dockerfile` builds one image, which also applies the migrations, like
@@ -306,6 +334,9 @@ First [remove the jobs](../api/README.md#remove-the-jobs) from the api. Its
 integration events use the same Redis: remove
 [them](../api/README.md#remove-messaging) too, or keep what these steps delete of
 Redis and move `docker-compose.yml` to the api.
+
+If you have [other workers](#add-a-context-or-a-worker), move `docker-compose.yml` to
+one of them and keep Redis everywhere. `pnpm gen:worker` needs this app.
 
 1. Delete `apps/worker/`.
 2. Delete the services `redis`, `worker` and `worker-migrate` and the volume

@@ -17,18 +17,18 @@ get wrong.
 
 ## Where a change goes
 
-| Path                         | What it is                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| `apps/api`                   | NestJS API, DDD and CQRS ([README](apps/api/README.md))                             |
-| `apps/web`                   | React single page application ([README](apps/web/README.md))                        |
-| `apps/worker`                | NestJS worker, scheduled tasks and jobs ([README](apps/worker/README.md))           |
-| `apps/e2e`                   | Tests of the web app and the API in a browser ([README](apps/e2e/README.md))        |
-| `packages/context-generator` | The command that creates a context ([README](packages/context-generator/README.md)) |
-| `packages/contracts`         | The jobs that the API asks the worker for, and the `.proto` files of the API        |
-| `packages/eslint-config`     | The lint rules that the apps extend                                                 |
-| `packages/nest-scripts`      | The `dev` command of the NestJS apps ([README](packages/nest-scripts/README.md))    |
-| `packages/typescript-config` | The `tsconfig.json` files that the apps extend                                      |
-| `infra`                      | Deployment, one folder for each target ([README](infra/README.md))                  |
+| Path                         | What it is                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `apps/api`                   | NestJS API, DDD and CQRS ([README](apps/api/README.md))                          |
+| `apps/web`                   | React single page application ([README](apps/web/README.md))                     |
+| `apps/worker`                | NestJS worker, scheduled tasks and jobs ([README](apps/worker/README.md))        |
+| `apps/e2e`                   | Tests of the web app and the API in a browser ([README](apps/e2e/README.md))     |
+| `packages/context-generator` | Creates contexts and workers ([README](packages/context-generator/README.md))    |
+| `packages/contracts`         | The jobs that the API asks the worker for, and the `.proto` files of the API     |
+| `packages/eslint-config`     | The lint rules that the apps extend                                              |
+| `packages/nest-scripts`      | The `dev` command of the NestJS apps ([README](packages/nest-scripts/README.md)) |
+| `packages/typescript-config` | The `tsconfig.json` files that the apps extend                                   |
+| `infra`                      | Deployment, one folder for each target ([README](infra/README.md))               |
 
 The apps are split by business context, in `src/contexts/<name>/`. `src/core/` is
 the technical setup of the app, and never has business rules.
@@ -125,6 +125,10 @@ they apply. CI runs all of them.
   the same change.
 - **Add a scheduled task or a job:** in
   [the worker](apps/worker/README.md#add-a-scheduled-task).
+- **Add another worker:** only for
+  [a task that needs its own](apps/worker/README.md#add-a-context-or-a-worker), with
+  `pnpm gen:worker --name <name>`. It copies the base of `apps/worker`, so a file
+  that you add there can need a change in `packages/context-generator/src/worker/`.
 - **Remove a transport:** [the files and lines of each one](apps/api/README.md#remove-a-transport).
 - **Change a `.proto` file:** [write its types again](apps/api/README.md#grpc)
   in the same change.

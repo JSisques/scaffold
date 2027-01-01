@@ -1265,8 +1265,7 @@ The integration events also need Redis. If you remove them too, delete then
 3. In `turbo.json`, delete the lines under `// Jobs`, and remove
    `@repo/contracts` from `package.json`.
 4. In the worker, delete `src/contexts/note-reports/`,
-   `test/note-reports.e2e-spec.ts`,
-   `test/traces.e2e-spec.ts` (it runs that job), the
+   the `test/note-reports*.e2e-spec.ts` files, the
    `NoteReportsModule` lines of `src/contexts/contexts.module.ts` and `@repo/contracts` of
    `package.json`.
 5. Delete `dist/` of both apps, which still has the deleted files.

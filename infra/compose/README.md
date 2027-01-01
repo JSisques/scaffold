@@ -208,7 +208,7 @@ If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
 
    ```sh
    docker compose run --rm migrate
-   docker compose run --rm worker-migrate
+   docker compose run --rm worker-migrate  # and the one of each other worker
    docker compose up -d --wait
    ```
 
@@ -325,7 +325,7 @@ It **replaces the whole database**, and what was written after the backup is los
 2. Stop what uses the database:
 
    ```sh
-   docker compose stop api worker
+   docker compose stop api worker  # and each other worker
    ```
 
 3. Restore it, with its name in `/backups` or from a file of the server:

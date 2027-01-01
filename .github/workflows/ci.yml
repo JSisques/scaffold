@@ -57,32 +57,33 @@ jobs:
           docker compose -f apps/api/docker-compose.yml up -d --wait
           docker compose -f apps/worker/docker-compose.yml up -d --wait
 
-      - name: Apply the migrations of both apps to the same database
+      # `*worker` is every worker, also the ones that `pnpm gen:worker` creates.
+      - name: Apply the migrations of the apps to the same database
         run: |
           pnpm --filter @repo/api db:migrate
-          pnpm --filter @repo/worker db:migrate
+          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
 
       - name: Apply them in the other order
         env:
           DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold_reverse
         run: |
           docker compose -f apps/api/docker-compose.yml exec -T postgres createdb -U scaffold scaffold_reverse
-          pnpm --filter @repo/worker db:migrate
+          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
           pnpm --filter @repo/api db:migrate
 
       # After the migrations, to see that none of them changed a snapshot.
       - name: Every entity change has its migration
         run: |
           pnpm --filter @repo/api db:migration:check
-          pnpm --filter @repo/worker db:migration:check
+          pnpm --filter "@repo/*worker" run db:migration:check
 
       # They also need Redis, the migrations of both apps and the worker that
       # `check` built.
       - name: End-to-end tests of the api
         run: pnpm --filter @repo/api test:e2e
 
-      - name: End-to-end tests of the worker
-        run: pnpm --filter @repo/worker test:e2e
+      - name: End-to-end tests of the workers
+        run: pnpm --filter "@repo/*worker" --workspace-concurrency=1 run test:e2e
 
       - name: Install the libraries of the browser
         run: pnpm --filter @repo/e2e exec playwright install-deps chromium
@@ -180,6 +181,64 @@ jobs:
         run: |
           pnpm --filter @repo/e2e exec playwright install-deps chromium
           pnpm --filter @repo/e2e test:e2e --forbid-only
+
+  # The new workers are copies of the first one, with other names.
+  worker-generator:
+    name: generator (workers)
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate a worker with the example and another without it
+        run: |
+          pnpm gen:worker --name example --heartbeat < /dev/null
+          pnpm gen:worker --name empty < /dev/null
+
+      - run: pnpm run check
+
+      - run: pnpm run test
+
+      - name: Start PostgreSQL and Redis
+        run: |
+          docker compose -f apps/api/docker-compose.yml up -d --wait postgres
+          docker compose -f apps/worker/docker-compose.yml up -d --wait
+
+      - name: Apply the migrations of the apps to the same database
+        run: |
+          pnpm --filter @repo/api db:migrate
+          pnpm --filter "@repo/*worker" --workspace-concurrency=1 run db:migrate
+
+      - name: Apply them in the other order
+        env:
+          DATABASE_URL: postgres://scaffold:scaffold@localhost:5432/scaffold_reverse
+        run: |
+          docker compose -f apps/api/docker-compose.yml exec -T postgres createdb -U scaffold scaffold_reverse
+          pnpm --filter "@repo/*-worker" --workspace-concurrency=1 run db:migrate
+          pnpm --filter @repo/worker db:migrate
+          pnpm --filter @repo/api db:migrate
+
+      - name: Every entity change has its migration
+        run: |
+          pnpm --filter @repo/api db:migration:check
+          pnpm --filter "@repo/*worker" run db:migration:check
+
+      - name: End-to-end tests of the new workers
+        run: pnpm --filter "@repo/*-worker" --workspace-concurrency=1 run test:e2e
+
+      - name: Build the images, start them and check that they are ready
+        run: .github/scripts/check-images.sh
 
   # It publishes nothing: publish-images.yml does, in each release.
   images:
