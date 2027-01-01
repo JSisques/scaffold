@@ -11,6 +11,9 @@ pnpm run setup
 Not `pnpm setup`, which is a command of pnpm. It needs everything committed, so that
 you can read what it changes with `git diff` and undo it with git.
 
+Run it before `pnpm gen:context` and `pnpm gen:worker`: it does not know what they
+create.
+
 It asks, and then:
 
 1. Removes the code, tests, dependencies, configuration and documents of what you did

@@ -99,7 +99,6 @@ const anchorsOf = memoize((content) =>
   [...content.matchAll(/^#+ (.+)$/gm)].map(([, heading]) =>
     heading!
       .toLowerCase()
-      .replace(/<!--.*?-->/g, "")
       .trim()
       .replace(/[^\p{L}\p{N} _-]/gu, "")
       .replaceAll(" ", "-"),

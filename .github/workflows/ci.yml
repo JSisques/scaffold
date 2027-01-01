@@ -175,6 +175,10 @@ jobs:
           while read -r context; do
             pnpm gen:context $context $OPTIONS ${TRANSPORTS:+--transports "$TRANSPORTS"} < /dev/null
           done <<< "${CONTEXTS//;/$'\n'}"
+          # setup:if template
+          # These describe the template as it is cloned.
+          rm packages/setup/src/{cli,template}.spec.ts
+          # setup:end
 
       - name: Start the services of the apps
         run: |
@@ -231,6 +235,10 @@ jobs:
         run: |
           pnpm gen:worker --name example --heartbeat < /dev/null # setup:if heartbeat
           pnpm gen:worker --name empty < /dev/null
+          # setup:if template
+          # These describe the template as it is cloned.
+          rm packages/setup/src/{cli,template}.spec.ts
+          # setup:end
 
       - run: pnpm run check
 
