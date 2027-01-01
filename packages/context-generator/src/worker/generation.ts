@@ -70,8 +70,14 @@ const BASE_SPECS = [
 export const hasHeartbeat = (root: string) =>
   existsSync(join(root, BASE, "src/contexts/heartbeat"));
 
+/** Without the marks of `pnpm run setup`, which only knows the first worker. */
+const withoutMarks = (content: string) =>
+  content
+    .replace(/^\s*(?:\/\/|#) setup:(?:if|end)\b.*\n/gm, "")
+    .replace(/ (?:\/\/|#) setup:\w+ .*$/gm, "");
+
 const read = (root: string, path: string) =>
-  readFileSync(join(root, path), "utf8");
+  withoutMarks(readFileSync(join(root, path), "utf8"));
 
 /** The files of a folder of the first worker, with paths from that worker. */
 const under = (root: string, folder: string): string[] =>
@@ -261,9 +267,7 @@ function servicesEdit(
         const end = next === -1 ? lines.length : next;
         return { end, text: lines.slice(start, end).join("\n").trimEnd() };
       });
-      const added = blocks
-        .map(({ text }) => text)
-        .join("\n\n")
+      const added = withoutMarks(blocks.map(({ text }) => text).join("\n\n"))
         // Not the comments.
         .replace(/^(?!\s*#).*$/gm, (line) =>
           line
@@ -303,7 +307,7 @@ export function workerGeneration(
     }
     // Without a schedule to watch there is no indicator.
     return !heartbeat && path === "test/app.e2e-spec.ts"
-      ? text.replace(/^\s*schedules: .*,\n/gm, "")
+      ? text.replace(/^\s*schedules: .*\n/gm, "")
       : text;
   };
   return {

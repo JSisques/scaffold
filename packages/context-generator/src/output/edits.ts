@@ -30,8 +30,8 @@ function addItem(
   }
   const before = content.slice(0, end).trimEnd();
   // A comment or the opening takes no comma.
-  const lastLine = before.slice(before.lastIndexOf("\n") + 1).trim();
-  const comma = /[[{,]$/.test(before) || lastLine.startsWith("//") ? "" : ",";
+  const lastLine = before.slice(before.lastIndexOf("\n") + 1);
+  const comma = /(^|[[{,])\s*(\/\/.*)?$/.test(lastLine) ? "" : ",";
   return `${before}${comma}\n  ${item},\n${content.slice(end)}`;
 }
 
@@ -46,7 +46,13 @@ export function contextsModuleEdit(context: {
     path,
     apply: (content) =>
       addImport(
-        addItem(content, path, /const CONTEXT_MODULES\s*=\s*\[/, "]", name),
+        addItem(
+          content,
+          path,
+          /const CONTEXT_MODULES(?:: Type\[\])?\s*=\s*\[/,
+          "]",
+          name,
+        ),
         `import { ${name} } from "./${context.kebab}/${context.kebab}.module";`,
       ),
   };

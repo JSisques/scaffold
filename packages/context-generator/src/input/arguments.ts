@@ -3,14 +3,20 @@ import {
   FIELD_TYPES,
   GeneratorError,
   OPERATIONS,
-  TRANSPORTS,
-  WEB_CLIENTS,
   type FieldType,
   type IAnswers,
   type IField,
 } from "../model/model.ts";
+import type { IRepository } from "./repository.ts";
 
-export const HELP = `Creates a bounded context in the api and, if asked, in the web app.
+/** Only with what the repository has. */
+export const help = ({
+  transports,
+  webClients,
+}: Pick<
+  IRepository,
+  "transports" | "webClients"
+>): string => `Creates a bounded context in the api and, if asked, in the web app.
 
 pnpm gen:context [arguments]
 
@@ -24,16 +30,20 @@ Any argument given skips its question. With --context, --entity, --plural,
                           :optional  :min=1  :max=120
                           Types: ${FIELD_TYPES.join(", ")}
   --operations a,b        ${OPERATIONS.join(", ")}
-  --transports a,b        ${TRANSPORTS.join(", ")}. Without it, none
-  --web client            ${WEB_CLIENTS.join(", ")}: also the web app, with that
-                          client, which has to be one of the transports
+  --transports a,b        ${transports.join(", ") || "the api has none"}. Without it, none${
+    webClients.length === 0
+      ? ""
+      : `
+  --web client            ${webClients.join(", ")}: also the web app, with that
+                          client, which has to be one of the transports`
+  }
   --help
 
 Names are kebab-case, fields camelCase. Example:
 
 pnpm gen:context --context invoices --entity invoice --plural invoices \\
   --field title:string:min=1:max=120 --field dueAt:date:optional \\
-  --operations create,search,update,delete --transports rest,graphql
+  --operations create,search,update,delete
 `;
 
 const isFieldType = (text: string): text is FieldType =>

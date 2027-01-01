@@ -1,4 +1,4 @@
-import { HELP, parseArguments } from "./input/arguments.ts";
+import { help, parseArguments } from "./input/arguments.ts";
 import { ask, isComplete, type IPrompter } from "./input/prompts.ts";
 import { readRepository } from "./input/repository.ts";
 import { validate } from "./input/validate.ts";
@@ -41,7 +41,7 @@ async function answers(argv: string[], cli: ICli): Promise<IAnswers | null> {
 export async function runCli(argv: string[], cli: ICli): Promise<void> {
   const asked = await answers(argv, cli);
   if (asked === null) {
-    cli.log(HELP);
+    cli.log(help(readRepository(cli.root)));
     return;
   }
   const repository = readRepository(cli.root);

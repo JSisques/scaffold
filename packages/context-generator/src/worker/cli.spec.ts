@@ -55,7 +55,7 @@ export const port = process.env["WORKER_PORT"] ?? DEFAULT_PORT;
   "apps/worker/test/app.e2e-spec.ts": `// docker compose -f apps/worker/docker-compose.yml
 const body = {
   jobs: healthy,
-  schedules: healthy,
+  schedules: healthy, // setup:if heartbeat
 };
 `,
   "apps/worker/test/heartbeat.e2e-spec.ts": `execute("select id from heartbeat where id = ?");
@@ -75,8 +75,10 @@ openQueue("heartbeat-record");
 
   worker:
     build: *worker-build
+    # setup:if heartbeat
     # The worker has a minute.
     stop_grace_period: 1m
+    # setup:end
     healthcheck:
       test: ["CMD", "wget", "http://127.0.0.1:3001/health/ready"]
 
@@ -308,6 +310,13 @@ openQueue("heartbeat-record");
     image: \${IMAGE_PREFIX}-example-worker:\${IMAGE_VERSION}
 `,
     );
+  });
+
+  it("copies no marks of the setup script", async () => {
+    const { all, app } = await generate(["--name", "example", "--heartbeat"]);
+
+    assert.doesNotMatch(Object.values(app).join("\n"), /setup:/);
+    assert.equal(all[COMPOSE]!.match(/setup:/g)?.length, 2);
   });
 
   it("works without the files of Compose", async () => {
