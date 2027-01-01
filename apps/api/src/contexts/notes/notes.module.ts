@@ -1,7 +1,6 @@
 import { HttpErrorsModule } from "@jsisques/nestjs-kit/http";
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
-// tRPC
 import { AuthenticationModule } from "@/core/auth/authentication.module";
 import { NoteCreateHandler } from "./application/commands/note-create/note-create.handler";
 import { NoteDeleteHandler } from "./application/commands/note-delete/note-delete.handler";
@@ -67,18 +66,24 @@ const INFRASTRUCTURE_REPOSITORIES = [
 const CORE_MODULES = [
   // The status of each exception, for all the transports.
   HttpErrorsModule.forFeature({ NOTE_NOT_FOUND: 404 }),
-  // tRPC and gRPC
-  AuthenticationModule,
+  AuthenticationModule, // setup:if trpc|grpc
 ];
 
+// setup:if rest
 const REST_CONTROLLERS = [NoteController];
 const REST_PROVIDERS = [NoteRestMapper];
+// setup:end
 
+// setup:if graphql
 const GRAPHQL_PROVIDERS = [NoteResolver];
+// setup:end
 
+// setup:if grpc
 const GRPC_CONTROLLERS = [NoteGrpcController];
 const GRPC_PROVIDERS = [NoteGrpcMapper];
+// setup:end
 
+// setup:if mcp
 const MCP_PROVIDERS = [NoteMcpMapper];
 const MCP_TOOLS = [
   NoteCreateTool,
@@ -86,13 +91,19 @@ const MCP_TOOLS = [
   NoteDeleteTool,
   NoteFindByCriteriaTool,
 ];
+// setup:end
 
+// setup:if trpc
 const TRPC_PROVIDERS = [NoteTrpcMapper, NoteRouter];
+// setup:end
 
 // Each transport has its own constants, so it can be removed alone.
 @Module({
   imports: [...INFRASTRUCTURE_MODULES, ...CORE_MODULES],
-  controllers: [...REST_CONTROLLERS, ...GRPC_CONTROLLERS],
+  controllers: [
+    ...REST_CONTROLLERS, // setup:if rest
+    ...GRPC_CONTROLLERS, // setup:if grpc
+  ],
   providers: [
     ...COMMAND_HANDLERS,
     ...QUERY_HANDLERS,
@@ -100,12 +111,12 @@ const TRPC_PROVIDERS = [NoteTrpcMapper, NoteRouter];
     ...DOMAIN_BUILDERS,
     ...INFRASTRUCTURE_MAPPERS,
     ...INFRASTRUCTURE_REPOSITORIES,
-    ...REST_PROVIDERS,
-    ...GRAPHQL_PROVIDERS,
-    ...GRPC_PROVIDERS,
-    ...MCP_PROVIDERS,
-    ...MCP_TOOLS,
-    ...TRPC_PROVIDERS,
+    ...REST_PROVIDERS, // setup:if rest
+    ...GRAPHQL_PROVIDERS, // setup:if graphql
+    ...GRPC_PROVIDERS, // setup:if grpc
+    ...MCP_PROVIDERS, // setup:if mcp
+    ...MCP_TOOLS, // setup:if mcp
+    ...TRPC_PROVIDERS, // setup:if trpc
   ],
 })
 export class NotesModule {}

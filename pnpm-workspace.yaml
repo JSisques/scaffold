@@ -12,19 +12,22 @@ minimumReleaseAgeExclude:
   - "@jsisques/ddd-kit@0.10.0"
   - "@jsisques/nestjs-kit@0.8.0"
   - "@jsisques/eslint-config@5.0.0"
-  - "@nestjs/apollo@14.3.0"
-  - "@nestjs/graphql@14.3.0"
+  - "@nestjs/apollo@14.3.0" # setup:if graphql
+  - "@nestjs/graphql@14.3.0" # setup:if graphql
+  # setup:if web
   - "@jsisques/react-kit@0.3.0"
   - "@jsisques/ui-kit@0.2.1"
-# Dependencies whose install scripts are reviewed. @apollo/protobufjs is listed
-# as false: its postinstall is not needed. Neither is the one of esbuild, which
-# only checks the binary that its optional dependency installs, nor the one of
-# msgpackr-extract, whose binaries are optional dependencies too, nor the one of
-# protobufjs, which only warns about its version range, nor the one of
-# @scarf/scarf, which sends install statistics of the Swagger UI.
+  # setup:end
+# Dependencies whose install scripts are reviewed: none is needed.
 allowBuilds:
-  "@apollo/protobufjs": false
+  "@apollo/protobufjs": false # setup:if graphql
+  # setup:if versioned
+  # It sends install statistics of the Swagger UI.
   "@scarf/scarf": false
+  # setup:end
+  # It checks the binary that its optional dependency installs.
   esbuild: false
+  # Its binaries are optional dependencies too.
   msgpackr-extract: false
+  # It warns about its version range.
   protobufjs: false

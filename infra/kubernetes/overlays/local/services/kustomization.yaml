@@ -3,4 +3,4 @@ namespace: scaffold
 
 resources:
   - postgres.yaml
-  - redis.yaml
+  - redis.yaml # setup:if redis

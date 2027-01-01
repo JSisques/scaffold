@@ -5,26 +5,38 @@ resources:
   - ../../base
 
 images:
+  # setup:if api
   - name: scaffold-api
     newTag: &version local
+  # setup:end
+  # setup:if worker
   - name: scaffold-worker
     newTag: *version
+  # setup:end
+  # setup:if web
   - name: scaffold-web
     newTag: *version
+  # setup:end
 
+# setup:if api
 replicas:
   - name: api
     count: 1
+  # setup:if web
   - name: web
     count: 1
+  # setup:end
 
 configMapGenerator:
   - name: api
     literals:
       - AUTH_ISSUER=http://localhost:8090/default
       - AUTH_AUDIENCE=scaffold-api
+      # setup:if web
       - AUTH_CLIENT_ID=scaffold-web
       - AUTH_REDIRECT_URI=http://localhost:8080/auth/callback
+      # setup:end
 
 patches:
   - path: provider.yaml
+# setup:end

@@ -55,13 +55,11 @@ export async function startProcess(env: Record<string, string>, app = API) {
   // Before the process takes the environment: it has the issuer of the tests.
   const token = await accessToken();
   const port = await freePort();
-  // gRPC
-  const grpcPort = await freePort();
+  const grpcPort = await freePort(); // setup:if grpc
   const child: ChildProcess = spawn(process.execPath, [app.main], {
     env: {
       ...process.env,
-      // gRPC
-      GRPC_PORT: `${grpcPort}`,
+      GRPC_PORT: `${grpcPort}`, // setup:if grpc
       ...env,
       NODE_ENV: "production",
       [app.portVariable]: `${port}`,
@@ -82,8 +80,7 @@ export async function startProcess(env: Record<string, string>, app = API) {
   });
   await Promise.race([started, exited]);
   return {
-    // gRPC
-    grpcPort,
+    grpcPort, // setup:if grpc
     http: request
       .agent(`http://127.0.0.1:${port}`)
       .auth(token, { type: "bearer" }),

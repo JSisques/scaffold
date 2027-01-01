@@ -32,9 +32,10 @@ spec:
           ports:
             - name: http
               containerPort: 3000
-            # gRPC
+            # setup:if grpc
             - name: grpc
               containerPort: 50051
+            # setup:end
           envFrom:
             - configMapRef:
                 name: api
@@ -44,16 +45,20 @@ spec:
                 secretKeyRef:
                   name: scaffold
                   key: DATABASE_URL
+            # setup:if jobs|events
             - name: REDIS_URL
               valueFrom:
                 secretKeyRef:
                   name: scaffold
                   key: REDIS_URL
+            # setup:end
+            # setup:if web
             - name: AUTH_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: scaffold
                   key: AUTH_CLIENT_SECRET
+            # setup:end
             # Without it the metrics are off.
             - name: METRICS_TOKEN
               valueFrom:
@@ -95,7 +100,9 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  # setup:if web
   # The web app calls this name.
+  # setup:end
   name: api
   labels:
     app.kubernetes.io/name: api
@@ -107,7 +114,9 @@ spec:
     - name: http
       port: 3000
       targetPort: http
+    # setup:if grpc
     # gRPC: plain text, only for the pods of the cluster.
     - name: grpc
       port: 50051
       targetPort: grpc
+    # setup:end

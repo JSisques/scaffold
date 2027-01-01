@@ -14,7 +14,7 @@ describe("resolveTracesEndpoint", () => {
     expect(resolveTracesEndpoint(value)).toBe(value.trim());
   });
 
-  it.each(["localhost:4318", "s3cret", "grpc://user:s3cret@otlp.example:4317"])(
+  it.each(["localhost:4318", "s3cret", "ftp://user:s3cret@otlp.example:4317"])(
     "rejects %j without echoing it",
     (value) => {
       expect(() => resolveTracesEndpoint(value)).toThrow(

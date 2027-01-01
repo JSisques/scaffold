@@ -29,7 +29,7 @@ export class NoteCreateHandler implements ICommandHandler<NoteCreateCommand> {
     @Inject(NOTE_BUILDER_FACTORY_TOKEN)
     private readonly builders: INoteBuilderFactory,
     @Inject(CLOCK_TOKEN) private readonly clock: IClock,
-    @Inject(OUTBOX) private readonly outbox: IOutbox,
+    @Inject(OUTBOX) private readonly outbox: IOutbox, // setup:if events
   ) {}
 
   async execute({
@@ -44,6 +44,7 @@ export class NoteCreateHandler implements ICommandHandler<NoteCreateCommand> {
       .build();
     note.create();
     await this.notes.save(note);
+    // setup:if events
     // In the transaction of the command: stored with the note, or not at all.
     const { id, title: text, createdAt } = note.toPrimitives();
     await this.outbox.append(
@@ -54,6 +55,7 @@ export class NoteCreateHandler implements ICommandHandler<NoteCreateCommand> {
         payload: { noteId: id, title: text, createdAt },
       }),
     );
+    // setup:end
     return { id: note.id.value };
   }
 }

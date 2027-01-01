@@ -16,7 +16,7 @@ describe("i18n", () => {
       keys(i18n.getResourceBundle(language, "translation") as object).sort();
 
     expect(texts("es")).toEqual(texts("en"));
-    expect(texts("en")).toContain("notes.noteList.title");
+    expect(texts("en")).toContain("notes.noteList.title"); // setup:if notes
   });
 
   it("makes <html lang> follow the language", async () => {

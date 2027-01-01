@@ -57,8 +57,10 @@ spec:
             timeoutSeconds: 3
             # A minute, which is also the time to start.
             failureThreshold: 6
+          # setup:if heartbeat
           # After a long stop it is not ready until the next heartbeat, up to a
           # minute later.
+          # setup:end
           readinessProbe:
             httpGet:
               path: /health/ready

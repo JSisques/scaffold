@@ -11,6 +11,8 @@ const { parser } = nest({ root: import.meta.dirname }).find(
 export default [
   ...config,
   { files: ["**/*.ts"], languageOptions: { parser } },
+  // setup:if grpc
   // What `pnpm run proto` writes.
   { ignores: ["src/generated/**"] },
+  // setup:end
 ];

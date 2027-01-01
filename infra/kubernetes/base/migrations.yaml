@@ -1,5 +1,6 @@
 # deploy.sh runs them before the new version of the apps, and finds them by the
 # label `component`.
+# setup:if api
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -44,6 +45,8 @@ spec:
             capabilities:
               drop: [ALL]
 ---
+# setup:end
+# setup:if worker
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -92,3 +95,4 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+# setup:end

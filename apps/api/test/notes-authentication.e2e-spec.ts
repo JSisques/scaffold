@@ -26,7 +26,7 @@ vi.hoisted(() => (process.env["RATE_LIMIT"] = "10000"));
 
 interface IAnswer {
   status: number;
-  /** The `status` of the error, which over GraphQL and MCP comes in a 200. */
+  /** The `status` of the error, which some transports give in a 200. */
   error?: number;
 }
 
@@ -49,6 +49,7 @@ const send = (
   return body ? test.send(body) : test;
 };
 
+// setup:if graphql
 const graphql =
   (query: (title: string) => string): Call =>
   async (app, authorization, title) => {
@@ -63,7 +64,9 @@ const graphql =
     );
     return { status, error: body.errors?.[0]?.extensions?.status };
   };
+// setup:end
 
+// setup:if mcp
 const mcp =
   (name: string, args: (title: string) => object): Call =>
   async (app, authorization, title) => {
@@ -81,7 +84,9 @@ const mcp =
         : undefined,
     };
   };
+// setup:end
 
+// setup:if rest|trpc
 const rest =
   (
     method: "get" | "post" | "patch" | "delete",
@@ -98,8 +103,11 @@ const rest =
     );
     return { status };
   };
+// setup:end
 
+// setup:if rest|mcp|trpc
 const note = (title: string) => ({ title, content: "" });
+// setup:end
 
 // The notes are read and written with SQL, so no transport depends on another.
 const execute = (app: INestApplication, sql: string, params: unknown[]) =>
@@ -136,23 +144,28 @@ const onNote =
     return answer;
   };
 
+// setup:if graphql
 const mutation = (name: string, input: string) =>
   graphql(() => `mutation { ${name}(input: ${input}) { id } }`);
+// setup:end
 
 const READS: [string, Call][] = [
-  ["REST list", rest("get", "/v1/notes")],
-  ["GraphQL query", graphql(() => "{ notes { total } }")],
-  ["MCP find", mcp("note-find-by-criteria", () => ({}))],
-  ["tRPC query", rest("get", "/trpc/notes.findByCriteria?input=%7B%7D")],
+  ["REST list", rest("get", "/v1/notes")], // setup:if rest
+  ["GraphQL query", graphql(() => "{ notes { total } }")], // setup:if graphql
+  ["MCP find", mcp("note-find-by-criteria", () => ({}))], // setup:if mcp
+  ["tRPC query", rest("get", "/trpc/notes.findByCriteria?input=%7B%7D")], // setup:if trpc
 ];
 
 const WRITES: [string, Call][] = [
+  // setup:if rest
   ["REST create", rest("post", "/v1/notes", note)],
   [
     "REST update",
     onNote((id) => rest("patch", `/v1/notes/${id}`, (title) => ({ title }))),
   ],
   ["REST delete", onNote((id) => rest("delete", `/v1/notes/${id}`))],
+  // setup:end
+  // setup:if graphql
   [
     "GraphQL mutation",
     graphql(
@@ -170,12 +183,16 @@ const WRITES: [string, Call][] = [
     ),
   ],
   ["GraphQL delete", onNote((id) => mutation("deleteNote", `{ id: "${id}" }`))],
+  // setup:end
+  // setup:if mcp
   ["MCP create", mcp("note-create", note)],
   [
     "MCP update",
     onNote((id) => mcp("note-update", (title) => ({ id, title }))),
   ],
   ["MCP delete", onNote((id) => mcp("note-delete", () => ({ id })))],
+  // setup:end
+  // setup:if trpc
   ["tRPC mutation", rest("post", "/trpc/notes.create", note)],
   [
     "tRPC update",
@@ -187,8 +204,10 @@ const WRITES: [string, Call][] = [
     "tRPC delete",
     onNote((id) => rest("post", "/trpc/notes.delete", () => ({ id }))),
   ],
+  // setup:end
 ];
 
+// setup:if trpc
 // A subscription that is let in stays open: only the refused ones are called.
 const SUBSCRIPTION: Call = async (app, authorization) => {
   const headers = authorization ? { authorization } : undefined;
@@ -203,10 +222,16 @@ const SUBSCRIPTION: Call = async (app, authorization) => {
     error: status ? Number(status) : undefined,
   };
 };
+// setup:end
 
-const REPORT: [string, Call] = [
-  "REST report",
-  rest("post", "/v1/notes/reports"),
+const SUBSCRIBED_READS: [string, Call][] = [
+  ...READS,
+  ["tRPC subscription", SUBSCRIPTION], // setup:if trpc
+];
+
+const WRITES_AND_JOBS: [string, Call][] = [
+  ...WRITES,
+  ["REST report", rest("post", "/v1/notes/reports")], // setup:if jobs
 ];
 
 const statusOf = ({ status, error }: IAnswer) => error ?? status;
@@ -240,10 +265,8 @@ describe("Authentication over each transport (e2e)", () => {
       const title = `${run}-401-${name.replaceAll(/\W/g, "-")}`;
 
       for (const [transport, call] of [
-        ...READS,
-        ...WRITES,
-        REPORT,
-        ["tRPC subscription", SUBSCRIPTION] as const,
+        ...SUBSCRIBED_READS,
+        ...WRITES_AND_JOBS,
       ]) {
         const answer = await call(app, header, title);
         expect(statusOf(answer), transport).toBe(401);
@@ -252,6 +275,7 @@ describe("Authentication over each transport (e2e)", () => {
     },
   );
 
+  // setup:if mcp
   it("challenges a request without a token over MCP", async () => {
     const { status, headers } = await request(app.getHttpServer())
       .post("/mcp")
@@ -260,28 +284,32 @@ describe("Authentication over each transport (e2e)", () => {
     expect(status).toBe(401);
     expect(headers["www-authenticate"]).toContain("Bearer");
   });
+  // setup:end
 
-  // MCP refuses the call in the result of the tool.
-  it.each([...WRITES, REPORT])(
+  it.each(WRITES_AND_JOBS)(
     "refuses %s without the permission, and runs nothing",
     async (name, call) => {
+      // setup:if jobs
       const enqueue = vi.spyOn(
         app.get<INoteReportQueuePort>(NOTE_REPORT_QUEUE_PORT_TOKEN, {
           strict: false,
         }),
         "enqueue",
       );
+      // setup:end
       const title = `${run}-403-${name.replaceAll(/\W/g, "-")}`;
       const header = await sign({ scope: "notes.read" });
 
       expect(statusOf(await call(app, header, title))).toBe(403);
       expect(await count(app, title)).toBe(0);
+      // setup:if jobs
       expect(enqueue).not.toHaveBeenCalled();
       enqueue.mockRestore();
+      // setup:end
     },
   );
 
-  it.each([...READS, ["tRPC subscription", SUBSCRIPTION] as const])(
+  it.each(SUBSCRIBED_READS)(
     "refuses %s without the permission",
     async (_name, call) => {
       const header = await sign({ scope: "notes.write" });
@@ -290,6 +318,7 @@ describe("Authentication over each transport (e2e)", () => {
     },
   );
 
+  // setup:if trpc
   it("answers 403 over tRPC before it looks at the input", async () => {
     const header = await sign({ scope: "" });
 
@@ -297,6 +326,7 @@ describe("Authentication over each transport (e2e)", () => {
       403,
     );
   });
+  // setup:end
 
   it.each([...READS, ...WRITES])(
     "lets %s in with the permission",
@@ -363,6 +393,7 @@ describe("Authentication over each transport (e2e)", () => {
   });
 });
 
+// setup:if trpc
 describe("Subscription with a token that expires (e2e)", () => {
   it("ends with a 401 when the token expires", async () => {
     const app = await startApp();
@@ -380,6 +411,7 @@ describe("Subscription with a token that expires (e2e)", () => {
     await app.close();
   }, 10_000);
 });
+// setup:end
 
 describe("Provider that does not answer, over each transport (e2e)", () => {
   it("answers 503, and logs no token", async () => {
@@ -393,10 +425,7 @@ describe("Provider that does not answer, over each transport (e2e)", () => {
     const header = `Bearer ${token}`;
 
     try {
-      for (const [name, call] of [
-        ...READS,
-        ["tRPC subscription", SUBSCRIPTION] as const,
-      ]) {
+      for (const [name, call] of SUBSCRIBED_READS) {
         expect(statusOf(await call(app, header, run)), name).toBe(503);
       }
       expect(JSON.stringify(log.mock.calls)).not.toContain(token);

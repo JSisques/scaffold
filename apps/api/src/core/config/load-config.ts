@@ -1,15 +1,16 @@
-// gRPC
 import { resolveGrpcReflection } from "./grpc-reflection";
 import { resolvePort } from "./port";
 import { resolveTrustedProxies } from "./trusted-proxies";
 
-// gRPC
+// setup:if grpc
 const DEFAULT_GRPC_PORT = 50051;
+// setup:end
 
 export interface IAppConfig {
-  // gRPC
+  // setup:if grpc
   grpcPort: number;
   grpcReflection: boolean;
+  // setup:end
   port: number;
   databaseUrl: string;
   trustedProxies: string[];
@@ -25,7 +26,7 @@ export function loadConfig(
   env: Record<string, string | undefined>,
 ): IAppConfig {
   const port = resolvePort(env["PORT"]);
-  // gRPC
+  // setup:if grpc
   const grpcPort = resolvePort(
     env["GRPC_PORT"],
     "GRPC_PORT",
@@ -35,6 +36,7 @@ export function loadConfig(
     throw new Error(`GRPC_PORT and PORT must differ: both are ${port}`);
   }
   const grpcReflection = resolveGrpcReflection(env["GRPC_REFLECTION"]);
+  // setup:end
   const trustedProxies = resolveTrustedProxies(env["TRUST_PROXY"]);
   const databaseUrl = env["DATABASE_URL"]?.trim();
   if (!databaseUrl) {
@@ -49,9 +51,10 @@ export function loadConfig(
     );
   }
   return {
-    // gRPC
+    // setup:if grpc
     grpcPort,
     grpcReflection,
+    // setup:end
     port,
     databaseUrl,
     trustedProxies,

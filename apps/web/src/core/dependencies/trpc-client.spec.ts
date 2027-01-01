@@ -5,7 +5,7 @@ import { trpcClient } from "./trpc-client";
 
 // Its own type, so that it does not need a router of the API.
 const client = trpcClient as unknown as {
-  notes: { findByCriteria: { query: (input: object) => Promise<unknown> } };
+  items: { find: { query: (input: object) => Promise<unknown> } };
 };
 
 describe("trpcClient", () => {
@@ -14,7 +14,7 @@ describe("trpcClient", () => {
     vi.stubGlobal("fetch", api.fetch);
     await session.refresh();
 
-    await expect(client.notes.findByCriteria.query({})).resolves.toEqual({
+    await expect(client.items.find.query({})).resolves.toEqual({
       items: [],
     });
 
@@ -22,9 +22,9 @@ describe("trpcClient", () => {
       api.requests.map(([url, token]) => [url.split("?")[0], token]),
     ).toEqual([
       ["/api/v1/auth/refresh", null],
-      ["/api/trpc/notes.findByCriteria", "Bearer token-1"],
+      ["/api/trpc/items.find", "Bearer token-1"],
       ["/api/v1/auth/refresh", null],
-      ["/api/trpc/notes.findByCriteria", "Bearer token-2"],
+      ["/api/trpc/items.find", "Bearer token-2"],
     ]);
   });
 });

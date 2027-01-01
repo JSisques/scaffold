@@ -252,7 +252,7 @@ describe("Notes over tRPC (e2e)", () => {
     });
     await vi.waitFor(() => expect(events.listenerCount("created")).toBe(1));
 
-    // Apollo waits 10 seconds for the open responses when it stops first.
+    // Another transport can wait 10 seconds for the open responses when it stops first.
     const start = Date.now();
     await other.close();
 

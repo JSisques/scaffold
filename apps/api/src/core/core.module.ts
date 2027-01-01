@@ -32,8 +32,16 @@ import { TracingShutdown } from "./tracing/tracing-shutdown";
 
 // Without a token there are no metrics: neither the route nor the recording.
 const metricsToken = resolveMetricsToken(process.env["METRICS_TOKEN"]);
-// Messaging
+// setup:if events
 const redisUrl = resolveRedisUrl(process.env["REDIS_URL"]);
+// setup:end
+
+// setup:if mcp
+const mcpModule = McpModule.forRoot({
+  server: { name: "api", version: "1.0.0" },
+});
+versionNeutral(mcpModule); // setup:if versioned
+// setup:end
 
 const CORE_MODULES = [
   ConfigModule,
@@ -60,20 +68,15 @@ const CORE_MODULES = [
     windowMs: 60_000,
   }),
   ClockModule,
-  // REST
-  SessionModule,
-  // GraphQL
+  SessionModule, // setup:if web
+  // setup:if graphql
   GraphqlModule.forRoot({
     autoSchemaFile: true,
     maxComplexity: 100,
   }),
-  // MCP
-  versionNeutral(
-    McpModule.forRoot({
-      server: { name: "api", version: "1.0.0" },
-    }),
-  ),
-  // Jobs
+  // setup:end
+  mcpModule, // setup:if mcp
+  // setup:if jobs
   JobsModule.forRootAsync({
     useFactory: () => ({
       backend: {
@@ -83,19 +86,20 @@ const CORE_MODULES = [
       prefix: "api",
     }),
   }),
-  // Messaging
+  // setup:end
+  // setup:if events
   MessagingModule.forRoot({
     backend: { type: "redis", url: redisUrl },
     // One queue for each application that listens: this one is `api`.
     relay: { queues: ["api"] },
     consumer: { queue: "api" },
   }),
+  // setup:end
 ];
 
 const CORE_PROVIDERS = [
   ...(TracingSdk.instance ? [TracingShutdown] : []),
-  // GraphQL
-  RootResolver,
+  RootResolver, // setup:if graphql
 ];
 
 /** The technical setup of the app, with no business rules. */

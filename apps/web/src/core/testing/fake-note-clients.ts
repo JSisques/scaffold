@@ -15,7 +15,9 @@ interface IFakeNotes {
   readonly remove?: (note: unknown) => Promise<unknown>;
 }
 
+// setup:if web-trpc
 type ITrpcClient = NonNullable<IDependencies["trpc"]>;
+// setup:end
 
 /**
  * The notes of the api for the specs and the stories of `notes`. It fakes each
@@ -26,9 +28,9 @@ export function fakeNoteClients({
   create = async () => ({ id: "1" }),
   update = async () => ({ id: "1" }),
   remove = async () => ({ id: "1" }),
-}: IFakeNotes): Pick<IDependencies, "http" | "trpc" | "graphql"> {
+}: IFakeNotes): Omit<IDependencies, "logger" | "session"> {
   return {
-    // REST
+    // setup:if web-rest
     http: {
       get: (url: string, options: { signal?: AbortSignal }) =>
         find(url.slice(url.indexOf("?") + 1), options.signal),
@@ -38,7 +40,8 @@ export function fakeNoteClients({
       delete: (url: string) =>
         remove({ id: url.slice(url.lastIndexOf("/") + 1) }),
     } as unknown as IHttpClient,
-    // tRPC
+    // setup:end
+    // setup:if web-trpc
     trpc: {
       notes: {
         findByCriteria: {
@@ -53,7 +56,8 @@ export function fakeNoteClients({
         delete: { mutate: remove },
       },
     } as unknown as ITrpcClient,
-    // GraphQL
+    // setup:end
+    // setup:if web-graphql
     graphql: {
       graphql: async (
         document: string,
@@ -79,5 +83,6 @@ export function fakeNoteClients({
         };
       },
     } as unknown as IHttpClient,
+    // setup:end
   };
 }

@@ -10,9 +10,9 @@ export interface IDependencies {
   readonly session: IAppSession;
   // Only the specs and the stories give a client, to replace the real one.
   // Each module of `api/` has its own.
-  readonly http?: IHttpClient;
-  readonly trpc?: typeof trpcClient;
-  readonly graphql?: Pick<IHttpClient, "graphql">;
+  readonly http?: IHttpClient; // setup:if web-rest
+  readonly trpc?: typeof trpcClient; // setup:if web-trpc
+  readonly graphql?: Pick<IHttpClient, "graphql">; // setup:if web-graphql
 }
 
 export const [DependenciesProvider, useDependencies] =

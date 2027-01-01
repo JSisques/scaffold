@@ -6,7 +6,12 @@ import { mikroOrmOptions } from "./mikro-orm.options";
 
 export default {
   ...mikroOrmOptions(loadConfig(process.env).databaseUrl),
-  // Messaging: the tables of the kit.
-  entities: ["dist/contexts/**/*.entity.js", ...MESSAGING_ENTITIES],
-  entitiesTs: ["src/contexts/**/*.entity.ts", ...MESSAGING_ENTITIES],
+  entities: [
+    "dist/contexts/**/*.entity.js",
+    ...MESSAGING_ENTITIES, // setup:if events
+  ],
+  entitiesTs: [
+    "src/contexts/**/*.entity.ts",
+    ...MESSAGING_ENTITIES, // setup:if events
+  ],
 };

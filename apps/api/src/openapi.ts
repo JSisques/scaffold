@@ -10,9 +10,11 @@ import { ProblemDetails } from "./core/openapi/problem-details";
 import { problemResponse } from "./core/openapi/problem-response";
 
 async function writeDocument(): Promise<void> {
-  // The preview creates no provider, so it needs neither PostgreSQL nor Redis.
+  // The preview creates no provider, so it needs no service.
+  // setup:if jobs|events
   // `core.module.ts` still reads `REDIS_URL` when it is imported: the script of
   // `package.json` gives it one that nothing connects to.
+  // setup:end
   const app = await NestFactory.create(AppModule, {
     preview: true,
     abortOnError: false,
@@ -30,7 +32,7 @@ async function writeDocument(): Promise<void> {
       .build(),
     { extraModels: [ProblemDetails] },
   );
-  // Only REST has a version in its path: MCP and tRPC describe themselves.
+  // Only REST has a version in its path.
   document.paths = Object.fromEntries(
     Object.entries(document.paths).filter(([path]) => /^\/v\d+\//.test(path)),
   );

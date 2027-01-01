@@ -1,7 +1,17 @@
 pnpm-lock.yaml
 projectStructure.cache.json
+# setup:if versioned
 apps/api/openapi.json
+# setup:end
+# setup:if web
 apps/web/src/core/api/api.types.ts
+# setup:end
+# setup:if graphql
 apps/api/schema.graphql
+# setup:end
+# setup:if web-graphql
 apps/web/src/core/api/graphql.types.ts
+# setup:end
+# setup:if grpc
 packages/contracts/src/generated
+# setup:end

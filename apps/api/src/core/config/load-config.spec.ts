@@ -10,14 +10,16 @@ describe("loadConfig", () => {
         PORT: "4000",
         DATABASE_URL: URL_VALUE,
         TRUST_PROXY: "10.0.0.5",
-        // gRPC
+        // setup:if grpc
         GRPC_PORT: "6000",
         GRPC_REFLECTION: "true",
+        // setup:end
       }),
     ).toEqual({
-      // gRPC
+      // setup:if grpc
       grpcPort: 6000,
       grpcReflection: true,
+      // setup:end
       port: 4000,
       databaseUrl: URL_VALUE,
       trustedProxies: ["10.0.0.5"],
@@ -27,9 +29,10 @@ describe("loadConfig", () => {
   it("defaults the port, trusts no proxy and accepts the postgresql scheme", () => {
     const url = "postgresql://localhost/db";
     expect(loadConfig({ DATABASE_URL: url })).toEqual({
-      // gRPC
+      // setup:if grpc
       grpcPort: 50051,
       grpcReflection: false,
+      // setup:end
       port: 3000,
       databaseUrl: url,
       trustedProxies: [],
@@ -42,7 +45,7 @@ describe("loadConfig", () => {
     );
   });
 
-  // gRPC
+  // setup:if grpc
   it.each([
     [{ GRPC_PORT: "abc" }, 'Invalid GRPC_PORT: "abc"'],
     [{ GRPC_REFLECTION: "yes" }, 'Invalid GRPC_REFLECTION: "yes"'],
@@ -53,6 +56,7 @@ describe("loadConfig", () => {
       message,
     );
   });
+  // setup:end
 
   it.each([undefined, "", "   "])(
     "names the missing variable when DATABASE_URL is %j",

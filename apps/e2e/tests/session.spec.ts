@@ -10,7 +10,7 @@ test("signs in, goes back to the page and keeps the session", async ({
   page,
 }) => {
   await expect(signInButton(page)).toBeVisible();
-  await expect(page.getByRole("table")).toBeHidden();
+  await expect(page.getByRole("table")).toBeHidden(); // setup:if notes
 
   await signIn(page);
   await expect(page).toHaveURL("/?from=here");

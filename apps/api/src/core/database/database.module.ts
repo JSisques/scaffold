@@ -13,8 +13,7 @@ const CORE_MODULES = [
     inject: [APP_CONFIG_TOKEN],
     useFactory: (config: IAppConfig) => ({
       ...mikroOrmOptions(config.databaseUrl),
-      // Messaging
-      entities: [...MESSAGING_ENTITIES],
+      entities: [...MESSAGING_ENTITIES], // setup:if events
       autoLoadEntities: true,
       // A database that stops answering must fail requests, not hang them.
       // The migrations have no limit.

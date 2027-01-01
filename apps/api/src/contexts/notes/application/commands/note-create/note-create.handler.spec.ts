@@ -19,12 +19,14 @@ describe("NoteCreateHandler", () => {
   const saved: NoteAggregate[] = [];
   const savedEvents: DomainEvent[] = [];
   const now = new Date("2026-01-02T03:04:05.000Z");
+  // setup:if events
   const appended: IntegrationEvent[] = [];
   const calls: string[] = [];
+  // setup:end
   const handler = new NoteCreateHandler(
     {
       save: async (note: NoteAggregate) => {
-        calls.push("save");
+        calls.push("save"); // setup:if events
         saved.push(note);
         savedEvents.push(...note.peekDomainEvents());
       },
@@ -33,19 +35,23 @@ describe("NoteCreateHandler", () => {
     },
     new NoteBuilderFactory(),
     new FixedClock(now),
+    // setup:if events
     {
       append: async (event: IntegrationEvent) => {
         calls.push("append");
         appended.push(event);
       },
     } as IOutbox,
+    // setup:end
   );
 
   beforeEach(() => {
     saved.length = 0;
     savedEvents.length = 0;
+    // setup:if events
     appended.length = 0;
     calls.length = 0;
+    // setup:end
   });
 
   it("saves a new note dated by the clock and returns its id", async () => {
@@ -61,6 +67,7 @@ describe("NoteCreateHandler", () => {
     expect(savedEvents).toEqual([expect.any(NoteCreatedEvent)]);
   });
 
+  // setup:if events
   it("appends the integration event, without the content, after the save", async () => {
     const { id } = await handler.execute(
       new NoteCreateCommand({ title: "title", content: "content" }),
@@ -82,6 +89,7 @@ describe("NoteCreateHandler", () => {
       appended[0]!.payload,
     );
   });
+  // setup:end
 
   it("turns the input into value objects", () => {
     const command = new NoteCreateCommand({ title: "t", content: "c" });

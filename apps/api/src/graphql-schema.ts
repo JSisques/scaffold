@@ -9,7 +9,7 @@ import { printSchema } from "graphql";
 import { AppModule } from "./app.module";
 
 async function writeSchema(): Promise<void> {
-  // The preview creates no provider: see `openapi.ts`.
+  // The preview creates no provider, so it needs no service.
   const app = await NestFactory.create(AppModule, {
     preview: true,
     abortOnError: false,
