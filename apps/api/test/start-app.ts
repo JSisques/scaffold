@@ -6,12 +6,16 @@ import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/core/http/configure-app";
 import { accessToken, testProvider } from "./fake-provider";
+import { ProbeModule } from "./probe.module";
 
-/** The real app, with the HTTP setup of `main.ts`, listening on a free port. */
+/**
+ * The real app, with the HTTP setup of `main.ts`, listening on a free port.
+ * It also has the routes of `probe.module.ts`.
+ */
 export async function startApp(): Promise<NestExpressApplication> {
   await testProvider();
   const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
+    imports: [AppModule, ProbeModule],
   }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);
