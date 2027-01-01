@@ -1,13 +1,11 @@
 # Deploy with Docker Compose
 
-Runs PostgreSQL, its backups, Redis, the migrations, the API, the worker and the web
-app on one server. The images are the ones that [each release publishes](../../README.md#releases),
+Runs on one server: PostgreSQL, its backups<!-- setup:if redis -->, Redis<!-- setup:end -->, the migrations<!-- setup:if api -->, the API<!-- setup:end --><!-- setup:if worker -->, the worker<!-- setup:end --><!-- setup:if web -->, the web app<!-- setup:end -->. The images are the ones that [each release publishes](../../README.md#releases),
 or are built on that server.
 
 ## Deploy
 
-You need Docker with Compose 2.24 or later and an
-[OpenID Connect provider](#the-provider). To build the images, also Git.
+You need Docker with Compose 2.24 or later<!-- setup:if api --> and an [OpenID Connect provider](#the-provider)<!-- setup:end -->. To build the images, also Git.
 
 1. On the server, go to the folder of the deployment. Run there every command of
    this page. The folder depends on the images:
@@ -23,8 +21,8 @@ You need Docker with Compose 2.24 or later and an
 
    - **Built on the server:** `infra/compose`, in a clone of the repository.
 
-   To change a server from one to the other, copy its `.env` and skip steps 2 and 3:
-   the database keeps its password.
+   To change a server from one to the other, copy its `.env` instead of writing it
+   again: the database keeps its password.
 
 2. Create `.env` with the database password. Git ignores the file.
 
@@ -33,11 +31,14 @@ You need Docker with Compose 2.24 or later and an
    ```
 
    Run it once: PostgreSQL only reads the password when it creates the database,
-   so changing the file later locks the API out. The password is part of a URL;
+   so changing the file later locks the apps out. The password is part of a URL;
    if you choose your own, use only letters and digits.
+
+   <!-- setup:if api -->
 
 3. [Register the app in your provider](#the-provider), and add its settings to
    the same file.
+   <!-- setup:end -->
 
 4. Only for the published images, add to `.env` which ones, with the owner and the
    repository in lowercase:
@@ -59,31 +60,49 @@ You need Docker with Compose 2.24 or later and an
    docker compose up -d --wait --build   # built on the server
    ```
 
+   <!-- setup:if api -->
+
 6. Check it:
 
    ```sh
    curl http://localhost:3000/health/ready
-   curl http://localhost:8080/api/health/ready   # through the web app
+   curl http://localhost:8080/api/health/ready   # through the web app # setup:if web
    ```
 
-`--wait` also waits for the worker, which has no published port. After a stop of
-more than 5 minutes, the worker is ready once it
+   <!-- setup:end -->
+
+<!-- setup:if worker -->
+
+`--wait` also waits for the worker, which has no published port.
+
+<!-- setup:end -->
+
+<!-- setup:if heartbeat -->
+
+After a stop of more than 5 minutes, the worker is ready once it
 [stores a heartbeat again](../../apps/worker/README.md#health), up to a minute
 later.
+
+<!-- setup:end -->
 
 `--wait` fails too if the [first backup](#backups) fails or takes more than about two
 minutes, or if its copy outside the server fails, although the apps are running.
 
-If a migration fails, its app does not start. See why with
-`docker compose logs migrate worker-migrate`.
+If a migration fails, its app does not start. See why with:
+
+```sh
+docker compose logs migrate # setup:if api
+docker compose logs worker-migrate # setup:if worker
+```
+
+<!-- setup:if api -->
 
 ## The provider
 
-The app stores no users or passwords: they sign in at your provider, which has to
-serve HTTPS. In it, create a confidential client for the web app:
+The app stores no users or passwords: they come from your provider, which has to
+serve HTTPS. In it, create:
 
-- Authorization code flow with PKCE, and refresh tokens.
-- Redirect URI: the address of the web app followed by `/auth/callback`.
+- A confidential client for the web app, with the authorization code flow with PKCE, refresh tokens, and as redirect URI the address of the web app followed by `/auth/callback`. <!-- setup:if web -->
 - An API, or audience, whose access tokens are JWT and carry the
   [permissions](../../apps/api/README.md#permissions).
 
@@ -92,41 +111,60 @@ Then add to `.env`:
 ```sh
 AUTH_ISSUER=https://your-provider.example
 AUTH_AUDIENCE=scaffold-api
+# setup:if web
 AUTH_CLIENT_ID=your-client
 AUTH_CLIENT_SECRET=your-secret
 AUTH_REDIRECT_URI=https://app.example/auth/callback
+# setup:end
 ```
 
-The users can only use the web app at the address of `AUTH_REDIRECT_URI`. With the
-[SSH tunnel](#reach-the-web-app-and-the-api), it is
-`http://localhost:8080/auth/callback`.
+<!-- setup:if web -->
 
-The optional `AUTH_SCOPE`, `AUTH_PERMISSIONS_CLAIM` and `AUTH_TENANT_CLAIM`
+The users can only use the web app at the address of `AUTH_REDIRECT_URI`. With the
+[SSH tunnel](#reach-the-apps), it is `http://localhost:8080/auth/callback`.
+
+<!-- setup:end -->
+
+The optional <!-- setup:if web -->`AUTH_SCOPE`, <!-- setup:end -->`AUTH_PERMISSIONS_CLAIM` and `AUTH_TENANT_CLAIM`
 depend on the provider: see
 [the claims](../../apps/api/README.md#claims).
 
-## Reach the web app and the API
+<!-- setup:end -->
 
-They serve plain HTTP, which would send tokens in the clear, so they only listen
-on the server's `127.0.0.1`. PostgreSQL, Redis, the worker and
-the [gRPC port](../../apps/api/README.md#grpc) of the API are not published at
-all. gRPC listens on `50051` only on the networks of Compose, and nothing calls
-it yet.
-`GRPC_REFLECTION=true` in `.env` turns on its reflection. To open
-the others, put a proxy with HTTPS in front of `web`. To try them from your
-computer, open an SSH tunnel:
+<!-- setup:if api -->
+
+## Reach the apps
+
+What is published serves plain HTTP, which would send tokens in the clear, so it
+only listens on the server's `127.0.0.1`. Not published at all: PostgreSQL<!-- setup:if redis -->, Redis<!-- setup:end --><!-- setup:if worker -->, the worker<!-- setup:end --><!-- setup:if grpc --> and the [gRPC port](../../apps/api/README.md#grpc) of the API<!-- setup:end -->.
+
+<!-- setup:if grpc -->
+
+gRPC listens on `50051` only on the networks of Compose, and nothing calls it yet.
+`GRPC_REFLECTION=true` in `.env` turns on its reflection.
+
+<!-- setup:end -->
+
+To open it to other computers, put a proxy with HTTPS in front<!-- setup:if web --> of `web`<!-- setup:end -->. To
+try them from your computer, open an SSH tunnel:
 
 ```sh
-ssh -L 8080:localhost:8080 -L 3000:localhost:3000 user@server
+ssh -L 3000:localhost:3000 user@server
 ```
 
-Then open `http://localhost:8080` for the web app. The API is on port 3000.
+The API is on port 3000.
+For the web app, add `-L 8080:localhost:8080` to that command, and open `http://localhost:8080`. <!-- setup:if web -->
 
-The API limits the requests of each IP address. The web app tells it the address
-of its client, but everyone who comes through `127.0.0.1`, as with the tunnel,
-has the same one, so **they share one limit**. To change it, set
-`RATE_LIMIT`, in requests per minute, in `.env` and run the `up`
-command again.
+The API limits the requests of each IP address.
+The web app tells it the address of its client. <!-- setup:if web -->
+
+Everyone who comes through `127.0.0.1`, as with the tunnel, has the same one, so
+**they share one limit**. To change it, set `RATE_LIMIT`, in requests per minute,
+in `.env` and run the `up` command again.
+
+<!-- setup:end -->
+
+<!-- setup:if web -->
 
 ## The web app
 
@@ -151,11 +189,22 @@ servers {
 With the published images, make this change in your repository: the file is inside
 the image, so it arrives with the next release.
 
+<!-- setup:if template -->
+
+A new project runs `pnpm run setup` ([README](../../packages/setup/README.md)) for this.
+The steps below are for a project that is already running.
+
 To deploy without the web app, delete from `compose.yml` the `web` service, the
 `proxy` network, and `TRUST_PROXY` and `networks` of `api`, and from
 `compose.images.yml` the `web` service. If you do it in the repository, delete
 also the check of port 8080 from `.github/scripts/check-images.sh`. Then run the `up` command with
 `--remove-orphans`.
+
+<!-- setup:end -->
+
+<!-- setup:end -->
+
+<!-- setup:if api -->
 
 ## Metrics
 
@@ -170,19 +219,20 @@ docker compose up -d --wait
 `GET /metrics` then answers to that bearer token, also only on the server's
 `127.0.0.1`. See [the metrics of the API](../../apps/api/README.md#metrics).
 
+<!-- setup:end -->
+
 ## Traces
 
 They are off. To turn them on, add to `.env` the URL of an
-OpenTelemetry collector that the API and the worker can reach, and run the `up` command again:
+OpenTelemetry collector that the apps can reach, and run the `up` command again:
 
 ```sh
 OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example:4318
 ```
 
 If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
-`environment` of `api` and of `worker`. See
-[the traces of the API](../../apps/api/README.md#traces) and
-[the ones of the worker](../../apps/worker/README.md#traces).
+`environment` of <!-- setup:if api -->`api`<!-- setup:end --><!-- setup:if api&worker --> and of <!-- setup:end --><!-- setup:if worker -->`worker`<!-- setup:end -->.
+See <!-- setup:if api -->[the traces of the API](../../apps/api/README.md#traces)<!-- setup:end --><!-- setup:if api&worker --> and <!-- setup:end --><!-- setup:if worker -->[the traces of the worker](../../apps/worker/README.md#traces)<!-- setup:end -->.
 
 ## Update
 
@@ -207,15 +257,16 @@ If it needs a credential, also add `OTEL_EXPORTER_OTLP_HEADERS` to the
 3. Apply its migrations and start it:
 
    ```sh
-   docker compose run --rm migrate
-   docker compose run --rm worker-migrate  # and the one of each other worker
+   docker compose run --rm migrate # setup:if api
+   docker compose run --rm worker-migrate  # and the one of each other worker # setup:if worker
    docker compose up -d --wait
    ```
 
 If a migration fails, stop there: the previous versions are still running. The
-last command replaces them, which takes the API down for a few seconds. The worker
-has one minute to finish its running jobs. Browsers get the new web app the next
-time they load the page.
+last command replaces them.
+It takes the API down for a few seconds. <!-- setup:if api -->
+The worker has one minute to finish its running jobs. <!-- setup:if worker -->
+Browsers get the new web app the next time they load the page. <!-- setup:if web -->
 
 ## Go back to an earlier version
 
@@ -242,10 +293,15 @@ work with them, for example because they removed a column that it uses,
 docker compose down
 ```
 
-The data stays in the volumes `scaffold_postgres-data`, `scaffold_backups` and
-`scaffold_redis-data`, which has the jobs and the
-[messages](../../apps/api/README.md#integration-events). Adding `-v` **deletes the
-database, its backups, the jobs and the messages**.
+The data stays in the volumes `scaffold_postgres-data`<!-- setup:if redis -->, `scaffold_redis-data`<!-- setup:end -->
+and `scaffold_backups`. Adding `-v` **deletes the database and its backups**.
+
+<!-- setup:if redis -->
+
+`scaffold_redis-data` has the jobs<!-- setup:if events --> and the [messages](../../apps/api/README.md#integration-events)<!-- setup:end -->,
+and `-v` deletes them too.
+
+<!-- setup:end -->
 
 ## Backups
 
@@ -265,8 +321,7 @@ BACKUP_KEEP=28
 - **They are on the same disk as the database.** If the disk fails, both are lost:
   [copy them outside](#copy-them-outside-the-server). They also take its space,
   and PostgreSQL stops working if none is left.
-- **They only have the database.** The jobs and the messages that wait in Redis are
-  not in them.
+- **They only have the database.**<!-- setup:if redis --> What waits in Redis, such as the jobs, is not in them.<!-- setup:end -->
 - They are not encrypted. They have all the data of the users, and only the user
   of the service can read them.
 
@@ -325,7 +380,8 @@ It **replaces the whole database**, and what was written after the backup is los
 2. Stop what uses the database:
 
    ```sh
-   docker compose stop api worker  # and each other worker
+   docker compose stop api # setup:if api
+   docker compose stop worker  # and each other worker # setup:if worker
    ```
 
 3. Restore it, with its name in `/backups` or from a file of the server:

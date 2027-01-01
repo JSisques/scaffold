@@ -21,15 +21,14 @@ pnpm --filter @repo/e2e test:e2e
 The command builds both apps, downloads Chromium the first time, starts the
 PostgreSQL and the provider of
 [`apps/api/docker-compose.yml`](../api/docker-compose.yml), applies the migrations
-and runs the tests. Then it stops the apps, and leaves both containers running,
-with the notes that it created.
+and runs the tests. Then it stops the apps, and leaves both containers running<!-- setup:if notes -->, with the notes that it created<!-- setup:end -->.
 
 The variables of the API are in `playwright.config.ts`, and win over the ones of
 its `.env`.
 
 - **Stop `pnpm dev` first.** The tests run against the builds, on the ports 3000 and
   4173, and fail if something else uses them.
-- **Redis is not needed.** Without it, the messages of the API wait in the database.
+- **Redis is not needed.**<!-- setup:if events --> Without it, the messages of the API wait in the database.<!-- setup:end --> <!-- setup:if jobs|events -->
 - **`Caddyfile` is not tested.** `vite preview` serves the web app, with
   [the same proxy as in development](../web/README.md#the-api-proxy).
 
@@ -51,14 +50,19 @@ pnpm --filter @repo/e2e exec playwright show-trace /absolute/path/to/trace.zip
 
 ## Add a test
 
-Add it to `tests/<context>.spec.ts`, following `notes.spec.ts`:
+Add it to `tests/<context>.spec.ts`<!-- setup:if notes -->, following `notes.spec.ts`<!-- setup:end -->:
 
 - Sign in with `signIn` of `tests/session.ts`. Each test has its own session, so
-  one that signs out does not break the others. The user `reader` can only read.
+  one that signs out does not break the others.<!-- setup:if notes --> The user `reader` can only read.<!-- setup:end -->
 - Find the elements by role and text (`getByRole`, `getByText`), as a person does.
 - Do not wait a fixed time: `await expect(...)` waits for what has to happen.
 - Create the data that the test needs, with a random text in it, and filter by that
   text. The database keeps the data of other runs, and the tests run in parallel.
+
+<!-- setup:if template -->
+
+A new project runs `pnpm run setup` ([README](../../packages/setup/README.md)) for this.
+The steps below are for a project that is already running.
 
 ## Remove the example
 
@@ -72,3 +76,5 @@ Delete `tests/notes.spec.ts`. The tests of sign in and out stay.
 3. Delete its lines from the README of the root, `apps/web/README.md` and
    `AGENTS.md`, and `test-results` from `.gitignore`.
 4. Run `pnpm install`.
+
+<!-- setup:end -->
