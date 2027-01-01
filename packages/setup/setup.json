@@ -1,0 +1,23 @@
+{
+  "name": "scaffold",
+  "used": false,
+  "parts": [
+    "api",
+    "worker",
+    "web",
+    "rest",
+    "graphql",
+    "mcp",
+    "trpc",
+    "grpc",
+    "web-rest",
+    "web-trpc",
+    "web-graphql",
+    "notes",
+    "heartbeat",
+    "jobs",
+    "events",
+    "kubernetes",
+    "setup"
+  ]
+}

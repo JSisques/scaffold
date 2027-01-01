@@ -13,6 +13,7 @@
     "openapi": "turbo run openapi",
     "graphql": "turbo run graphql",
     "proto": "turbo run proto",
+    "setup": "node packages/setup/src/main.ts",
     "gen:context": "node packages/context-generator/src/main.ts",
     "gen:worker": "node packages/context-generator/src/worker/main.ts",
     "prepare": "husky"
