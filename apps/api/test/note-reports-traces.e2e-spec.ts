@@ -55,10 +55,28 @@ describe("Traces of the note reports (e2e)", () => {
       { timeout: 10_000, interval: 200 },
     );
     jobId = response.body.jobId;
-    await vi.waitFor(
-      async () => expect(await queue.getJobState(jobId)).toBe("completed"),
-      { timeout: 15_000, interval: 100 },
-    );
+    await vi
+      .waitFor(
+        async () => expect(await queue.getJobState(jobId)).toBe("completed"),
+        { timeout: 15_000, interval: 100 },
+      )
+      // CI failed here once, with a `waiting` job: say what the worker did.
+      .catch(async (cause: unknown) => {
+        const job = await queue.getJob(jobId);
+        const details = {
+          state: await queue.getJobState(jobId),
+          attemptsMade: job?.attemptsMade,
+          failedReason: job?.failedReason,
+          stacktrace: job?.stacktrace,
+          connectedWorkers: (await queue.getWorkers()).length,
+          // A code other than 0: it crashed.
+          workerExit: await worker.stop(),
+        };
+        throw new Error(
+          `The job did not complete: ${JSON.stringify(details)}\n${worker.output()}`,
+          { cause },
+        );
+      });
     await api.stop();
     await worker.stop();
     workerOutput = worker.output();
